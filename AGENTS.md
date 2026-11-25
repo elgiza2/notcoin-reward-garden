@@ -28,3 +28,16 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Game economy rules live in `src/lib/mining.ts` as pure functions with tests in `src/lib/mining.test.ts`; UI reads constants from there so values change in one place.
+- Player progress is client-side (localStorage via `useMining`) until a backend exists; never treat it as trusted for payouts.
+- Live prices come from STON.fi via `pricesQuery`; the router uses the SSR query integration so first render matches the server.
+- TON Connect always uses the published `/tonconnect-manifest.json` identity; preview and -dev hosts can return 403 to wallets, so do not derive the manifest from the current browser origin.
+- Suspend the withdrawal drawer while TON Connect is open and restore it on modal close; this avoids competing focus traps and accidental dismissals.
+- Telegram welcome sends an asset-backed photo caption with verified sticker-set emoji IDs and styled buttons, with a native-emoji/link fallback on rejected formatting.
+- Never display a successful withdrawal request until a verified payout service actually accepts it; local balances cannot authorize payments.
+- Server catalogue prices and session rewards live in the pure economy module; wallet BOC submissions are stored locally as provisional purchases, never as verified payout authorization.
+- All game routes share AppScreen and bottom navigation with no brand header or menu; DataSlabs owns the asset-backed video and reduced-motion still so presentation remains separate from game economy.
+- Telegram referrals use the isolated gemston_* tables, signed recent initData or verified private webhook updates, and immutable first-registration attribution; this prevents forged identities and invite rebinding.
+- Referral counts and reward balances come from server-only functions; only service-written verified withdrawal receipts qualify friends and create one reward per invitee, never browser flags or local balances.
