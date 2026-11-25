@@ -77,100 +77,15 @@ function WalletPage() {
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <header className="page-heading" data-enter><h1>Wallet</h1></header>
-
-      <section className="wallet-balance" data-enter>
-        <p className="text-sm font-semibold tracking-[0.2em] text-muted-foreground">WITHDRAWABLE</p>
-        <p className="mt-2 text-5xl font-extrabold tracking-normal tabular-nums">
-          {state.gram.toFixed(3)} <span className="text-symbol-gradient">GRAM</span>
-        </p>
-        <p className="mt-2 text-lg font-semibold text-success">≈ {formatUsd(gramUsd)} USD</p>
-
-        <Button
-          type="button"
-          onClick={() => {
-            haptic("medium");
-            setSheet("withdraw");
-          }}
-          className="mt-6 flex h-16 w-full items-center justify-center gap-2 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98]"
-        >
-          <ArrowUp className="h-5 w-5" /> Withdraw GRAM
-        </Button>
-        <p className="mt-3 text-sm text-muted-foreground">NOT or GRAM · no minimum · anytime</p>
-      </section>
-
-      <section className="wallet-token flex items-center gap-4" data-enter>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card ring-1 ring-border">
-          <GramMark className="h-6 w-6 text-accent" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground">{COIN_SYMBOL}</p>
-          <p className="text-xl font-extrabold tabular-nums">
-            {state.coins.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}
-          </p>
-          <p className="text-sm text-success">≈ {formatUsd(coinsUsd)}</p>
-        </div>
-        <Button
-          type="button"
-          onClick={() => {
-            haptic("light");
-            setSheet("convert");
-          }}
-          variant="outline" className="flex h-11 shrink-0 items-center gap-2 rounded-full px-5 font-medium"
-        >
-          <ArrowDownUp className="h-4 w-4" /> Convert
-        </Button>
-      </section>
-
-      <section className="wallet-market" data-enter>
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-background ring-1 ring-border">
-            <GramMark className="h-4 w-4 text-foreground" />
-          </span>
-          <p className="font-bold">Live market</p>
-          <span className="ml-auto h-2 w-2 rounded-full bg-success animate-live" />
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Tile label="GRAM" value={prices.gram != null ? formatUsd(prices.gram) : "—"} />
-          <Tile label={COIN_SYMBOL} value={prices.coin != null ? formatUsd(prices.coin) : "—"} />
-          <Tile
-            label="RATE"
-            value={
-              prices.coin && prices.gram ? `${Math.round(prices.gram / prices.coin)} : 1` : "—"
-            }
-          />
-        </div>
-        <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-          <Info className="h-3.5 w-3.5 shrink-0" />
-          {prices.coin && prices.gram
-            ? `${Math.round(prices.gram / prices.coin)} ${COIN_SYMBOL} ≈ 1 GRAM · prices from STON.fi`
-            : "Prices from STON.fi"}
-        </p>
-      </section>
-
-      <section className="wallet-connection flex items-center gap-4" data-enter>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent ring-1 ring-accent/25">
-          <Wallet className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-bold">{address ? "TON wallet connected" : "TON wallet"}</p>
-          <p className="truncate font-mono text-sm text-muted-foreground">
-            {address ? shortAddress(address) : "Not connected"}
-          </p>
-        </div>
-        <Button
-          type="button"
-          onClick={() => (address ? tonConnectUI.disconnect() : tonConnectUI.openModal())}
-          variant="ghost" className="flex shrink-0 items-center gap-1 font-medium text-accent"
-        >
-          {address ? "Disconnect" : "Connect"} <ChevronRight className="h-4 w-4" />
-        </Button>
-      </section>
-
-      <p className="mx-auto mt-6 flex max-w-xs items-start gap-2 text-center text-sm text-muted-foreground">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        Never share your seed phrase or private key.
-      </p>
+      <header className="page-heading" data-enter><div><span className="kicker">05 / YOUR ASSETS</span><h1>Your pocket.</h1></div><Wallet className="heading-mark" /></header>
+      <section className="wallet-total" data-enter><span className="kicker">TOTAL VALUE / USD</span><strong className="num">{formatUsd(gramUsd + coinsUsd)}</strong><p>Local game balances · real payouts unavailable</p></section>
+      <div className="wallet-actions" data-enter><Button onClick={() => { haptic("medium"); setSheet("withdraw"); }}><ArrowUp />Withdraw</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div>
+      <div className="section-line"><h2>Your tokens</h2><span>2 ASSETS</span></div>
+      <section data-enter><div className="asset-row"><span className="asset-icon"><span className="font-bold">N</span></span><div><h2 className="font-bold">{COIN_SYMBOL}</h2><p>Notcoin</p></div><div className="asset-amount"><strong className="num text-sm">{state.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })}</strong><p>{formatUsd(coinsUsd)}</p></div></div><div className="asset-row"><span className="asset-icon"><GramMark className="h-5 w-5" /></span><div><h2 className="font-bold">GRAM</h2><p>Gram</p></div><div className="asset-amount"><strong className="num text-sm">{state.gram.toFixed(3)}</strong><p>{formatUsd(gramUsd)}</p></div></div></section>
+      <div className="section-line"><h2>Market snapshot</h2><span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-success" />LIVE</span></div>
+      <section data-enter><div className="market-row"><span>1 {COIN_SYMBOL}</span><strong className="num">{prices.coin != null ? formatUsd(prices.coin) : "—"}</strong></div><div className="market-row"><span>1 GRAM</span><strong className="num">{prices.gram != null ? formatUsd(prices.gram) : "—"}</strong></div><div className="market-row"><span>NOT / GRAM</span><strong className="num">{prices.coin && prices.gram ? `${Math.round(prices.gram / prices.coin)} : 1` : "—"}</strong></div><p className="mt-3 text-[10px] text-muted-foreground">Market prices from STON.fi</p></section>
+      <section className="wallet-connection" data-enter><Wallet className="h-5 w-5 shrink-0" /><div className="min-w-0 flex-1"><p>{address ? "Wallet linked" : "Connect your TON wallet"}</p><small>{address ? shortAddress(address) : "TON network"}</small></div><Button variant="ghost" size="icon" aria-label={address ? "Disconnect wallet" : "Connect wallet"} onClick={() => address ? tonConnectUI.disconnect() : tonConnectUI.openModal()}>{address ? <X /> : <ChevronRight />}</Button></section>
+      <p className="mt-5 flex items-center gap-2 text-[10px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />Never share your seed phrase or private key.</p>
 
       <ConvertSheet
         open={sheet === "convert"}
@@ -210,15 +125,6 @@ function WalletPage() {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-card px-2 py-3 text-center">
-      <p className="truncate text-[11px] font-semibold tracking-wider text-muted-foreground">{label}</p>
-      <p className="num mt-1 truncate text-sm font-medium">{value}</p>
-    </div>
-  );
-}
-
 function Sheet({
   open,
   onClose,
@@ -234,7 +140,7 @@ function Sheet({
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} shouldScaleBackground={false}>
       <DrawerContent className="mx-auto max-h-[90dvh] max-w-md overflow-y-auto rounded-t-xl border-border bg-popover px-5 pb-8">
         <div className="mt-4 flex items-center justify-between">
-          <DrawerTitle className="text-2xl font-extrabold">{title}</DrawerTitle>
+          <DrawerTitle className="text-2xl font-bold">{title}</DrawerTitle>
           <Button
             type="button"
             variant="outline"
@@ -311,7 +217,7 @@ function ConvertSheet({
           setAmount("");
           onClose();
         }}
-        className="mt-6 flex h-14 w-full items-center justify-center rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-50"
+        className="mt-6 flex h-14 w-full items-center justify-center rounded-lg bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-50"
       >
         Convert to GRAM
       </Button>
@@ -406,7 +312,7 @@ function WithdrawSheet({
               {adsWatched} <span className="text-muted-foreground">/ {WITHDRAWAL_ADS}</span>
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-peach-gradient" style={{ width: `${Math.min(100, (adsWatched / WITHDRAWAL_ADS) * 100)}%` }} />
+              <div className="h-full rounded-lg bg-peach-gradient" style={{ width: `${Math.min(100, (adsWatched / WITHDRAWAL_ADS) * 100)}%` }} />
             </div>
           </div>
           {error && <p className="mt-3 text-center text-sm text-destructive">{error}</p>}
@@ -436,7 +342,7 @@ function WithdrawSheet({
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-peach-gradient"
+                className="h-full rounded-lg bg-peach-gradient"
                 style={{ width: `${Math.min(100, (referrals / WITHDRAWAL_REFERRALS) * 100)}%` }}
               />
             </div>
@@ -447,7 +353,7 @@ function WithdrawSheet({
           <Link
             to="/refer"
             onClick={onClose}
-            className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach"
+            className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach"
           >
             Get my invite link <ChevronRight className="h-5 w-5" />
           </Link>
@@ -492,7 +398,7 @@ function StepBody({
   return (
     <div className="mt-6 text-center">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25">{icon}</span>
-      <p className="mt-5 text-2xl font-extrabold">{title}</p>
+      <p className="mt-5 text-2xl font-bold">{title}</p>
       <p className="mx-auto mt-2 max-w-xs text-muted-foreground">{text}</p>
       {children}
     </div>
@@ -522,7 +428,7 @@ function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-60"
+      className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-60"
     >
       {children}
     </Button>

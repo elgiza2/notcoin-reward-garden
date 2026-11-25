@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
-import { Check, ChevronLeft, ChevronRight, Loader2, Wallet } from "lucide-react";
+import { Cpu, ArrowUpRight, Check, ChevronLeft, ChevronRight, Loader2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { UserHeader } from "@/components/gram/UserHeader";
@@ -58,28 +58,10 @@ function ServersPage() {
 
   return <AppScreen>
     <UserHeader balance={state.coins} />
-    <header className="page-heading" data-enter>
-      <span className="page-kicker">RIGS</span>
-      <h1>Servers</h1>
-      <p className="mt-2 text-sm text-muted-foreground">90 rigs · from 1 TON</p>
-    </header>
-    <div className="panel mt-5 flex items-center justify-between">
-      <div><p className="kicker">MY SERVERS</p><p className="num mt-1 text-2xl font-medium">{state.serverPurchases.length}</p></div>
-      <div className="text-right"><p className="kicker">EXTRA / 2H SESSION</p><p className="num mt-1 text-2xl font-medium text-accent">+{serverSessionReward(state)} NOT</p></div>
-    </div>
-      <div className="server-grid mt-5 grid" data-enter>
-      {SERVERS.slice(page * 9, page * 9 + 9).map((server) => <article key={server.id} className="server-card overflow-hidden rounded-2xl border border-border bg-card">
-        <img src={serverImages[server.imageIndex]?.url} alt={server.name} className="aspect-square w-full object-cover" loading="lazy" />
-        <div className="p-3">
-          <h2 className="font-bold">{server.name}</h2>
-          <p className="mt-1 text-xs text-success">+{server.sessionReward} NOT / 2h</p>
-          <p className="server-price mt-3">{server.priceTon} TON</p>
-          <Button className="mt-3 w-full" variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>
-            {owned(server.id) ? <><Check /> Submitted</> : <><Wallet /> Buy</>}
-          </Button>
-        </div>
-      </article>)}
-    </div>
+    <header className="page-heading" data-enter><div><span className="kicker">04 / HARDWARE STORE</span><h1>More power.</h1></div><Cpu className="heading-mark" /></header>
+    <div className="rig-stats"><div><span className="kicker">YOUR RIGS</span><strong className="num">{state.serverPurchases.length}</strong></div><div className="text-right"><span className="kicker">EXTRA / SESSION</span><strong className="num text-accent">+{serverSessionReward(state)} NOT</strong></div></div>
+    <div className="section-line"><h2>Choose your rig</h2><span>{page * 9 + 1}–{page * 9 + 9} / 90</span></div>
+    <div className="server-grid" data-enter>{SERVERS.slice(page * 9, page * 9 + 9).map(server => <article key={server.id} className="server-card"><img src={serverImages[server.imageIndex]?.url} alt={server.name} loading="lazy" /><div className="server-info"><h2>{server.name}</h2><p className="rig-rate">+{server.sessionReward} NOT / 2H</p><div className="rig-price"><span>{server.priceTon} <small className="text-xs text-muted-foreground">TON</small></span><Button size="icon" aria-label={`Select ${server.name}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <Check /> : <ArrowUpRight />}</Button></div>{owned(server.id) && <p className="mt-2 text-xs text-muted-foreground">Submitted</p>}</div></article>)}</div>
     <div className="mt-5 flex items-center justify-between">
       <Button variant="outline" size="icon" aria-label="Previous servers" disabled={page === 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft /></Button>
       <span className="text-sm text-muted-foreground">{page + 1} / 10</span>

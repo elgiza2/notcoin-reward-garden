@@ -56,3 +56,4 @@
 
 - [x] Remove community task + community links: no community exists right now
 - [x] Redesign the look of every page (home, tasks, refer, wallet, servers) in dark ink theme
+- [x] Replace every page composition, content presentation, navigation and visuals with a new dark/lime game interface; preserve economy and existing flows

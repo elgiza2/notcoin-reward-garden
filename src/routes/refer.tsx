@@ -1,10 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Clock, Copy, Gift, Share, Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Check, Copy, Share } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AppScreen } from "@/components/gram/AppScreen";
-import { GramMark } from "@/components/gram/GramMark";
+import rewardArt from "@/assets/reward-coins-lime.png";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { useMining } from "@/hooks/use-mining";
 import { useReferrals } from "@/hooks/use-referrals";
@@ -59,112 +59,16 @@ function ReferPage() {
 
   const earned = referrals.data?.earnedCoins ?? 0;
 
-  return (
-    <AppScreen>
-      <UserHeader balance={state.coins} />
-
-      <section className="page-heading" data-enter>
-        <span className="page-kicker">INVITE EARN</span>
-        <h1>Invite friends</h1>
-      </section>
-
-      <section className="referral-reward" data-enter>
-        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25"><Gift className="h-6 w-6" /></span>
-        <div><p className="mb-2 text-xs text-muted-foreground">FOR EVERY FRIEND</p><p className="reward-number">+{perFriend.toFixed(1)} <span className="text-accent text-xl">{COIN_SYMBOL}</span></p></div>
-        <p className="font-medium text-success">≈ ${REFERRAL_USD} per referral</p>
-      </section>
-
-      <section className="referral-stats grid grid-cols-3 gap-3" data-enter>
-        <Stat icon={<Users className="h-5 w-5" />} value={referrals.data?.qualified ?? 0} label="QUALIFIED" highlight />
-        <Stat icon={<Clock className="h-5 w-5" />} value={referrals.data?.pending ?? 0} label="PENDING" />
-        <Stat icon={<GramMark className="h-5 w-5" />} value={Number(earned.toFixed(1))} label="EARNED" />
-      </section>
-
-      <section className="invite-panel" data-enter>
-        <p className="text-sm font-semibold tracking-wide text-muted-foreground">YOUR INVITE LINK</p>
-        <div className="mt-3 truncate rounded-xl border border-border bg-background px-4 py-3.5 font-mono text-sm">
-          {link ?? (referrals.inTelegram ? "Loading your invite link…" : "Open in Telegram")}
-        </div>
-        <div className="mt-3 grid grid-cols-[2fr_3fr] gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={copy}
-            disabled={!link}
-            className="flex h-14 items-center justify-center gap-2 rounded-xl border border-border bg-background font-bold transition active:scale-95"
-          >
-            {copied ? <Check className="h-5 w-5 text-success" /> : <Copy className="h-5 w-5" />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-          <Button
-            type="button"
-            onClick={share}
-            disabled={!link}
-            className="flex h-14 items-center justify-center gap-2 rounded-xl bg-peach-gradient font-bold text-primary-foreground shadow-peach transition active:scale-95"
-          >
-            <Share className="h-5 w-5" /> Share invite
-          </Button>
-        </div>
-      </section>
-
-      {!referrals.inTelegram && <Button variant="outline" className="mt-4 w-full" onClick={() => openTelegramLink(BOT_URL)}>Open Telegram bot <ChevronRightIcon /></Button>}
-      {referrals.error && <div role="alert" className="mt-4 text-sm text-destructive">{referrals.error.message}<Button variant="ghost" onClick={() => void referrals.refetch()}>Retry</Button></div>}
-      {(referrals.data?.awaitingPriceUsd ?? 0) > 0 && <p className="mt-4 text-sm text-muted-foreground">${referrals.data?.awaitingPriceUsd} awaiting NOT market price.</p>}
-      {referrals.data && referrals.data.friends.length > 0 && <section className="mt-6 border-t border-border pt-4">
-        <h2 className="font-semibold">Recent friends · {referrals.data.total}</h2>
-        <ul className="mt-3 divide-y divide-border">{referrals.data.friends.map((friend, index) => <li key={`${friend.joinedAt}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm">
-          <span className="min-w-0 break-words">{friend.name || "Telegram friend"}</span>
-          <span className={`flex shrink-0 items-center gap-1 ${friend.qualified ? "text-success" : "text-muted-foreground"}`}>{friend.qualified ? <Check className="h-4 w-4" /> : <Clock className="h-4 w-4" />}{friend.qualified ? "Qualified" : "Pending withdrawal"}</span>
-        </li>)}</ul>
-      </section>}
-
-      <section className="steps-panel" data-enter>
-        <p className="text-sm font-semibold tracking-wide text-muted-foreground">HOW IT WORKS</p>
-        <ol className="mt-4 space-y-4">
-          {[
-            "Share your link.",
-            "Your friend joins and withdraws.",
-            `Earn $${REFERRAL_USD} in ${COIN_SYMBOL}.`,
-          ].map((step, i) => (
-            <li key={step} className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold">
-                {i + 1}
-              </span>
-              <span className="pt-0.5">{step}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </AppScreen>
-  );
-}
-
-function ChevronRightIcon() { return <Share className="h-4 w-4" />; }
-
-function Stat({
-  icon,
-  value,
-  label,
-  highlight = false,
-}: {
-  icon: ReactNode;
-  value: number;
-  label: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div className="flex flex-col items-center px-2 py-4">
-      <span
-        className={
-          highlight
-            ? "flex h-10 w-10 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25"
-            : "flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-muted-foreground ring-1 ring-border"
-        }
-      >
-        {icon}
-      </span>
-      <span className="num mt-3 text-2xl font-medium">{value}</span>
-      <span className="kicker mt-1">{label}</span>
-    </div>
-  );
+  return <AppScreen>
+    <UserHeader balance={state.coins} />
+    <header className="page-heading" data-enter><div><span className="kicker">03 / YOUR PEOPLE</span><h1>Better together.</h1></div></header>
+    <section className="referral-stage" data-enter><img src={rewardArt} alt="NOT referral reward artwork" /><div><span className="kicker">PER QUALIFIED FRIEND</span><strong>+${REFERRAL_USD}</strong><p>{perFriend.toFixed(1)} {COIN_SYMBOL} at the live rate</p></div></section>
+    <section className="referral-stats" data-enter><div><strong className="num text-accent">{referrals.data?.qualified ?? 0}</strong><span>QUALIFIED</span></div><div><strong className="num">{referrals.data?.pending ?? 0}</strong><span>PENDING</span></div><div><strong className="num">{earned.toFixed(1)}</strong><span>NOT EARNED</span></div></section>
+    <section data-enter><span className="kicker">YOUR PERSONAL INVITE</span><div className="invite-link"><code>{link ?? (referrals.inTelegram ? "Loading your link…" : "Open in Telegram for your link")}</code><Button variant="ghost" size="icon" aria-label="Copy invite link" disabled={!link} onClick={copy}>{copied ? <Check /> : <Copy />}</Button></div><Button className="h-12 w-full" disabled={!link} onClick={share}><Share />Invite a friend</Button></section>
+    {!referrals.inTelegram && <Button variant="outline" className="mt-3 h-12 w-full" onClick={() => openTelegramLink(BOT_URL)}>Open Telegram bot <Share /></Button>}
+    {referrals.error && <div role="alert" className="mt-4 text-sm text-destructive">{referrals.error.message}<Button variant="ghost" onClick={() => void referrals.refetch()}>Retry</Button></div>}
+    {(referrals.data?.awaitingPriceUsd ?? 0) > 0 && <p className="mt-4 text-xs text-muted-foreground">${referrals.data?.awaitingPriceUsd} awaiting NOT market price.</p>}
+    <div className="section-line"><h2>The reward journey</h2><span>3 STEPS</span></div><ol className="referral-steps">{["Send your personal invitation", "Your friend joins and completes a verified withdrawal", `You earn $${REFERRAL_USD} in ${COIN_SYMBOL}`].map((step,index) => <li key={step}><span>0{index + 1}</span>{step}</li>)}</ol>
+    {referrals.data && referrals.data.friends.length > 0 && <section className="mt-5"><div className="section-line"><h2>Your friends</h2><span>{referrals.data.total}</span></div><ul>{referrals.data.friends.map((friend,index) => <li key={`${friend.joinedAt}-${index}`} className="market-row"><strong>{friend.name || "Telegram friend"}</strong><span>{friend.qualified ? "Qualified" : "Pending withdrawal"}</span></li>)}</ul></section>}
+  </AppScreen>;
 }

@@ -1,10 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Repeat2, Rocket, Send } from "lucide-react";
+import { Check, ArrowUpRight, Repeat2, Rocket, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AppScreen } from "@/components/gram/AppScreen";
-import { GramMark } from "@/components/gram/GramMark";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { useMining } from "@/hooks/use-mining";
 import { pricesQuery } from "@/lib/gram-price";
@@ -37,14 +36,8 @@ function TasksPage() {
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <section className="page-heading" data-enter>
-        <span className="page-kicker">EARN {COIN_SYMBOL}</span>
-        <h1>Tasks</h1>
-        <p className="mt-3 text-muted-foreground">
-          {left === 0 ? "All completed" : `${left} available · $${TASK_USD} each`}
-        </p>
-      </section>
-
+      <header className="page-heading" data-enter><div><span className="kicker">02 / REWARD BOARD</span><h1>Missions.</h1></div><Rocket className="heading-mark" /></header>
+      <div className="mission-summary" data-enter><strong className="num">${left * TASK_USD}</strong><div><p>Available rewards</p><p>{left} missions left · {TASKS.length - left} completed</p></div></div>
       <ul className="task-list" data-enter>
         {TASKS.map((task, index) => (
           <TaskCard
@@ -97,32 +90,10 @@ function TaskCard({
     setPhase("checking");
   };
 
-  return (
-    <li className="task-card">
-      <span className="task-index shrink-0">{String(index + 1).padStart(2, "0")}</span>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-          {task.kind === "channel" ? <Send className="h-4 w-4 -translate-x-px" /> : task.kind === "x" ? <Repeat2 className="h-4 w-4" /> : <Rocket className="h-4 w-4" />}
-        </span>
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-bold">{task.title}</p>
-        <p className="truncate text-sm text-muted-foreground">{task.handle}</p>
-        <div className="task-reward mt-2 flex items-center gap-2 text-sm">
-          <GramMark className="h-4 w-4 text-accent" />
-          <span className="chip num whitespace-nowrap">+{reward.toFixed(1)} {COIN_SYMBOL}</span>
-          <span className="whitespace-nowrap text-muted-foreground">≈ ${TASK_USD}</span>
-        </div>
-      </div>
-      <Button
-        type="button"
-        onClick={onClick}
-        disabled={done || phase === "checking" || reward <= 0}
-        className="h-10 shrink-0 rounded-full px-4 font-medium disabled:bg-muted disabled:text-muted-foreground"
-        data-ready={phase === "ready" && !done}
-      >
-        {done ? <Check className="h-5 w-5" /> : phase === "checking" ? "Checking…" : phase === "ready" ? "Claim" : "Start"}
-      </Button>
-    </li>
-  );
+  return <li className="task-card">
+    <div className="task-art">{done ? <Check /> : task.kind === "channel" ? <Send /> : task.kind === "x" ? <Repeat2 /> : <Rocket />}</div>
+    <div className="task-content"><span className="kicker">MISSION {String(index + 1).padStart(2, "0")} / {task.kind === "x" ? "SOCIAL" : "PLAY"}</span><h2>{task.title}</h2><p>{task.handle}</p>
+      <div className="task-footer"><div><strong>${TASK_USD}</strong><p>+{reward.toFixed(1)} {COIN_SYMBOL}</p></div><Button onClick={onClick} disabled={done || phase === "checking" || reward <= 0} variant={done ? "secondary" : "default"}>{done ? <><Check />Collected</> : phase === "checking" ? "Checking…" : phase === "ready" ? "Collect" : <>Open <ArrowUpRight /></>}</Button></div>
+    </div>
+  </li>;
 }
