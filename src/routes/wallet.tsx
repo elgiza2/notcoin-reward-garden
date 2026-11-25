@@ -78,7 +78,7 @@ function WalletPage() {
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <header className="page-heading" data-enter><div><h1>Your vault 💳</h1><p>All your tokens, one place.</p></div><ShieldCheck className="h-6 w-6 text-primary" /></header>
+      <header className="page-heading" data-enter><div><h1>All yours.</h1><p>All your tokens, one place.</p></div><ShieldCheck className="h-6 w-6 text-primary" /></header>
       <div className="pocket-stage"><section data-enter><div className="segment-bar" role="group" aria-label="Balance currency">{(["NOT","GRAM"] as const).map(asset => <Button key={asset} variant={token === asset ? "default" : "secondary"} aria-pressed={token === asset} onClick={() => setToken(asset)}>{asset}</Button>)}</div><article className="token-face"><h2>{token === "NOT" ? "NOTCOIN" : "GRAM"}{token === "NOT" ? <span>N</span> : <GramMark />}</h2><strong className="num">{(token === "NOT" ? state.coins : state.gram).toLocaleString("en-US", { maximumFractionDigits: 3 })}</strong><small>Estimated value <bdi>{formatUsd(token === "NOT" ? coinsUsd : gramUsd)}</bdi></small><p className="mt-6">TON NETWORK</p></article><div className="pocket-actions"><Button onClick={() => { haptic("medium"); setWithdrawAsset(token); setSheet("withdraw"); }}><ArrowUp />Withdraw {token}</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div><p className="mt-3 text-[11px] text-muted-foreground">Local game balances. Real payouts are unavailable.</p></section>
       <section data-enter><div className="section-line"><h2>Market right now</h2><span className="text-primary">STON.fi</span></div><div className="market-row"><span>NOT</span><strong className="num">{prices.coin != null ? formatUsd(prices.coin) : "—"}</strong></div><div className="market-row"><span>GRAM</span><strong className="num">{prices.gram != null ? formatUsd(prices.gram) : "—"}</strong></div><div className="market-row"><span>Exchange rate</span><strong className="num">{prices.coin && prices.gram ? `${Math.round(prices.gram / prices.coin)} : 1` : "—"}</strong></div><div className="market-row"><span>Total balance value</span><strong className="num">{formatUsd(gramUsd + coinsUsd)}</strong></div></section></div>
       <section className="wallet-connection" data-enter><Wallet className="h-6 w-6 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p>{address ? "Wallet connected" : "Connect your TON wallet"}</p><small>{address ? shortAddress(address) : "Your wallet stays under your control"}</small></div><Button variant="outline" aria-label={address ? "Disconnect wallet" : "Connect wallet"} onClick={() => address ? tonConnectUI.disconnect() : tonConnectUI.openModal()}>{address ? "Disconnect" : "Connect"}<ChevronRight /></Button></section><p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />Never share your seed phrase or private key.</p>
@@ -133,7 +133,7 @@ function Sheet({
 }) {
   return (
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} shouldScaleBackground={false}>
-      <DrawerContent dir="ltr" lang="en" className="mx-auto max-h-[90dvh] max-w-md overflow-y-auto rounded-t-xl border-border bg-popover px-5 pb-8">
+      <DrawerContent dir="ltr" lang="en" className="sheet-surface mx-auto max-h-[90dvh] max-w-md overflow-y-auto rounded-t-xl border-border bg-popover px-5 pb-8">
         <div className="mt-4 flex items-center justify-between">
           <DrawerTitle className="text-2xl font-bold">{title}</DrawerTitle>
           <Button
@@ -214,7 +214,7 @@ function ConvertSheet({
           setAmount("");
           onClose();
         }}
-        className="mt-6 flex h-14 w-full items-center justify-center rounded-lg bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-50"
+        className="mt-6 flex h-14 w-full items-center justify-center rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-50"
       >
         Convert to GRAM
       </Button>
@@ -309,7 +309,7 @@ function WithdrawSheet({
               {adsWatched} <span className="text-muted-foreground">/ {WITHDRAWAL_ADS}</span>
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-lg bg-peach-gradient" style={{ width: `${Math.min(100, (adsWatched / WITHDRAWAL_ADS) * 100)}%` }} />
+              <div className="h-full rounded-full bg-peach-gradient" style={{ width: `${Math.min(100, (adsWatched / WITHDRAWAL_ADS) * 100)}%` }} />
             </div>
           </div>
           {error && <p className="mt-3 text-center text-sm text-destructive">{error}</p>}
@@ -339,7 +339,7 @@ function WithdrawSheet({
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-lg bg-peach-gradient"
+                className="h-full rounded-full bg-peach-gradient"
                 style={{ width: `${Math.min(100, (referrals / WITHDRAWAL_REFERRALS) * 100)}%` }}
               />
             </div>
@@ -350,7 +350,7 @@ function WithdrawSheet({
           <Link
             to="/refer"
             onClick={onClose}
-            className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach"
+            className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach"
           >
             Get my invite link <ChevronRight className="h-5 w-5" />
           </Link>
@@ -395,7 +395,7 @@ function StepBody({
   return (
     <div className="mt-6 text-center">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25">{icon}</span>
-      <p className="mt-5 text-2xl font-bold">{title}</p>
+      <p className="mt-5 font-display text-3xl font-normal">{title}</p>
       <p className="mx-auto mt-2 max-w-xs text-muted-foreground">{text}</p>
       {children}
     </div>
@@ -425,7 +425,7 @@ function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-60"
+      className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-60"
     >
       {children}
     </Button>

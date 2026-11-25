@@ -16,6 +16,10 @@ import {
   recordServerPurchase,
   nextSessionReward,
   serverSessionReward,
+  dailyMiningCap,
+  startSession,
+  claimSession,
+  SESSION_MS,
 } from "./mining";
 import { PAYMENT_ADDRESS, serverPurchaseTx } from "./payments";
 
@@ -68,12 +72,12 @@ describe("purchased servers", () => {
     expect(SERVERS[0]?.priceTon).toBe(1);
     expect(SERVERS[1]?.priceTon).toBe(2);
   });
-  it("adds 0.5 NOT per TON per two-hour session", () => {
+  it("adds 500 NOT per TON per two-hour session", () => {
     const first = recordServerPurchase(initialMiningState(0), { serverId: "server-1", boc: "wallet-result-1", submittedAt: 0 });
-    expect(serverSessionReward(first)).toBe(0.5);
-    expect(nextSessionReward(first, 0)).toBe(1);
+    expect(serverSessionReward(first)).toBe(500);
+    expect(nextSessionReward(first, 0)).toBe(1000);
     const second = recordServerPurchase(initialMiningState(0), { serverId: "server-2", boc: "wallet-result-2", submittedAt: 0 });
-    expect(serverSessionReward(second)).toBe(1);
+    expect(serverSessionReward(second)).toBe(1000);
   });
   it("sends exactly 1 TON to the payment address for the first server", () => {
     expect(serverPurchaseTx("server-1").messages).toEqual([{ address: PAYMENT_ADDRESS, amount: "1000000000" }]);
@@ -122,5 +126,28 @@ describe("ad reward", () => {
   it("pays $0.10 per watched and clicked ad", async () => {
     const { AD_USD } = await import("./mining");
     expect(AD_USD).toBe(0.1);
+  });
+});
+
+describe("increased mining rewards", () => {
+  it("credits 500 NOT after a complete free two-hour session", () => {
+    const started = startSession(initialMiningState(0), 0);
+    expect(claimSession(started, SESSION_MS - 1).coins).toBe(0);
+    expect(claimSession(started, SESSION_MS).coins).toBe(500);
+    expect(claimSession(started, SESSION_MS).minedToday).toBe(500);
+  });
+  it("scales the free daily cap to 2500 NOT and clamps the last session", () => {
+    const state = { ...initialMiningState(0), minedToday: 2400 };
+    expect(dailyMiningCap(state)).toBe(2500);
+    expect(nextSessionReward(state, 0)).toBe(100);
+    expect(nextSessionReward({ ...state, minedToday: 2500 }, 0)).toBe(0);
+  });
+  it("scales every server tier without changing TON prices", () => {
+    expect(SERVERS[0]?.sessionReward).toBe(500);
+    expect(SERVERS[89]?.sessionReward).toBe(45000);
+    expect(SERVERS[89]?.priceTon).toBe(90);
+    const state = recordServerPurchase(initialMiningState(0), { serverId: "server-1", boc: "reward-test", submittedAt: 0 });
+    expect(dailyMiningCap(state)).toBe(8500);
+    expect(claimSession(startSession(state, 0), SESSION_MS).coins).toBe(1000);
   });
 });

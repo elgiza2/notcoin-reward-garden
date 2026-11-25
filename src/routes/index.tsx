@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useMining } from "@/hooks/use-mining";
 import { formatUsd, GRAM_SWAP_URL, pricesQuery } from "@/lib/gram-price";
 import { COIN_SYMBOL, dailyMiningCap, nextSessionReward, REFERRAL_USD, SESSION_MS, sessionProgress, usdToCoins, WELCOME_USD } from "@/lib/mining";
-import rewardArt from "@/assets/reward-coins-lime.png";
+import hourglass from "@/assets/mining-hourglass.png";
 import { haptic } from "@/lib/telegram";
 
 export const Route = createFileRoute("/")({
@@ -39,11 +39,11 @@ function HomePage() {
 
   return <AppScreen home>
     <UserHeader balance={state.coins} />
-    <section className="mine-scene" data-enter><img src={rewardArt} alt="Metal NOT coins" /><h1 dir="ltr">NOT<span className="text-primary">.</span></h1><span className="scene-tag"><i />{mining ? "Mining is active" : "Ready for a new session"}</span></section>
-    <section className="mining-overview" data-enter><div><span className="kicker">Your mining balance</span><strong className="num">{liveCoins.toLocaleString("en-US", { maximumFractionDigits: 3 })} <span className="text-primary">{COIN_SYMBOL}</span></strong><small>≈ <bdi>{usd != null ? formatUsd(usd) : "$—"}</bdi> · {minedToday} / {dailyCap} NOT today</small></div><div className="session-dock"><p><span>Two-hour session</span><bdi className="num">{mining ? formatRemaining(remainingMs) : `+${reward} NOT`}</bdi></p><div className="session-meter"><div style={{ width: `${progress * 100}%` }} /></div><Button disabled={mining && !done} onClick={onMainButton}><Zap />{done ? `Collect ${reward} NOT` : mining ? "Mining in progress…" : reward > 0 ? "Start mining" : "Daily limit reached"}</Button></div></section>
-    <div className="quick-paths" data-enter><Link to="/tasks"><Gift />Rewards</Link><Link to="/servers"><Cpu />Upgrade</Link><Link to="/wallet"><Wallet />Wallet</Link></div>
-    <article className="gift-strip" data-enter><div className="flex items-center gap-3"><Gift className="h-7 w-7 shrink-0" /><div><strong>Welcome gift <bdi>${WELCOME_USD}</bdi></strong><p>{state.welcomeClaimed ? "Welcome reward added to your balance" : "Your first NOT reward is waiting"}</p></div></div>{ready && !state.welcomeClaimed ? <Button disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Collect gift</Button> : <Button asChild variant="outline"><Link to="/wallet">Wallet</Link></Button>}</article>
-    <div className="section-line"><h2>Good company pays off</h2><Users className="h-5 w-5 text-accent" /></div><Button asChild variant="outline" className="h-12 w-full"><Link to="/refer">Invite friends · <bdi>+${REFERRAL_USD}</bdi> per qualified friend <ArrowUpRight /></Link></Button>
+    <article className="home-banner" data-enter><div className="min-w-0"><h2 className="wordmark">WIN NOT</h2><p>{state.welcomeClaimed ? "Welcome reward added to your balance" : `$${WELCOME_USD} welcome gift. Your first reward.`}</p></div>{ready && !state.welcomeClaimed ? <Button disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Collect gift <ArrowUpRight /></Button> : <Button asChild><Link to="/wallet">Wallet <ArrowUpRight /></Link></Button>}</article>
+    <div className="quick-paths" data-enter><Link to="/tasks"><Gift />Missions</Link><Link to="/servers"><Cpu />Servers</Link><Link to="/refer"><Users />Friends</Link><Link to="/wallet"><Wallet />Wallet</Link></div>
+    <section className="mining-focus" data-enter><img src={hourglass} alt="Hand-drawn mining hourglass" /><span className="kicker">{mining ? "YOUR SESSION" : "A LITTLE TIME. MORE NOT."}</span><h1>{liveCoins.toLocaleString("en-US", { maximumFractionDigits: 3 })} {COIN_SYMBOL}</h1><p>≈ {usd != null ? formatUsd(usd) : "$—"} · +{reward} NOT per session</p><Button variant="secondary" disabled={mining && !done} onClick={onMainButton}><Zap />{done ? `Collect ${reward} NOT` : mining ? `Mining · ${formatRemaining(remainingMs)}` : reward > 0 ? "Start mining" : "Daily limit reached"}</Button></section>
+    <section className="usage-row" data-enter><h2>{mining ? "Session progress" : "Mined today"}</h2><span className="num">{mining ? `${Math.floor(progress * 100)}%` : `${minedToday} of ${dailyCap}`}</span><div className="session-meter"><div style={{ width: `${Math.min(100,(mining ? progress : minedToday / dailyCap)*100)}%` }} /></div></section>
+    <div className="section-line"><h2>Better with friends</h2><span>+${REFERRAL_USD}</span></div><Button asChild variant="outline" className="h-12 w-full rounded-full"><Link to="/refer">Send an invitation <ArrowUpRight /></Link></Button>
     <a href={GRAM_SWAP_URL} target="_blank" rel="noreferrer" className="mt-6 flex justify-between gap-3 text-[11px] text-muted-foreground"><span>Live price · STON.fi</span><bdi>1 NOT = {prices.coin != null ? formatUsd(prices.coin) : "$—"}</bdi></a>
   </AppScreen>;
 }

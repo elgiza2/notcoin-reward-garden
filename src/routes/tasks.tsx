@@ -37,7 +37,7 @@ function TasksPage() {
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <header className="page-heading" data-enter><div><h1>Reward time 🎯</h1><p>Games and social missions with NOT rewards.</p></div></header>
+      <header className="page-heading" data-enter><div><h1>Something rewarding.</h1><p>Play a little. Collect a little.</p></div></header>
       <div className="mission-total" data-enter><div><strong className="num">${left * TASK_USD}</strong><span>Available rewards</span></div><div><strong className="num">{TASKS.length - left}/{TASKS.length}</strong><span>Missions completed</span></div></div>
       <div className="segment-bar" role="group" aria-label="Mission filter">{([['all','All'],['available','Available'],['done','Completed']] as const).map(([value,label]) => <Button key={value} variant={filter === value ? "default" : "secondary"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}</div>
       <ul className="task-list" data-enter>
@@ -94,5 +94,5 @@ function TaskCard({
     setPhase("checking");
   };
 
-  return <li className="mission-ticket"><div className="ticket-body"><div className="ticket-category">{task.kind === "x" ? <Repeat2 /> : <Rocket />}{task.kind === "x" ? "SOCIAL" : "PLAY & EARN"} · {index + 1}</div><h2>{task.kind === "x" ? "Follow Ceyo and repost the latest post" : task.title}</h2><p dir="ltr">{task.handle}</p><p><bdi>+{reward.toFixed(1)} {COIN_SYMBOL}</bdi></p></div><div className="ticket-prize"><strong className="num">${TASK_USD}</strong><Button disabled={done || phase === "checking" || reward <= 0} onClick={onClick} variant={done ? "secondary" : "default"}>{done ? <><Check />Done</> : phase === "checking" ? "Wait…" : phase === "ready" ? "Collect" : <>Start<ArrowUpRight /></>}</Button></div></li>;
+  return <li className="mission-bubble"><div className="task-meta"><span>{task.kind === "x" ? "SOCIAL" : "PLAY & EARN"} · {String(index+1).padStart(2,"0")}</span>{task.kind === "x" ? <Repeat2 className="h-5 w-5" /> : <Rocket className="h-5 w-5" />}</div><h2>{task.kind === "x" ? "Follow Ceyo and repost the latest post" : task.title}</h2><div className="task-footer"><div><p>{task.handle}</p><p>+{reward.toFixed(1)} {COIN_SYMBOL} · ${TASK_USD}</p></div><Button disabled={done || phase === "checking" || reward <= 0} onClick={onClick}>{done ? <><Check />Done</> : phase === "checking" ? "Wait…" : phase === "ready" ? "Collect" : <>Start<ArrowUpRight /></>}</Button></div></li>;
 }

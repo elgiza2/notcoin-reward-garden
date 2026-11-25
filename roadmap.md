@@ -62,4 +62,6 @@
 
 - [x] Convert the complete redesigned interface to English and LTR
 
-- [ ] Replace rejected design using the user’s preferred visual reference (waiting for screenshot or app link)
+- [x] Apply uploaded Zapia references across all five screens: pure black, editorial serif, pastel speech blocks, rounded controls; keep English and economy unchanged
+
+- [x] Increase mining to 500 NOT/session and servers to 500 NOT/TON/session, scale free cap to 2500 NOT/day, test rewards and verify displayed readback

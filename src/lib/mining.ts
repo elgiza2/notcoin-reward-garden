@@ -6,8 +6,8 @@
 export const COIN_SYMBOL = "NOT";
 
 export const SESSION_MS = 2 * 60 * 60 * 1000; // one mining session = 2h
-export const FREE_SESSION_REWARD = 0.5; // COIN per free session (no server)
-export const DAILY_FREE_CAP = 2.5; // COIN per day without servers
+export const FREE_SESSION_REWARD = 500; // COIN per free session (no server)
+export const DAILY_FREE_CAP = 2500; // COIN per day without servers
 
 // Rewards are priced in USD and paid in COIN at the live price.
 export const WELCOME_USD = 16;
@@ -21,7 +21,7 @@ export const WITHDRAWAL_REFERRALS = 3; // friends to invite after paying the fee
 export const WITHDRAWAL_ADS = 500; // ads to watch after the fee, before invites
 export const SERVER_COUNT = 90;
 export const SERVER_START_TON = 1;
-export const SERVER_REWARD_PER_TON = 0.5;
+export const SERVER_REWARD_PER_TON = 500;
 export const SERVERS = Array.from({ length: SERVER_COUNT }, (_, index) => ({
   id: `server-${index + 1}`,
   name: `NOT Rig ${String(index + 1).padStart(2, "0")}`,
