@@ -13,20 +13,19 @@ const items: { to: "/" | "/tasks" | "/refer" | "/wallet" | "/servers"; label: st
 
 export function BottomNav() {
   return (
-    <nav aria-label="Quick navigation" className="bottom-nav pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-xl">
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+    <nav aria-label="Quick navigation" className="bottom-nav pb-safe fixed inset-x-0 bottom-0 z-40 px-4">
+      <ul className="mx-auto grid max-w-md grid-cols-5 gap-1 rounded-2xl border border-border bg-card/90 p-1.5 shadow-peach backdrop-blur-xl">
         {items.map((item) => (
           <li key={item.to}>
             <Link
               to={item.to}
-              className="group relative flex flex-col items-center gap-1 pt-3 pb-1 text-xs font-semibold text-muted-foreground transition-colors data-[status=active]:text-accent"
+              className="group relative flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold tracking-wide text-muted-foreground transition-colors data-[status=active]:bg-primary data-[status=active]:text-primary-foreground"
               activeOptions={{ exact: true }}
             >
-              <span className="absolute inset-x-6 top-0 h-px bg-accent opacity-0 transition-opacity group-data-[status=active]:opacity-100" />
               <span className="relative">
                 {item.icon}
                 {item.dot && (
-                  <span className="absolute -top-1 -right-1.5 h-2 w-2 rounded-full bg-destructive" />
+                  <span className="absolute -top-1 -right-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
                 )}
               </span>
               {item.label}

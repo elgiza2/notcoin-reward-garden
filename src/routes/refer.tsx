@@ -64,11 +64,12 @@ function ReferPage() {
       <UserHeader balance={state.coins} />
 
       <section className="page-heading" data-enter>
-        <h1 className="text-4xl font-extrabold tracking-normal">Invite friends</h1>
+        <span className="page-kicker">INVITE EARN</span>
+        <h1>Invite friends</h1>
       </section>
 
       <section className="referral-reward" data-enter>
-        <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-accent/10 text-accent"><Gift className="h-6 w-6" /></span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25"><Gift className="h-6 w-6" /></span>
         <div><p className="mb-2 text-xs text-muted-foreground">FOR EVERY FRIEND</p><p className="reward-number">+{perFriend.toFixed(1)} <span className="text-accent text-xl">{COIN_SYMBOL}</span></p></div>
         <p className="font-medium text-success">≈ ${REFERRAL_USD} per referral</p>
       </section>
@@ -152,18 +153,18 @@ function Stat({
   highlight?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-lg border border-border bg-card px-2 py-4">
+    <div className="flex flex-col items-center px-2 py-4">
       <span
         className={
           highlight
-            ? "flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent"
-            : "flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-muted-foreground"
+            ? "flex h-10 w-10 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25"
+            : "flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-muted-foreground ring-1 ring-border"
         }
       >
         {icon}
       </span>
-      <span className="mt-3 text-2xl font-extrabold tabular-nums">{value}</span>
-      <span className="mt-1 text-xs font-semibold tracking-wider text-muted-foreground">{label}</span>
+      <span className="num mt-3 text-2xl font-medium">{value}</span>
+      <span className="kicker mt-1">{label}</span>
     </div>
   );
 }

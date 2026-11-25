@@ -100,8 +100,8 @@ function WalletPage() {
       </section>
 
       <section className="wallet-token flex items-center gap-4" data-enter>
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-background ring-1 ring-border">
-          <GramMark className="h-6 w-6 text-peach" />
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-card ring-1 ring-border">
+          <GramMark className="h-6 w-6 text-accent" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground">{COIN_SYMBOL}</p>
@@ -149,7 +149,7 @@ function WalletPage() {
       </section>
 
       <section className="wallet-connection flex items-center gap-4" data-enter>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent/12 text-accent ring-1 ring-accent/25">
           <Wallet className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -212,9 +212,9 @@ function WalletPage() {
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-background px-2 py-3 text-center">
+    <div className="rounded-xl border border-border bg-card px-2 py-3 text-center">
       <p className="truncate text-[11px] font-semibold tracking-wider text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate text-sm font-extrabold tabular-nums">{value}</p>
+      <p className="num mt-1 truncate text-sm font-medium">{value}</p>
     </div>
   );
 }
@@ -272,7 +272,7 @@ function ConvertSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={`Convert ${COIN_SYMBOL}`}>
-      <div className="mt-6 rounded-lg border border-border bg-background p-4">
+      <div className="mt-6 rounded-lg border border-border bg-card p-4">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>You pay</span>
           <Button type="button" variant="link" className="h-auto p-0 font-medium text-accent" onClick={() => setAmount(String(coins))}>
@@ -295,7 +295,7 @@ function ConvertSheet({
           <ArrowDownUp className="h-4 w-4" />
         </span>
       </div>
-      <div className="rounded-lg border border-border bg-background p-4">
+      <div className="rounded-lg border border-border bg-card p-4">
         <p className="text-sm text-muted-foreground">You receive</p>
         <div className="mt-2 flex items-center gap-3">
           <span className="flex-1 text-3xl font-extrabold tabular-nums">{receive.toFixed(4)}</span>
@@ -382,7 +382,7 @@ function WithdrawSheet({
           title={`Pay the ${WITHDRAWAL_FEE} GRAM fee`}
           text="One-time TON wallet payment."
         >
-          <div className="mt-5 rounded-lg border border-border bg-background p-4 text-left text-sm">
+          <div className="mt-5 rounded-lg border border-border bg-card p-4 text-left text-sm">
             <Line label="Fee" value={`${WITHDRAWAL_FEE} GRAM`} />
             <Line label="Wallet" value={address ? shortAddress(address) : "Not connected"} />
           </div>
@@ -401,7 +401,7 @@ function WithdrawSheet({
 
       {check.nextStep === "ads" && (
         <StepBody icon={<Tv className="h-6 w-6" />} title={`Watch ${WITHDRAWAL_ADS} ads`} text="Watch each ad and tap it to count it.">
-          <div className="mt-5 rounded-lg border border-border bg-background p-5">
+          <div className="mt-5 rounded-lg border border-border bg-card p-5">
             <p className="text-4xl font-extrabold tabular-nums">
               {adsWatched} <span className="text-muted-foreground">/ {WITHDRAWAL_ADS}</span>
             </p>
@@ -429,7 +429,7 @@ function WithdrawSheet({
           title={`Invite ${WITHDRAWAL_REFERRALS} friends or buy a server`}
           text="A friend counts only after they withdraw."
         >
-          <div className="mt-5 rounded-lg border border-border bg-background p-5">
+          <div className="mt-5 rounded-lg border border-border bg-card p-5">
             <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground">INVITES</p>
             <p className="mt-1 text-4xl font-extrabold tabular-nums">
               {referrals} <span className="text-muted-foreground">/ {WITHDRAWAL_REFERRALS}</span>
@@ -491,7 +491,7 @@ function StepBody({
 }) {
   return (
     <div className="mt-6 text-center">
-      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-lg bg-muted text-peach">{icon}</span>
+      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25">{icon}</span>
       <p className="mt-5 text-2xl font-extrabold">{title}</p>
       <p className="mx-auto mt-2 max-w-xs text-muted-foreground">{text}</p>
       {children}

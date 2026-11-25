@@ -3,7 +3,7 @@
  * Kept as pure data so the wording can be tested without a Telegram call.
  */
 
-import { BOT_URL, COMMUNITY_URL, MINI_APP_URL, inviteLink } from "./bot";
+import { BOT_URL, MINI_APP_URL, inviteLink } from "./bot";
 import { referralId } from "./referrals";
 import welcomeImg from "@/assets/not-welcome.jpg";
 const welcomeAsset = { url: welcomeImg };
@@ -81,12 +81,10 @@ export const buildStartMessage = (firstName: string, referrerId: number | null, 
     text: `<b>${lines.join("\n")}</b>`,
     keyboard: [
       [{ text: "Open the app", style: "success", icon_custom_emoji_id: major.launch[0], web_app: { url: MINI_APP_URL } }],
-      [{ text: "Join the community", style: "primary", icon_custom_emoji_id: major.friends[0], url: COMMUNITY_URL }],
       [{ text: "Invite friends", style: "primary", icon_custom_emoji_id: major.coin[0], url: `https://t.me/share/url?url=${encodeURIComponent(inviteLink(userId))}` }],
     ],
     fallbackKeyboard: [
       [{ text: "🚀 Open the bot", style: "success", url: BOT_URL }],
-      [{ text: "🤝 Join the community", style: "primary", url: COMMUNITY_URL }],
       [{ text: "🪙 Invite friends", style: "primary", url: `https://t.me/share/url?url=${encodeURIComponent(inviteLink(userId))}` }],
     ],
   };
@@ -101,10 +99,10 @@ export const buildHintMessage = (): { text: string; keyboard: BotKeyboard } => (
 export const channelPosts = [
   {
     photo: new URL(welcomeAsset.url, MINI_APP_URL).href,
-    caption: `<b>💎 Welcome to NOT!\n\nClaim your $16 welcome gift in NOT and start your first mining session.\n\nMining and rewards are credited in NOT at live STON.fi prices.\n\nOpen the bot: ${BOT_URL}\nCommunity: ${COMMUNITY_URL}\n\nIn-app rewards only for now; on-chain withdrawals are not enabled yet.</b>`,
+    caption: `<b>💎 Welcome to NOT!\n\nClaim your $16 welcome gift in NOT and start your first mining session.\n\nMining and rewards are credited in NOT at live STON.fi prices.\n\nOpen the bot: ${BOT_URL}\n\nIn-app rewards only for now; on-chain withdrawals are not enabled yet.</b>`,
   },
   {
     photo: new URL(rewardsAsset.url, MINI_APP_URL).href,
-    caption: `<b>🚀 Grow your NOT balance\n\n✔️ Complete a task: $3 in NOT\n🤝 Invite a friend: $4 in NOT\n\nCommunity task: ${COMMUNITY_URL}\nTalon task: https://t.me/Talonminibot?startapp=r6657246146\n\nOpen the bot to get your personal invite link.\n${BOT_URL}\n\nRewards use live prices. Task/referral verification and on-chain payouts are not enabled yet.</b>`,
+    caption: `<b>🚀 Grow your NOT balance\n\n✔️ Complete a task: $3 in NOT\n🤝 Invite a friend: $4 in NOT\n\nPlay Micasa: https://t.me/Mixsaabot?startapp\nPlay grame: https://t.me/Spooibot?startapp=r6657246146\n\nOpen the bot to get your personal invite link.\n${BOT_URL}\n\nRewards use live prices. Task/referral verification and on-chain payouts are not enabled yet.</b>`,
   },
 ];

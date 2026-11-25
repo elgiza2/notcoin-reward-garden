@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
-import { Check, ChevronLeft, ChevronRight, Cpu, Loader2, Wallet } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Loader2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { UserHeader } from "@/components/gram/UserHeader";
@@ -59,15 +59,16 @@ function ServersPage() {
   return <AppScreen>
     <UserHeader balance={state.coins} />
     <header className="page-heading" data-enter>
-      <div className="flex items-center justify-between gap-3"><h1 className="text-4xl font-extrabold">Servers</h1><Cpu className="h-7 w-7 text-peach" /></div>
+      <span className="page-kicker">RIGS</span>
+      <h1>Servers</h1>
       <p className="mt-2 text-sm text-muted-foreground">90 rigs · from 1 TON</p>
     </header>
-    <div className="mt-5 flex items-center justify-between border-y border-border py-4">
-      <div><p className="text-xs text-muted-foreground">MY SERVERS</p><p className="text-2xl font-extrabold">{state.serverPurchases.length}</p></div>
-      <div className="text-right"><p className="text-xs text-muted-foreground">EXTRA / 2H SESSION</p><p className="font-bold text-peach">+{serverSessionReward(state)} NOT</p></div>
+    <div className="panel mt-5 flex items-center justify-between">
+      <div><p className="kicker">MY SERVERS</p><p className="num mt-1 text-2xl font-medium">{state.serverPurchases.length}</p></div>
+      <div className="text-right"><p className="kicker">EXTRA / 2H SESSION</p><p className="num mt-1 text-2xl font-medium text-accent">+{serverSessionReward(state)} NOT</p></div>
     </div>
-    <div className="server-grid mt-5 grid" data-enter>
-      {SERVERS.slice(page * 9, page * 9 + 9).map((server) => <article key={server.id} className="server-card overflow-hidden rounded-lg border border-border bg-card">
+      <div className="server-grid mt-5 grid" data-enter>
+      {SERVERS.slice(page * 9, page * 9 + 9).map((server) => <article key={server.id} className="server-card overflow-hidden rounded-2xl border border-border bg-card">
         <img src={serverImages[server.imageIndex]?.url} alt={server.name} className="aspect-square w-full object-cover" loading="lazy" />
         <div className="p-3">
           <h2 className="font-bold">{server.name}</h2>

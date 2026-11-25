@@ -10,7 +10,7 @@ describe("Telegram invitation destinations", () => {
   it("shares the current user's bot invitation in both keyboard variants", () => {
     const message = buildStartMessage("Omar", 999, 6657246146);
     for (const keyboard of [message.keyboard, message.fallbackKeyboard]) {
-      const button = keyboard[2]?.[0];
+      const button = keyboard.flat().find((b) => "url" in b && b.url.startsWith("https://t.me/share/url"));
       if (!button || !("url" in button)) throw new Error("Invite button missing");
       expect(new URL(button.url).searchParams.get("url")).toBe("https://t.me/sramaibot?start=r6657246146");
     }

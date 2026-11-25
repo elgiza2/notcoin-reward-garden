@@ -53,3 +53,6 @@
 - [x] Bot's "Open the app" button uses public production address; publishing requested
 - [ ] Set the bot's Main Mini App in BotFather so invite links open the app (user action)
 - [x] Shrink UI element sizes across pages
+
+- [ ] Remove community task + community links: no community exists right now
+- [ ] Redesign the look of every page (home, tasks, refer, wallet, servers)

@@ -1,6 +1,5 @@
 export const BOT_USERNAME = "sramaibot";
 export const BOT_URL = `https://t.me/${BOT_USERNAME}`;
-export const COMMUNITY_URL = "https://t.me/elgizach";
 
 /**
  * Public address of this build's Mini App. Telegram opens it from the bot's

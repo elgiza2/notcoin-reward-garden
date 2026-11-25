@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, Cpu, Gift, Layers3, Wallet, Zap } from "lucide-react";
+import { ArrowUpRight, Cpu, Gift, Users, Wallet, Zap } from "lucide-react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
@@ -38,44 +38,59 @@ function HomePage() {
 
   return <AppScreen home>
     <UserHeader balance={state.coins} />
-    <section className="hero-layout">
-      <div className="hero-copy">
-        <p className="balance-label" data-enter>Your balance</p>
-        <h1 className="mining-balance" data-enter>{liveCoins.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: mining ? 5 : 3 })}<span>{COIN_SYMBOL}</span></h1>
-        <p className="balance-usd" data-enter>≈ {usd != null ? formatUsd(usd) : "$—"}</p>
-        <a className="hero-eyebrow" href={GRAM_SWAP_URL} target="_blank" rel="noreferrer" data-enter><i className="animate-live" /> 1 {COIN_SYMBOL} = {prices.coin != null ? formatUsd(prices.coin) : "$—"}<ArrowUpRight className="h-3 w-3" /></a>
-        <div className="hero-actions" data-enter>
-          <Button className="glow-cta" onClick={onMainButton} disabled={mining && !done}>
-            {done ? <Gift /> : <Zap />}
-            {done ? `Claim ${reward} ${COIN_SYMBOL}` : mining ? `Mining · ${formatRemaining(remainingMs)}` : reward > 0 ? "Start mining" : "Daily limit reached"}
-          </Button>
-          <Button asChild variant="outline"><Link to="/servers">Servers <ArrowUpRight /></Link></Button>
-        </div>
-        <div className="mining-status" data-enter><span>{mining ? "SESSION PROGRESS" : "MINED TODAY"}</span><span>{mining ? `${Math.floor(progress * 100)}% · 2h session` : `${minedToday} / ${dailyCap} ${COIN_SYMBOL}`}</span></div>
-        <div className="mining-track"><div style={{ width: `${Math.min(100, Math.max(0, (mining ? progress : minedToday / dailyCap) * 100))}%` }} /></div>
-        <div className="hero-stats">
-          <div className="hero-stat" data-enter><strong>{reward}</strong><span>NOT / 2h</span></div>
-          <div className="hero-stat" data-enter><strong>{minedToday}</strong><span>Mined today</span></div>
-          <div className="hero-stat" data-enter><strong>{state.serverPurchases.length.toString().padStart(2, "0")}</strong><span>Servers</span></div>
-        </div>
+
+    <section className="hero-copy">
+      <p className="balance-label" data-enter>YOUR BALANCE</p>
+      <h1 className="mining-balance" data-enter>{liveCoins.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: mining ? 5 : 3 })}<span>{COIN_SYMBOL}</span></h1>
+      <p className="balance-usd" data-enter>≈ {usd != null ? formatUsd(usd) : "$—"}</p>
+      <a className="hero-eyebrow" href={GRAM_SWAP_URL} target="_blank" rel="noreferrer" data-enter><i className="animate-live" /> 1 {COIN_SYMBOL} = {prices.coin != null ? formatUsd(prices.coin) : "$—"}<ArrowUpRight className="h-3 w-3" /></a>
+
+      <div className="mining-status" data-enter><span>{mining ? "SESSION PROGRESS" : "MINED TODAY"}</span><span>{mining ? `${Math.floor(progress * 100)}% · 2h session` : `${minedToday} / ${dailyCap} ${COIN_SYMBOL}`}</span></div>
+      <div className="mining-track"><div style={{ width: `${Math.min(100, Math.max(0, (mining ? progress : minedToday / dailyCap) * 100))}%` }} /></div>
+
+      <div className="hero-actions" data-enter>
+        <Button className="glow-cta" onClick={onMainButton} disabled={mining && !done}>
+          {done ? <Gift /> : <Zap />}
+          {done ? `Claim ${reward} ${COIN_SYMBOL}` : mining ? `Mining · ${formatRemaining(remainingMs)}` : reward > 0 ? "Start mining" : "Daily limit reached"}
+        </Button>
+        <Button asChild variant="outline"><Link to="/servers">Servers <ArrowUpRight /></Link></Button>
       </div>
-      <div className="hero-artwork">
-        <article className="float-card float-card-first" data-enter>
-          <span className="float-icon"><Gift className="h-5 w-5" /></span>
-          <div><p className="float-kicker">Welcome gift</p><h2 className="float-title">${WELCOME_USD} in NOT</h2>
-            {ready && !state.welcomeClaimed ? <Button variant="link" className="h-auto p-0 mt-2 text-xs text-accent" disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Claim gift <ArrowUpRight /></Button> : <Link to="/wallet">Your wallet <ArrowUpRight className="h-3 w-3" /></Link>}
-          </div>
-        </article>
-        <article className="float-card float-card-second" data-enter>
-          <span className="float-icon"><Layers3 className="h-5 w-5" /></span>
-          <div><p className="float-kicker">Servers</p><h2 className="float-title">From 1 TON</h2><Link to="/servers">Buy a server <ArrowUpRight className="h-3 w-3" /></Link></div>
-        </article>
+
+      <div className="hero-stats">
+        <div className="hero-stat" data-enter><strong>{reward}</strong><span>NOT / 2H</span></div>
+        <div className="hero-stat" data-enter><strong>{minedToday}</strong><span>MINED TODAY</span></div>
+        <div className="hero-stat" data-enter><strong>{state.serverPurchases.length.toString().padStart(2, "0")}</strong><span>SERVERS</span></div>
       </div>
     </section>
+
+    <section className="mt-6 grid gap-3 sm:grid-cols-2" data-enter>
+      <article className="panel flex items-center gap-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25"><Gift className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="kicker">WELCOME GIFT</p>
+          <p className="mt-1 font-semibold">${WELCOME_USD} in {COIN_SYMBOL}</p>
+        </div>
+        {ready && !state.welcomeClaimed ? (
+          <Button className="glow-cta h-10 shrink-0 rounded-full px-4 text-xs" disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Claim</Button>
+        ) : (
+          <Button asChild variant="outline" className="h-10 shrink-0 rounded-full px-4 text-xs"><Link to="/wallet">Wallet <ArrowUpRight className="h-3 w-3" /></Link></Button>
+        )}
+      </article>
+
+      <article className="panel flex items-center gap-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25"><Cpu className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="kicker">MINING RIGS</p>
+          <p className="mt-1 font-semibold">From 1 TON</p>
+        </div>
+        <Button asChild variant="outline" className="h-10 shrink-0 rounded-full px-4 text-xs"><Link to="/servers">Browse <ArrowUpRight className="h-3 w-3" /></Link></Button>
+      </article>
+    </section>
+
     <section className="home-overview" data-enter>
-      <div className="overview-item"><Wallet /><div><p>GRAM</p><strong>{state.gram.toFixed(3)}</strong></div></div>
-      <div className="overview-item"><Gift /><div><p>REFERRALS</p><strong><Link to="/refer">Invite · +${REFERRAL_USD} <ArrowUpRight className="inline h-3 w-3" /></Link></strong></div></div>
-      <div className="overview-item"><Cpu /><div><p>MINING</p><strong>2h sessions</strong></div></div>
+      <div className="overview-item"><Wallet /><div><p>GRAM</p><strong className="num">{state.gram.toFixed(3)}</strong></div></div>
+      <div className="overview-item"><Users /><div><p>REFERRALS</p><strong><Link to="/refer">Invite · +${REFERRAL_USD} <ArrowUpRight className="inline h-3 w-3" /></Link></strong></div></div>
+      <div className="overview-item"><Zap /><div><p>MINING</p><strong>2h sessions</strong></div></div>
     </section>
   </AppScreen>;
 }

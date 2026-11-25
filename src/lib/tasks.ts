@@ -9,6 +9,5 @@ export interface GramTask {
 export const TASKS: GramTask[] = [
   { id: "play-micasa", title: "Play Micasa", handle: "@Mixsaabot", url: "https://t.me/Mixsaabot?startapp", kind: "app" },
   { id: "play-grame", title: "Play grame", handle: "@Spooibot", url: "https://t.me/Spooibot?startapp=r6657246146", kind: "app" },
-  { id: "join-elgiza", title: "Join elgiza community", handle: "@elgizach", url: "https://t.me/elgizach", kind: "channel" },
   { id: "follow-ceyo-x", title: "Follow Ceyo on X and repost last post", handle: "@ceyosi", url: "https://x.com/ceyosi/status/2125408394001494388", kind: "x" },
 ];

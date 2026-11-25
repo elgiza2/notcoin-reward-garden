@@ -16,9 +16,9 @@ export const Route = createFileRoute("/tasks")({
   head: () => ({
     meta: [
       { title: "Tasks — NOT Miner" },
-      { name: "description", content: "Community and Talon tasks with NOT rewards at live prices." },
+      { name: "description", content: "Play, follow and invite tasks with NOT rewards at live prices." },
       { property: "og:title", content: "Tasks — NOT Miner" },
-      { property: "og:description", content: "Community and Talon tasks with NOT rewards at live prices." },
+      { property: "og:description", content: "Play, follow and invite tasks with NOT rewards at live prices." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -38,17 +38,19 @@ function TasksPage() {
       <UserHeader balance={state.coins} />
 
       <section className="page-heading" data-enter>
-        <h1 className="text-4xl font-extrabold tracking-normal">Tasks</h1>
+        <span className="page-kicker">EARN {COIN_SYMBOL}</span>
+        <h1>Tasks</h1>
         <p className="mt-3 text-muted-foreground">
           {left === 0 ? "All completed" : `${left} available · $${TASK_USD} each`}
         </p>
       </section>
 
       <ul className="task-list" data-enter>
-        {TASKS.map((task) => (
+        {TASKS.map((task, index) => (
           <TaskCard
             key={task.id}
             task={task}
+            index={index}
             reward={reward}
             done={state.completedTasks.includes(task.id)}
             onComplete={() => completeTaskReward(task.id, reward)}
@@ -64,11 +66,13 @@ type Phase = "idle" | "checking" | "ready";
 
 function TaskCard({
   task,
+  index,
   reward,
   done,
   onComplete,
 }: {
   task: GramTask;
+  index: number;
   reward: number;
   done: boolean;
   onComplete: () => void;
@@ -94,9 +98,10 @@ function TaskCard({
   };
 
   return (
-    <li className="task-card flex items-center gap-3">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-telegram/15 ring-1 ring-telegram/30">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-telegram text-telegram-foreground">
+    <li className="task-card">
+      <span className="task-index shrink-0">{String(index + 1).padStart(2, "0")}</span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-foreground">
           {task.kind === "channel" ? <Send className="h-4 w-4 -translate-x-px" /> : task.kind === "x" ? <Repeat2 className="h-4 w-4" /> : <Rocket className="h-4 w-4" />}
         </span>
       </span>
@@ -104,10 +109,8 @@ function TaskCard({
         <p className="truncate font-bold">{task.title}</p>
         <p className="truncate text-sm text-muted-foreground">{task.handle}</p>
         <div className="task-reward mt-2 flex items-center gap-2 text-sm">
-          <GramMark className="h-4 w-4 text-foreground" />
-          <span className="whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 font-bold">
-            +{reward.toFixed(1)} {COIN_SYMBOL}
-          </span>
+          <GramMark className="h-4 w-4 text-accent" />
+          <span className="chip num whitespace-nowrap">+{reward.toFixed(1)} {COIN_SYMBOL}</span>
           <span className="whitespace-nowrap text-muted-foreground">≈ ${TASK_USD}</span>
         </div>
       </div>
