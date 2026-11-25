@@ -2,9 +2,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { BottomNav } from "./BottomNav";
 import { useReferrals } from "@/hooks/use-referrals";
+import { useRandomAds } from "@/hooks/use-random-ads";
+import { RandomRewardOffer } from "./RandomRewardOffer";
 
 export function AppScreen({ children, home = false }: { children: ReactNode; home?: boolean }) {
   useReferrals();
+  const ads = useRandomAds();
   const screen = useRef<HTMLDivElement>(null);
   const location = useLocation();
   useEffect(() => {
@@ -20,6 +23,7 @@ export function AppScreen({ children, home = false }: { children: ReactNode; hom
         <div className="page-body">{children}</div>
       </main>
       <BottomNav />
+      {ads.offered && <RandomRewardOffer onClose={ads.dismiss} />}
     </div>
   );
 }

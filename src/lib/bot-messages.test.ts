@@ -24,7 +24,7 @@ describe("start message", () => {
 
   it("greets the user by name and escapes markup", () => {
     expect(buildStartMessage("<b>Omar</b>", null).text).toContain("&lt;b&gt;Omar&lt;/b&gt;");
-    expect(buildStartMessage("   ", null).text).not.toContain("NOT Miner,");
+    expect(buildStartMessage("   ", null).text).not.toContain("nors,");
   });
 
   it("mentions the inviter only when the start payload carries one", () => {

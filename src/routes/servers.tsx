@@ -13,9 +13,9 @@ import { serverPurchaseTx, shortAddress } from "@/lib/payments";
 
 export const Route = createFileRoute("/servers")({
   head: () => ({ meta: [
-    { title: "Servers — NOT Miner" },
+    { title: "Servers — nors" },
     { name: "description", content: "NOT mining servers from 1 TON. Buy a server as an alternative to withdrawal referrals." },
-    { property: "og:title", content: "Servers — NOT Miner" },
+    { property: "og:title", content: "Servers — nors" },
     { property: "og:description", content: "Choose your mining server and pay from your connected TON wallet." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

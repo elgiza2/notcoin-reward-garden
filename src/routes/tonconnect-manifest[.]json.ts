@@ -7,7 +7,7 @@ export const Route = createFileRoute("/tonconnect-manifest.json")({
       GET: async ({ request }) => {
         const origin = new URL(request.url).origin;
         return Response.json(
-          { url: origin, name: "NOT Miner", iconUrl: `${origin}/gemston-icon.png` },
+          { url: origin, name: "nors", iconUrl: `${origin}/favicon.png` },
           { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300" } },
         );
       },

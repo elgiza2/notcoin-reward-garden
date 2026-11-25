@@ -123,7 +123,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             }
           } catch (error) {
             console.error(String(error));
-            return Response.json({ ok: true, delivered: false });
+            return Response.json({ ok: false, delivered: false }, { status: 503 });
           }
           return Response.json({ ok: true });
         }
@@ -138,7 +138,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           });
         } catch (error) {
           console.error(String(error));
-          return Response.json({ ok: true, delivered: false });
+          return Response.json({ ok: false, delivered: false }, { status: 503 });
         }
         return Response.json({ ok: true });
       },

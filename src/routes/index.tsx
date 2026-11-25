@@ -12,9 +12,9 @@ import { haptic } from "@/lib/telegram";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "NOT — Your mining overview" },
+    { title: "nors — Your mining overview" },
     { name: "description", content: "Your NOT mining overview. Collect your welcome gift, mine, explore servers and manage your TON wallet." },
-    { property: "og:title", content: "NOT — Your mining overview" },
+    { property: "og:title", content: "nors — Your mining overview" },
     { property: "og:description", content: "Mine NOT, collect rewards and manage your wallet at live market prices." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }),
@@ -39,7 +39,7 @@ function HomePage() {
 
   return <AppScreen home>
     <UserHeader balance={state.coins} />
-    <article className="home-banner" data-enter><div className="min-w-0"><h2 className="wordmark">WIN NOT</h2><p>{state.welcomeClaimed ? "Welcome reward added to your balance" : `$${WELCOME_USD} welcome gift. Your first reward.`}</p></div>{ready && !state.welcomeClaimed ? <Button disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Collect gift <ArrowUpRight /></Button> : <Button asChild><Link to="/wallet">Wallet <ArrowUpRight /></Link></Button>}</article>
+    <article className="home-banner" data-enter><div className="min-w-0"><h2 className="wordmark">nors</h2><p>{state.welcomeClaimed ? "Welcome reward added to your balance" : `$${WELCOME_USD} welcome gift. Your first reward.`}</p></div>{ready && !state.welcomeClaimed ? <Button disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Collect gift <ArrowUpRight /></Button> : <Button asChild><Link to="/wallet">Wallet <ArrowUpRight /></Link></Button>}</article>
     <div className="quick-paths" data-enter><Link to="/tasks"><Gift />Missions</Link><Link to="/servers"><Cpu />Servers</Link><Link to="/refer"><Users />Friends</Link><Link to="/wallet"><Wallet />Wallet</Link></div>
     <section className="mining-focus" data-enter><img src={hourglass} alt="Hand-drawn mining hourglass" /><span className="kicker">{mining ? "YOUR SESSION" : "A LITTLE TIME. MORE NOT."}</span><h1>{liveCoins.toLocaleString("en-US", { maximumFractionDigits: 3 })} {COIN_SYMBOL}</h1><p>≈ {usd != null ? formatUsd(usd) : "$—"} · +{reward} NOT per session</p><Button variant="secondary" disabled={mining && !done} onClick={onMainButton}><Zap />{done ? `Collect ${reward} NOT` : mining ? `Mining · ${formatRemaining(remainingMs)}` : reward > 0 ? "Start mining" : "Daily limit reached"}</Button></section>
     <section className="usage-row" data-enter><h2>{mining ? "Session progress" : "Mined today"}</h2><span className="num">{mining ? `${Math.floor(progress * 100)}%` : `${minedToday} of ${dailyCap}`}</span><div className="session-meter"><div style={{ width: `${Math.min(100,(mining ? progress : minedToday / dailyCap)*100)}%` }} /></div></section>

@@ -5,10 +5,8 @@
 
 import { BOT_URL, MINI_APP_URL, inviteLink } from "./bot";
 import { referralId } from "./referrals";
-import welcomeImg from "@/assets/not-welcome.jpg";
-const welcomeAsset = { url: welcomeImg };
-import rewardsImg from "@/assets/not-rewards.jpg";
-const rewardsAsset = { url: rewardsImg };
+import welcomeAsset from "@/assets/nors-welcome.jpg.asset.json";
+import rewardsAsset from "@/assets/nors-rewards.jpg.asset.json";
 import {
   COIN_SYMBOL,
   REFERRAL_USD,
@@ -60,7 +58,7 @@ export const buildStartMessage = (firstName: string, referrerId: number | null, 
   const name = firstName.trim() ? `, ${escapeHtml(firstName.trim())}` : "";
 
   const lines = [
-    `${emoji("gift")} Welcome to NOT Miner${name}!`,
+    `${emoji("gift")} Welcome to nors${name}!`,
     "",
     `Your $${WELCOME_USD} welcome gift in ${COIN_SYMBOL} is waiting — claim it in the app.`,
     "",
@@ -92,7 +90,7 @@ export const buildStartMessage = (firstName: string, referrerId: number | null, 
 
 /** Shown when someone writes anything other than /start. */
 export const buildHintMessage = (): { text: string; keyboard: BotKeyboard } => ({
-  text: `Send <b>/start</b> to open NOT Miner, or tap the button below.`,
+  text: `Send <b>/start</b> to open nors, or tap the button below.`,
   keyboard: [[{ text: "🚀 Open the app", style: "success", web_app: { url: MINI_APP_URL } }]],
 });
 

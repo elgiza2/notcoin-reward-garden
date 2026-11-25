@@ -29,9 +29,9 @@ import { claimAdView } from "@/lib/ads.functions";
 export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
-      { title: "Wallet — NOT Miner" },
+      { title: "Wallet — nors" },
       { name: "description", content: "Convert NOT to GRAM at live prices and withdraw to your TON wallet." },
-      { property: "og:title", content: "Wallet — NOT Miner" },
+      { property: "og:title", content: "Wallet — nors" },
       { property: "og:description", content: "Convert NOT to GRAM at live prices and withdraw to your TON wallet." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -282,11 +282,11 @@ function WithdrawSheet({
       {check.nextStep === "fee" && (
         <StepBody
           icon={<Wallet className="h-6 w-6" />}
-          title={`Withdrawal fee ${WITHDRAWAL_FEE} GRAM`}
+          title={`Withdrawal fee ${WITHDRAWAL_FEE.toFixed(2)} GRAM`}
           text="One-time payment from your TON wallet."
         >
           <div className="mt-5 rounded-lg border border-border bg-card p-4 text-left text-sm">
-            <Line label="Fee" value={`${WITHDRAWAL_FEE} GRAM`} />
+            <Line label="Fee" value={`${WITHDRAWAL_FEE.toFixed(2)} GRAM`} />
             <Line label="Wallet" value={address ? shortAddress(address) : "Not connected"} />
           </div>
           {error && <p className="mt-3 text-center text-sm text-destructive">{error}</p>}
@@ -294,7 +294,7 @@ function WithdrawSheet({
             {paying ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : address ? (
-              <>Pay {WITHDRAWAL_FEE} GRAM</>
+              <>Pay {WITHDRAWAL_FEE.toFixed(2)} GRAM</>
             ) : (
               <>Connect wallet <ChevronRight className="h-5 w-5" /></>
             )}

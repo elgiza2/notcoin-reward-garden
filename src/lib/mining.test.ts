@@ -21,15 +21,19 @@ import {
   claimSession,
   SESSION_MS,
 } from "./mining";
-import { PAYMENT_ADDRESS, serverPurchaseTx } from "./payments";
+import { PAYMENT_ADDRESS, serverPurchaseTx, withdrawalFeeTx } from "./payments";
 
 const ready = { balance: 1, feePaid: true, referrals: 3, adsWatched: 500 };
 
 describe("withdrawal rules", () => {
-  it("has no minimum and retains the 0.15 GRAM fee and 3 invites", () => {
+  it("has no minimum and retains the 0.20 GRAM fee and 3 invites", () => {
     expect(MIN_WITHDRAWAL).toBe(0);
-    expect(WITHDRAWAL_FEE).toBe(0.15);
+    expect(WITHDRAWAL_FEE).toBe(0.20);
     expect(WITHDRAWAL_REFERRALS).toBe(3);
+  });
+
+  it("submits exactly 0.20 in nano units for the withdrawal fee", () => {
+    expect(withdrawalFeeTx().messages).toEqual([{ address: PAYMENT_ADDRESS, amount: "200000000" }]);
   });
 
   it("asks for the fee first", () => {
@@ -46,7 +50,7 @@ describe("withdrawal rules", () => {
     expect(checkWithdrawal({ balance: 0.01, feePaid: true, referrals: 0, adsWatched: 500, purchasedServer: false }).nextStep).toBe("invites");
   });
 
-  it("a purchased server does not replace the 0.15 fee", () => {
+  it("a purchased server does not replace the 0.20 fee", () => {
     expect(checkWithdrawal({ balance: 1, feePaid: false, referrals: 0, purchasedServer: true }).nextStep).toBe("fee");
   });
 

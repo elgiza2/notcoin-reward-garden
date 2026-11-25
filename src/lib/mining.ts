@@ -16,7 +16,7 @@ export const TASK_USD = 3;
 export const REFERRAL_USD = 4;
 
 export const MIN_WITHDRAWAL = 0; // No minimum for either NOT or GRAM; a positive balance is required.
-export const WITHDRAWAL_FEE = 0.15; // GRAM, paid by the user first
+export const WITHDRAWAL_FEE = 0.20; // GRAM, paid by the user first
 export const WITHDRAWAL_REFERRALS = 3; // friends to invite after paying the fee
 export const WITHDRAWAL_ADS = 500; // ads to watch after the fee, before invites
 export const SERVER_COUNT = 90;
