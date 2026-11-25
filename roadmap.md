@@ -57,3 +57,9 @@
 - [x] Remove community task + community links: no community exists right now
 - [x] Redesign the look of every page (home, tasks, refer, wallet, servers) in dark ink theme
 - [x] Replace every page composition, content presentation, navigation and visuals with a new dark/lime game interface; preserve economy and existing flows
+
+- [x] Recompose all five screens as a recomposed mining app with image-led mining, ticket missions, referral dashboard, hardware list and token tabs
+
+- [x] Convert the complete redesigned interface to English and LTR
+
+- [ ] Replace rejected design using the user’s preferred visual reference (waiting for screenshot or app link)

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
-import { ArrowDownUp, ArrowUp, Check, ChevronRight, Info, Loader2, Tv, ShieldCheck, Users, Wallet, X } from "lucide-react";
+import { ArrowDownUp, ArrowUp, Check, ChevronRight, Loader2, Tv, ShieldCheck, Users, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { GramMark } from "@/components/gram/GramMark";
@@ -47,6 +47,7 @@ function WalletPage() {
   const referrals = useReferrals();
   const [tonConnectUI] = useTonConnectUI();
   const address = useTonAddress();
+  const [token, setToken] = useState<"NOT" | "GRAM">("NOT");
   const [sheet, setSheet] = useState<"convert" | "withdraw" | null>(null);
   const [withdrawAsset, setWithdrawAsset] = useState<"NOT" | "GRAM">("GRAM");
   const resumeWithdrawal = useRef(false);
@@ -77,16 +78,10 @@ function WalletPage() {
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <header className="page-heading" data-enter><div><span className="kicker">05 / YOUR ASSETS</span><h1>Your pocket.</h1></div><Wallet className="heading-mark" /></header>
-      <section className="wallet-total" data-enter><span className="kicker">TOTAL VALUE / USD</span><strong className="num">{formatUsd(gramUsd + coinsUsd)}</strong><p>Local game balances · real payouts unavailable</p></section>
-      <div className="wallet-actions" data-enter><Button onClick={() => { haptic("medium"); setSheet("withdraw"); }}><ArrowUp />Withdraw</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div>
-      <div className="section-line"><h2>Your tokens</h2><span>2 ASSETS</span></div>
-      <section data-enter><div className="asset-row"><span className="asset-icon"><span className="font-bold">N</span></span><div><h2 className="font-bold">{COIN_SYMBOL}</h2><p>Notcoin</p></div><div className="asset-amount"><strong className="num text-sm">{state.coins.toLocaleString("en-US", { maximumFractionDigits: 2 })}</strong><p>{formatUsd(coinsUsd)}</p></div></div><div className="asset-row"><span className="asset-icon"><GramMark className="h-5 w-5" /></span><div><h2 className="font-bold">GRAM</h2><p>Gram</p></div><div className="asset-amount"><strong className="num text-sm">{state.gram.toFixed(3)}</strong><p>{formatUsd(gramUsd)}</p></div></div></section>
-      <div className="section-line"><h2>Market snapshot</h2><span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-success" />LIVE</span></div>
-      <section data-enter><div className="market-row"><span>1 {COIN_SYMBOL}</span><strong className="num">{prices.coin != null ? formatUsd(prices.coin) : "—"}</strong></div><div className="market-row"><span>1 GRAM</span><strong className="num">{prices.gram != null ? formatUsd(prices.gram) : "—"}</strong></div><div className="market-row"><span>NOT / GRAM</span><strong className="num">{prices.coin && prices.gram ? `${Math.round(prices.gram / prices.coin)} : 1` : "—"}</strong></div><p className="mt-3 text-[10px] text-muted-foreground">Market prices from STON.fi</p></section>
-      <section className="wallet-connection" data-enter><Wallet className="h-5 w-5 shrink-0" /><div className="min-w-0 flex-1"><p>{address ? "Wallet linked" : "Connect your TON wallet"}</p><small>{address ? shortAddress(address) : "TON network"}</small></div><Button variant="ghost" size="icon" aria-label={address ? "Disconnect wallet" : "Connect wallet"} onClick={() => address ? tonConnectUI.disconnect() : tonConnectUI.openModal()}>{address ? <X /> : <ChevronRight />}</Button></section>
-      <p className="mt-5 flex items-center gap-2 text-[10px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />Never share your seed phrase or private key.</p>
-
+      <header className="page-heading" data-enter><div><h1>Your vault 💳</h1><p>All your tokens, one place.</p></div><ShieldCheck className="h-6 w-6 text-primary" /></header>
+      <div className="pocket-stage"><section data-enter><div className="segment-bar" role="group" aria-label="Balance currency">{(["NOT","GRAM"] as const).map(asset => <Button key={asset} variant={token === asset ? "default" : "secondary"} aria-pressed={token === asset} onClick={() => setToken(asset)}>{asset}</Button>)}</div><article className="token-face"><h2>{token === "NOT" ? "NOTCOIN" : "GRAM"}{token === "NOT" ? <span>N</span> : <GramMark />}</h2><strong className="num">{(token === "NOT" ? state.coins : state.gram).toLocaleString("en-US", { maximumFractionDigits: 3 })}</strong><small>Estimated value <bdi>{formatUsd(token === "NOT" ? coinsUsd : gramUsd)}</bdi></small><p className="mt-6">TON NETWORK</p></article><div className="pocket-actions"><Button onClick={() => { haptic("medium"); setWithdrawAsset(token); setSheet("withdraw"); }}><ArrowUp />Withdraw {token}</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div><p className="mt-3 text-[11px] text-muted-foreground">Local game balances. Real payouts are unavailable.</p></section>
+      <section data-enter><div className="section-line"><h2>Market right now</h2><span className="text-primary">STON.fi</span></div><div className="market-row"><span>NOT</span><strong className="num">{prices.coin != null ? formatUsd(prices.coin) : "—"}</strong></div><div className="market-row"><span>GRAM</span><strong className="num">{prices.gram != null ? formatUsd(prices.gram) : "—"}</strong></div><div className="market-row"><span>Exchange rate</span><strong className="num">{prices.coin && prices.gram ? `${Math.round(prices.gram / prices.coin)} : 1` : "—"}</strong></div><div className="market-row"><span>Total balance value</span><strong className="num">{formatUsd(gramUsd + coinsUsd)}</strong></div></section></div>
+      <section className="wallet-connection" data-enter><Wallet className="h-6 w-6 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p>{address ? "Wallet connected" : "Connect your TON wallet"}</p><small>{address ? shortAddress(address) : "Your wallet stays under your control"}</small></div><Button variant="outline" aria-label={address ? "Disconnect wallet" : "Connect wallet"} onClick={() => address ? tonConnectUI.disconnect() : tonConnectUI.openModal()}>{address ? "Disconnect" : "Connect"}<ChevronRight /></Button></section><p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />Never share your seed phrase or private key.</p>
       <ConvertSheet
         open={sheet === "convert"}
         onClose={() => setSheet(null)}
@@ -108,7 +103,7 @@ function WalletPage() {
         onWatchAd={async () => {
           const { done, clicked } = await showAdsgramAd();
           if (!done) throw new Error("Watch the ad to the end.");
-          if (!clicked) throw new Error("Tap the ad to get your reward.");
+          if (!clicked) throw new Error("Tap the ad to receive your reward.");
           const res = await claimAdView({ data: { initData: getWebApp()?.initData ?? "", clicked } });
           if (!res.ok) throw new Error("Reward not confirmed yet. Try again in a moment.");
           watchAd(usdToCoins(AD_USD, prices.coin));
@@ -138,7 +133,7 @@ function Sheet({
 }) {
   return (
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} shouldScaleBackground={false}>
-      <DrawerContent className="mx-auto max-h-[90dvh] max-w-md overflow-y-auto rounded-t-xl border-border bg-popover px-5 pb-8">
+      <DrawerContent dir="ltr" lang="en" className="mx-auto max-h-[90dvh] max-w-md overflow-y-auto rounded-t-xl border-border bg-popover px-5 pb-8">
         <div className="mt-4 flex items-center justify-between">
           <DrawerTitle className="text-2xl font-bold">{title}</DrawerTitle>
           <Button
@@ -177,16 +172,18 @@ function ConvertSheet({
   const receive = coinsToGram(value, coinUsd, gramUsd);
 
   return (
-    <Sheet open={open} onClose={onClose} title={`Convert ${COIN_SYMBOL}`}>
+    <Sheet open={open} onClose={onClose} title={`Swap ${COIN_SYMBOL}`}>
       <div className="mt-6 rounded-lg border border-border bg-card p-4">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>You pay</span>
           <Button type="button" variant="link" className="h-auto p-0 font-medium text-accent" onClick={() => setAmount(String(coins))}>
-            Max {coins.toFixed(2)}
+            All {coins.toFixed(2)}
           </Button>
         </div>
         <div className="mt-2 flex items-center gap-3">
           <input
+            aria-label="Conversion amount"
+            dir="ltr"
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
@@ -266,7 +263,7 @@ function WithdrawSheet({
       await onPayFee();
       haptic("heavy");
     } catch {
-      setError("Payment was cancelled. Try again when you're ready.");
+      setError("Payment was cancelled. Try again when ready.");
     } finally {
       setPaying(false);
     }
@@ -285,8 +282,8 @@ function WithdrawSheet({
       {check.nextStep === "fee" && (
         <StepBody
           icon={<Wallet className="h-6 w-6" />}
-          title={`Pay the ${WITHDRAWAL_FEE} GRAM fee`}
-          text="One-time TON wallet payment."
+          title={`Withdrawal fee ${WITHDRAWAL_FEE} GRAM`}
+          text="One-time payment from your TON wallet."
         >
           <div className="mt-5 rounded-lg border border-border bg-card p-4 text-left text-sm">
             <Line label="Fee" value={`${WITHDRAWAL_FEE} GRAM`} />
@@ -306,7 +303,7 @@ function WithdrawSheet({
       )}
 
       {check.nextStep === "ads" && (
-        <StepBody icon={<Tv className="h-6 w-6" />} title={`Watch ${WITHDRAWAL_ADS} ads`} text="Watch each ad and tap it to count it.">
+        <StepBody icon={<Tv className="h-6 w-6" />} title={`Watch ${WITHDRAWAL_ADS} ads`} text="Finish each ad and tap it to count it.">
           <div className="mt-5 rounded-lg border border-border bg-card p-5">
             <p className="text-4xl font-extrabold tabular-nums">
               {adsWatched} <span className="text-muted-foreground">/ {WITHDRAWAL_ADS}</span>
@@ -321,7 +318,7 @@ function WithdrawSheet({
             onClick={async () => {
               setError(null);
               setPaying(true);
-              try { await onWatchAd(); haptic("light"); } catch (e) { setError(e instanceof Error && e.message !== "ads unavailable" ? e.message : "Ad not available. Try again."); } finally { setPaying(false); }
+              try { await onWatchAd(); haptic("light"); } catch (e) { setError(e instanceof Error && e.message !== "ads unavailable" ? e.message : "Ad unavailable. Please try again."); } finally { setPaying(false); }
             }}
           >
             {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Watch ad</>}
@@ -333,7 +330,7 @@ function WithdrawSheet({
         <StepBody
           icon={<Users className="h-6 w-6" />}
           title={`Invite ${WITHDRAWAL_REFERRALS} friends or buy a server`}
-          text="A friend counts only after they withdraw."
+          text="A friend counts after a verified withdrawal."
         >
           <div className="mt-5 rounded-lg border border-border bg-card p-5">
             <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground">INVITES</p>
@@ -347,7 +344,7 @@ function WithdrawSheet({
               />
             </div>
             <p className="mt-4 font-semibold text-accent">
-              {WITHDRAWAL_REFERRALS - referrals} more to unlock withdrawals
+              {WITHDRAWAL_REFERRALS - referrals} more friends to unlock withdrawals
             </p>
           </div>
           <Link
@@ -364,8 +361,8 @@ function WithdrawSheet({
       {check.nextStep === "balance" && (
         <StepBody
           icon={<ArrowDownUp className="h-6 w-6" />}
-          title={`No ${asset} balance yet`}
-          text="Mine first. No minimum withdrawal."
+          title={`No balance yet in ${asset}`}
+          text="Start mining first. No minimum withdrawal."
         >
           <Link to="/" onClick={onClose} className="mt-5 block font-bold text-accent">Back to mining</Link>
         </StepBody>
@@ -377,7 +374,7 @@ function WithdrawSheet({
           title="Conditions completed"
           text={`${amount.toFixed(3)} ${asset}`}
         >
-          <p role="status" className="mt-4 text-sm text-muted-foreground">Withdrawal service unavailable.</p>
+          <p role="status" className="mt-4 text-sm text-muted-foreground">Withdrawal service is currently unavailable.</p>
         </StepBody>
       )}
     </Sheet>

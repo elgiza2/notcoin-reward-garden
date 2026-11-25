@@ -11,11 +11,11 @@ export function AppScreen({ children, home = false }: { children: ReactNode; hom
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animations = Array.from(screen.current?.querySelectorAll("[data-enter]") ?? []).map((element, index) =>
       element.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "translateY(0)" }],
-        { duration: 450, delay: index * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+        { duration: 450, delay: Math.min(index * 30, 180), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
     return () => animations.forEach((animation) => animation.cancel());
   }, [location.pathname]);
   return (
-    <div ref={screen} className={`gem-app ${home ? "is-home" : "is-content"}`}>
+    <div dir="ltr" lang="en" ref={screen} className={`gem-app ${home ? "is-home" : "is-content"}`}>
       <main className="app-main">
         <div className="page-body">{children}</div>
       </main>

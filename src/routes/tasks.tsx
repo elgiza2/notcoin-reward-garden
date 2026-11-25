@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, ArrowUpRight, Repeat2, Rocket, Send } from "lucide-react";
+import { Check, ArrowUpRight, Repeat2, Rocket } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AppScreen } from "@/components/gram/AppScreen";
@@ -30,16 +30,18 @@ function TasksPage() {
   const { data: prices } = useSuspenseQuery(pricesQuery);
   const reward = usdToCoins(TASK_USD, prices.coin);
   const { state, completeTaskReward } = useMining();
+  const [filter, setFilter] = useState<"all" | "available" | "done">("all");
   const left = TASKS.filter((t) => !state.completedTasks.includes(t.id)).length;
 
   return (
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <header className="page-heading" data-enter><div><span className="kicker">02 / REWARD BOARD</span><h1>Missions.</h1></div><Rocket className="heading-mark" /></header>
-      <div className="mission-summary" data-enter><strong className="num">${left * TASK_USD}</strong><div><p>Available rewards</p><p>{left} missions left · {TASKS.length - left} completed</p></div></div>
+      <header className="page-heading" data-enter><div><h1>Reward time 🎯</h1><p>Games and social missions with NOT rewards.</p></div></header>
+      <div className="mission-total" data-enter><div><strong className="num">${left * TASK_USD}</strong><span>Available rewards</span></div><div><strong className="num">{TASKS.length - left}/{TASKS.length}</strong><span>Missions completed</span></div></div>
+      <div className="segment-bar" role="group" aria-label="Mission filter">{([['all','All'],['available','Available'],['done','Completed']] as const).map(([value,label]) => <Button key={value} variant={filter === value ? "default" : "secondary"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}</div>
       <ul className="task-list" data-enter>
-        {TASKS.map((task, index) => (
+        {TASKS.filter(task => filter === "all" || (filter === "done" ? state.completedTasks.includes(task.id) : !state.completedTasks.includes(task.id))).map((task, index) => (
           <TaskCard
             key={task.id}
             task={task}
@@ -50,6 +52,8 @@ function TasksPage() {
           />
         ))}
       </ul>
+      {filter === "done" && left === TASKS.length && <p className="empty-view">No mission rewards collected yet.</p>}
+      {filter === "available" && left === 0 && <p className="empty-view">All mission rewards collected 🎉</p>}
 
     </AppScreen>
   );
@@ -90,10 +94,5 @@ function TaskCard({
     setPhase("checking");
   };
 
-  return <li className="task-card">
-    <div className="task-art">{done ? <Check /> : task.kind === "channel" ? <Send /> : task.kind === "x" ? <Repeat2 /> : <Rocket />}</div>
-    <div className="task-content"><span className="kicker">MISSION {String(index + 1).padStart(2, "0")} / {task.kind === "x" ? "SOCIAL" : "PLAY"}</span><h2>{task.title}</h2><p>{task.handle}</p>
-      <div className="task-footer"><div><strong>${TASK_USD}</strong><p>+{reward.toFixed(1)} {COIN_SYMBOL}</p></div><Button onClick={onClick} disabled={done || phase === "checking" || reward <= 0} variant={done ? "secondary" : "default"}>{done ? <><Check />Collected</> : phase === "checking" ? "Checking…" : phase === "ready" ? "Collect" : <>Open <ArrowUpRight /></>}</Button></div>
-    </div>
-  </li>;
+  return <li className="mission-ticket"><div className="ticket-body"><div className="ticket-category">{task.kind === "x" ? <Repeat2 /> : <Rocket />}{task.kind === "x" ? "SOCIAL" : "PLAY & EARN"} · {index + 1}</div><h2>{task.kind === "x" ? "Follow Ceyo and repost the latest post" : task.title}</h2><p dir="ltr">{task.handle}</p><p><bdi>+{reward.toFixed(1)} {COIN_SYMBOL}</bdi></p></div><div className="ticket-prize"><strong className="num">${TASK_USD}</strong><Button disabled={done || phase === "checking" || reward <= 0} onClick={onClick} variant={done ? "secondary" : "default"}>{done ? <><Check />Done</> : phase === "checking" ? "Wait…" : phase === "ready" ? "Collect" : <>Start<ArrowUpRight /></>}</Button></div></li>;
 }

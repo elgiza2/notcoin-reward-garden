@@ -1,13 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, ArrowRight, Gift, Users, Zap } from "lucide-react";
+import { ArrowUpRight, Cpu, Gift, Users, Wallet, Zap } from "lucide-react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
 import { useMining } from "@/hooks/use-mining";
 import { formatUsd, GRAM_SWAP_URL, pricesQuery } from "@/lib/gram-price";
 import { COIN_SYMBOL, dailyMiningCap, nextSessionReward, REFERRAL_USD, SESSION_MS, sessionProgress, usdToCoins, WELCOME_USD } from "@/lib/mining";
-import { serverImages } from "@/lib/server-images";
+import rewardArt from "@/assets/reward-coins-lime.png";
 import { haptic } from "@/lib/telegram";
 
 export const Route = createFileRoute("/")({
@@ -39,20 +39,12 @@ function HomePage() {
 
   return <AppScreen home>
     <UserHeader balance={state.coins} />
-    <header className="page-heading" data-enter><div><span className="kicker">01 / YOUR MINING SPACE</span><h1>Mine NOT.</h1></div><Zap className="heading-mark" /></header>
-    <section className="mine-stage" data-enter>
-      <div><span className="kicker">TOTAL BALANCE</span><h2 className="mine-total">{liveCoins.toLocaleString("en-US", { maximumFractionDigits: 3 })} <span className="text-accent">{COIN_SYMBOL}</span><small>≈ {usd != null ? formatUsd(usd) : "$—"}</small></h2></div>
-      <div className={`not-emblem ${mining ? "is-mining" : ""}`}><Zap strokeWidth={1.5} /></div>
-    </section>
-    <section className="mining-control" data-enter>
-      <div><div className="flex justify-between text-xs"><span>{mining ? "Session running" : "Ready when you are"}</span><span className="num text-accent">{mining ? formatRemaining(remainingMs) : "02:00:00"}</span></div><div className="mining-track"><div style={{ width: `${progress * 100}%` }} /></div></div>
-      <Button onClick={onMainButton} disabled={mining && !done}><Zap />{done ? `Collect ${reward} ${COIN_SYMBOL}` : mining ? "Mining in progress" : reward > 0 ? "Start session" : "Daily limit reached"}</Button>
-    </section>
-    <div className="home-metrics" data-enter><div><strong className="num">+{reward}</strong><span>NOT / SESSION</span></div><div><strong className="num">{minedToday} / {dailyCap}</strong><span>MINED TODAY</span></div><div><strong className="num">{state.serverPurchases.length}</strong><span>YOUR RIGS</span></div></div>
-    <article className="welcome-ticket" data-enter><div><h2>${WELCOME_USD}. All yours.</h2><p>{state.welcomeClaimed ? "Welcome reward collected" : `Your first ${COIN_SYMBOL} reward`}</p></div>{ready && !state.welcomeClaimed ? <Button disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}><Gift />Collect</Button> : <Button asChild><Link to="/wallet"><ArrowUpRight />Wallet</Link></Button>}</article>
-    <div className="section-line"><h2>Keep growing</h2><span>MORE NOT</span></div>
-    <div className="explore-grid" data-enter><Link to="/servers" className="explore-item"><img src={serverImages[0]?.url} alt="Mining rig" /><div><h3 className="font-bold">Power up your mine</h3><p>Explore rigs · from 1 TON</p></div><ArrowRight /></Link><Link to="/refer" className="explore-item"><Users className="h-10 w-10 shrink-0 text-accent" /><div><h3 className="font-bold">Bring your people</h3><p>+${REFERRAL_USD} per qualified friend</p></div><ArrowRight /></Link></div>
-    <a href={GRAM_SWAP_URL} target="_blank" rel="noreferrer" className="mt-6 flex items-center justify-between text-[11px] text-muted-foreground">STON.fi live price<span>1 {COIN_SYMBOL} = {prices.coin != null ? formatUsd(prices.coin) : "$—"} <ArrowUpRight className="inline h-3 w-3" /></span></a>
+    <section className="mine-scene" data-enter><img src={rewardArt} alt="Metal NOT coins" /><h1 dir="ltr">NOT<span className="text-primary">.</span></h1><span className="scene-tag"><i />{mining ? "Mining is active" : "Ready for a new session"}</span></section>
+    <section className="mining-overview" data-enter><div><span className="kicker">Your mining balance</span><strong className="num">{liveCoins.toLocaleString("en-US", { maximumFractionDigits: 3 })} <span className="text-primary">{COIN_SYMBOL}</span></strong><small>≈ <bdi>{usd != null ? formatUsd(usd) : "$—"}</bdi> · {minedToday} / {dailyCap} NOT today</small></div><div className="session-dock"><p><span>Two-hour session</span><bdi className="num">{mining ? formatRemaining(remainingMs) : `+${reward} NOT`}</bdi></p><div className="session-meter"><div style={{ width: `${progress * 100}%` }} /></div><Button disabled={mining && !done} onClick={onMainButton}><Zap />{done ? `Collect ${reward} NOT` : mining ? "Mining in progress…" : reward > 0 ? "Start mining" : "Daily limit reached"}</Button></div></section>
+    <div className="quick-paths" data-enter><Link to="/tasks"><Gift />Rewards</Link><Link to="/servers"><Cpu />Upgrade</Link><Link to="/wallet"><Wallet />Wallet</Link></div>
+    <article className="gift-strip" data-enter><div className="flex items-center gap-3"><Gift className="h-7 w-7 shrink-0" /><div><strong>Welcome gift <bdi>${WELCOME_USD}</bdi></strong><p>{state.welcomeClaimed ? "Welcome reward added to your balance" : "Your first NOT reward is waiting"}</p></div></div>{ready && !state.welcomeClaimed ? <Button disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Collect gift</Button> : <Button asChild variant="outline"><Link to="/wallet">Wallet</Link></Button>}</article>
+    <div className="section-line"><h2>Good company pays off</h2><Users className="h-5 w-5 text-accent" /></div><Button asChild variant="outline" className="h-12 w-full"><Link to="/refer">Invite friends · <bdi>+${REFERRAL_USD}</bdi> per qualified friend <ArrowUpRight /></Link></Button>
+    <a href={GRAM_SWAP_URL} target="_blank" rel="noreferrer" className="mt-6 flex justify-between gap-3 text-[11px] text-muted-foreground"><span>Live price · STON.fi</span><bdi>1 NOT = {prices.coin != null ? formatUsd(prices.coin) : "$—"}</bdi></a>
   </AppScreen>;
 }
 

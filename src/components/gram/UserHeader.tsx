@@ -13,7 +13,7 @@ export function UserHeader({ balance }: { balance: number }) {
   return <header className="user-header" data-enter>
     <div className="flex min-w-0 items-center gap-2.5">
       {user?.photo_url ? <img src={user.photo_url} alt={name} className="h-8 w-8 rounded-full object-cover" /> : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground">{name.charAt(0)}</div>}
-      <p className="player-name truncate">Hey, <strong>{name}</strong></p>
+      <p className="player-name truncate">Welcome back 👋 <strong>{name}</strong></p>
     </div>
     <Link to="/wallet" className="user-balance"><span className="truncate">{balance.toLocaleString("en-US", { maximumFractionDigits: 0 })} {COIN_SYMBOL}</span><ChevronRight className="h-3 w-3" /></Link>
   </header>;

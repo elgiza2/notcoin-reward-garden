@@ -52,26 +52,20 @@ function ServersPage() {
       recordPurchase(selected.id, result.boc);
       setSubmitted(true);
     } catch {
-      setError("Purchase not completed. Your wallet may have cancelled the transaction. Try again when ready.");
+      setError("Purchase not completed. Your wallet may have cancelled the transaction. Please try again.");
     } finally { setBusy(false); }
   };
 
   return <AppScreen>
     <UserHeader balance={state.coins} />
-    <header className="page-heading" data-enter><div><span className="kicker">04 / HARDWARE STORE</span><h1>More power.</h1></div><Cpu className="heading-mark" /></header>
-    <div className="rig-stats"><div><span className="kicker">YOUR RIGS</span><strong className="num">{state.serverPurchases.length}</strong></div><div className="text-right"><span className="kicker">EXTRA / SESSION</span><strong className="num text-accent">+{serverSessionReward(state)} NOT</strong></div></div>
-    <div className="section-line"><h2>Choose your rig</h2><span>{page * 9 + 1}–{page * 9 + 9} / 90</span></div>
-    <div className="server-grid" data-enter>{SERVERS.slice(page * 9, page * 9 + 9).map(server => <article key={server.id} className="server-card"><img src={serverImages[server.imageIndex]?.url} alt={server.name} loading="lazy" /><div className="server-info"><h2>{server.name}</h2><p className="rig-rate">+{server.sessionReward} NOT / 2H</p><div className="rig-price"><span>{server.priceTon} <small className="text-xs text-muted-foreground">TON</small></span><Button size="icon" aria-label={`Select ${server.name}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <Check /> : <ArrowUpRight />}</Button></div>{owned(server.id) && <p className="mt-2 text-xs text-muted-foreground">Submitted</p>}</div></article>)}</div>
-    <div className="mt-5 flex items-center justify-between">
-      <Button variant="outline" size="icon" aria-label="Previous servers" disabled={page === 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft /></Button>
-      <span className="text-sm text-muted-foreground">{page + 1} / 10</span>
-      <Button variant="outline" size="icon" aria-label="Next servers" disabled={page === 9} onClick={() => setPage((p) => p + 1)}><ChevronRight /></Button>
-    </div>
-    <p className="mt-5 text-xs text-muted-foreground">Purchases saved locally, not verified. Real payouts unavailable; rewards are not guaranteed returns.</p>
+    <header className="page-heading" data-enter><div><h1>The workshop ⚙️</h1><p>Find your next upgrade among 90 rigs.</p></div></header><div className="rig-summary"><Cpu className="h-8 w-8 text-primary" /><div><strong className="num">{state.serverPurchases.length}</strong><span>Rigs saved on your device</span></div><div><strong className="num text-primary">+{serverSessionReward(state)} NOT</strong><span>Extra per session</span></div></div>
+    <div className="hardware-list" data-enter>{SERVERS.slice(page * 9,page * 9 + 9).map(server => <article key={server.id} className="hardware-row"><img src={serverImages[server.imageIndex]?.url} alt={server.name} loading="lazy" /><div><span className="kicker">MINING RIG · {server.priceTon}</span><h2>Server {String(server.priceTon).padStart(2,"0")}</h2><p>Session reward <bdi>+{server.sessionReward} NOT</bdi></p></div><div className="hardware-price"><strong className="num">{server.priceTon} TON</strong><Button aria-label={`Select server ${server.priceTon}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <><Check />Submitted</> : <>Select<ArrowUpRight /></>}</Button></div></article>)}</div>
+    <div className="mt-6 flex items-center justify-between"><Button variant="outline" size="icon" aria-label="Previous servers" disabled={page === 0} onClick={() => setPage(p => p-1)}><ChevronLeft /></Button><span className="num text-xs text-muted-foreground">{page+1} / 10</span><Button variant="outline" size="icon" aria-label="Next servers" disabled={page === 9} onClick={() => setPage(p => p+1)}><ChevronRight /></Button></div>
+    <p className="mt-5 text-xs text-muted-foreground">Purchases are saved locally and unverified. Real payouts are unavailable; rewards are not guaranteed returns.</p>
     <Dialog open={selected != null && !modalOpen} onOpenChange={(open) => { if (!open && !busy) setSelectedId(null); }}>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto" onInteractOutside={(event) => { if (busy) event.preventDefault(); }}>
+      <DialogContent dir="ltr" className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto" onInteractOutside={(event) => { if (busy) event.preventDefault(); }}>
         <DialogTitle>{submitted ? "Transaction submitted" : selected?.name}</DialogTitle>
-        <DialogDescription>{submitted ? "Saved on this device. Blockchain confirmation and real payouts are not available yet." : "Approve the server purchase in your TON wallet."}</DialogDescription>
+        <DialogDescription>{submitted ? "Saved on this device only. Blockchain confirmation and real payouts are unavailable." : "Approve the server purchase in your TON wallet."}</DialogDescription>
         {selected && <>
           <img src={serverImages[selected.imageIndex]?.url} alt={selected.name} className="mx-auto aspect-square w-40 rounded-lg object-cover" />
           <dl className="space-y-3 text-sm">
@@ -79,9 +73,9 @@ function ServersPage() {
             <div className="flex justify-between"><dt className="text-muted-foreground">Extra per session</dt><dd className="font-bold">{selected.sessionReward} NOT</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Wallet</dt><dd>{address ? shortAddress(address) : "Not connected"}</dd></div>
           </dl>
-          <p className="text-xs text-muted-foreground">This replaces referrals only, not the withdrawal fee. Your wallet may charge an additional network fee.</p>
+          <p className="text-xs text-muted-foreground">A server replaces referrals only, not the withdrawal fee. Network fees may apply.</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          {submitted ? <Button onClick={() => setSelectedId(null)}><Check /> Done</Button> : <Button disabled={busy} onClick={buy}>{busy ? <Loader2 className="animate-spin" /> : <Wallet />}{busy ? "Waiting for wallet…" : address ? `Pay ${selected.priceTon} TON` : "Connect wallet"}</Button>}
+          {submitted ? <Button onClick={() => setSelectedId(null)}><Check />Done</Button> : <Button disabled={busy} onClick={buy}>{busy ? <Loader2 className="animate-spin" /> : <Wallet />}{busy ? "Waiting for wallet…" : address ? `Pay ${selected.priceTon} TON` : "Connect wallet"}</Button>}
         </>}
       </DialogContent>
     </Dialog>
