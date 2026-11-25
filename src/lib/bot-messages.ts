@@ -25,13 +25,13 @@ export type BotButton = ({ text: string; web_app: { url: string } } | { text: st
 };
 export type BotKeyboard = BotButton[][];
 
-// Verified IDs from Telegram's MajorEmojis sticker set, with native emoji fallbacks.
+// Verified IDs from Telegram's DuckEmoji sticker set, with native emoji fallbacks.
 const major = {
-  coin: ["4918300654197277832", "🪙"],
-  gift: ["4965219701572503640", "💰"],
-  task: ["4924700194123023462", "✔️"],
-  friends: ["4976940882071651344", "🤝"],
-  launch: ["5145427681680032825", "🚀"],
+  coin: ["5415594207068822547", "🤑"],
+  gift: ["5373005951311812951", "🥳"],
+  task: ["5386399931378440814", "😎"],
+  friends: ["5384085485171778811", "🥰"],
+  launch: ["5402406965252989103", "🔥"],
 } as const;
 const emoji = (kind: keyof typeof major) => `<tg-emoji emoji-id="${major[kind][0]}">${major[kind][1]}</tg-emoji>`;
 export const welcomePhotoUrl = new URL(welcomeAsset.url, MINI_APP_URL).href;

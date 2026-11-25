@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Rocket, Send } from "lucide-react";
+import { Check, Repeat2, Rocket, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AppScreen } from "@/components/gram/AppScreen";
@@ -97,7 +97,7 @@ function TaskCard({
     <li className="task-card flex items-center gap-3">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-telegram/15 ring-1 ring-telegram/30">
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-telegram text-telegram-foreground">
-          {task.kind === "channel" ? <Send className="h-4 w-4 -translate-x-px" /> : <Rocket className="h-4 w-4" />}
+          {task.kind === "channel" ? <Send className="h-4 w-4 -translate-x-px" /> : task.kind === "x" ? <Repeat2 className="h-4 w-4" /> : <Rocket className="h-4 w-4" />}
         </span>
       </span>
       <div className="min-w-0 flex-1">

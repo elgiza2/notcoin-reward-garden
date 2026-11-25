@@ -212,5 +212,7 @@ h1, h2 { letter-spacing: -0.035em; font-weight: 500; }
 .balance-label { color: var(--heading-end); }
 .mining-track > div { background: var(--foreground); }
 .hero-dots { color: var(--dot-ink); }
-.hero-dots.is-faint { opacity: .18; }
+.hero-dots.is-faint { opacity: .07; }
 .app-main { z-index: 1; }
+.wallet-balance > button, .invite-panel button:last-child { position: relative; isolation: isolate; }
+.wallet-balance > button::before { content: ""; position: absolute; left: 10%; right: 10%; bottom: -6px; height: 16px; border-radius: 50%; background: var(--gradient-rainbow); filter: blur(9px); opacity: .85; z-index: -1; }

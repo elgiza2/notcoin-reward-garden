@@ -2,9 +2,13 @@
 
 - [x] Import repo, coin renamed to NOT (listed on STON.fi), $16 welcome gift
 - [x] Adsgram ads with tap-the-ad condition, $0.10 per ad, Reward URL endpoint
-- [ ] Adsgram Block ID (waiting on user)
-- [ ] Apply Kindred dot-matrix hands design (off-white, Inter, black pills, rainbow glow)
-- [ ] Replace images (welcome/rewards photos)
+- [x] Adsgram Block ID 61913
+- [x] Bot token saved, DuckEmoji emoji, bot @sramaibot, community @elgizach
+- [x] New tasks: Micasa, grame, elgiza community, Ceyo on X
+- [x] Dot-matrix server images
+- [x] Apply Kindred dot-matrix hands design across all pages
+- [x] Replace images (welcome/rewards photos)
+- [ ] Publish, then point bot app link + Adsgram Reward URL + webhook at the published address
 
 # Roadmap
 

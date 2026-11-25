@@ -4,15 +4,15 @@ import { buildStartMessage, channelPosts } from "./bot-messages";
 
 describe("Telegram invitation destinations", () => {
   it("uses the bot and preserves the inviter's Telegram id", () => {
-    expect(inviteLink(6657246146)).toBe("https://t.me/Gemystabot?start=r6657246146");
-    expect(inviteLink(null)).toBe("https://t.me/Gemystabot?start=gram");
+    expect(inviteLink(6657246146)).toBe("https://t.me/sramaibot?start=r6657246146");
+    expect(inviteLink(null)).toBe("https://t.me/sramaibot?start=gram");
   });
   it("shares the current user's bot invitation in both keyboard variants", () => {
     const message = buildStartMessage("Omar", 999, 6657246146);
     for (const keyboard of [message.keyboard, message.fallbackKeyboard]) {
       const button = keyboard[2]?.[0];
       if (!button || !("url" in button)) throw new Error("Invite button missing");
-      expect(new URL(button.url).searchParams.get("url")).toBe("https://t.me/Gemystabot?start=r6657246146");
+      expect(new URL(button.url).searchParams.get("url")).toBe("https://t.me/sramaibot?start=r6657246146");
     }
   });
   it("keeps the fallback destination in Telegram", () => {

@@ -1,5 +1,5 @@
 /** Adsgram rewarded ads. Set the block id from the Adsgram dashboard. */
-export const ADSGRAM_BLOCK_ID = "";
+export const ADSGRAM_BLOCK_ID = "61913";
 
 interface AdController { show: () => Promise<{ done: boolean }> }
 type AdsgramGlobal = { init: (o: { blockId: string }) => AdController };

@@ -26,7 +26,7 @@ export const SERVERS = Array.from({ length: SERVER_COUNT }, (_, index) => ({
   id: `server-${index + 1}`,
   name: `NOT Rig ${String(index + 1).padStart(2, "0")}`,
   priceTon: SERVER_START_TON + index,
-  imageIndex: index % 9,
+  imageIndex: index % 5,
   sessionReward: (SERVER_START_TON + index) * SERVER_REWARD_PER_TON,
 }));
 export interface ServerPurchase { serverId: string; submittedAt: number; boc: string }
