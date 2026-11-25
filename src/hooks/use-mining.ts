@@ -52,11 +52,28 @@ export const useMining = () => {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      const value = JSON.stringify(state);
+      if (localStorage.getItem(KEY) === value) return;
+      localStorage.setItem(KEY, value);
+      window.dispatchEvent(new CustomEvent("nors-balance", { detail: value }));
     } catch {
       /* ignore */
     }
   }, [state, ready]);
+
+  useEffect(() => {
+    const sync = () => setState((current) => {
+      const saved = load();
+      return JSON.stringify(current) === JSON.stringify(saved) ? current : saved;
+    });
+    window.addEventListener("nors-balance", sync);
+    const storage = (event: StorageEvent) => { if (event.key === KEY) sync(); };
+    window.addEventListener("storage", storage);
+    return () => {
+      window.removeEventListener("nors-balance", sync);
+      window.removeEventListener("storage", storage);
+    };
+  }, []);
 
   const start = useCallback(() => setState((s) => startSession(s, Date.now())), []);
   const claim = useCallback(() => setState((s) => claimSession(s, Date.now())), []);

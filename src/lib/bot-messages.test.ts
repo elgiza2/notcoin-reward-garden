@@ -4,8 +4,6 @@ import {
   REFERRAL_USD,
   TASK_USD,
   WELCOME_USD,
-  WITHDRAWAL_FEE,
-  WITHDRAWAL_REFERRALS,
 } from "./mining";
 
 describe("start message", () => {
@@ -14,12 +12,6 @@ describe("start message", () => {
     expect(text).toContain(`$${WELCOME_USD} welcome gift`);
     expect(text).toContain(`$${TASK_USD} each`);
     expect(text).toContain(`$${REFERRAL_USD} each`);
-  });
-
-  it("states the withdrawal terms: fee and 3 invites", () => {
-    const { text } = buildStartMessage("Omar", null);
-    expect(text).toContain(`${WITHDRAWAL_FEE} GRAM fee`);
-    expect(text).toContain(`invite ${WITHDRAWAL_REFERRALS} friends`);
   });
 
   it("greets the user by name and escapes markup", () => {

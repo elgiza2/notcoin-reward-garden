@@ -12,9 +12,6 @@ import {
   REFERRAL_USD,
   TASK_USD,
   WELCOME_USD,
-  WITHDRAWAL_FEE,
-  WITHDRAWAL_REFERRALS,
-  WITHDRAWAL_ADS,
 } from "./mining";
 
 export type BotButton = ({ text: string; web_app: { url: string } } | { text: string; url: string }) & {
@@ -65,8 +62,7 @@ export const buildStartMessage = (firstName: string, referrerId: number | null, 
     `${emoji("coin")} Mine ${COIN_SYMBOL} · one session runs 2 hours`,
     `${emoji("task")} Complete tasks · $${TASK_USD} each`,
     `${emoji("friends")} Invite friends · $${REFERRAL_USD} each`,
-    `Withdraw ${COIN_SYMBOL} or GRAM anytime · no minimum. Pay the ${WITHDRAWAL_FEE} GRAM fee, watch ${WITHDRAWAL_ADS} ads, then invite ${WITHDRAWAL_REFERRALS} friends who withdraw (or buy a server).`,
-    `In-app rewards at live prices. On-chain payouts are not enabled yet.`,
+    `In-app rewards at live prices.`,
   ];
 
   if (referrerId != null) {

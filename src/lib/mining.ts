@@ -69,6 +69,12 @@ export const usdToCoins = (usd: number, coinUsd: number | null) =>
 export const coinsToGram = (coins: number, coinUsd: number | null, gramUsd: number | null) =>
   coinUsd && gramUsd && coinUsd > 0 && gramUsd > 0 ? Math.floor(((coins * coinUsd) / gramUsd) * 1e6) / 1e6 : 0;
 
+/** Combined market value, not a USD deposit or a verified payout balance. */
+export const walletValueUsd = (coins: number, gram: number, coinUsd: number | null, gramUsd: number | null): number | null => {
+  if ((coins > 0 && (!coinUsd || coinUsd <= 0)) || (gram > 0 && (!gramUsd || gramUsd <= 0))) return null;
+  return coins * (coinUsd ?? 0) + gram * (gramUsd ?? 0);
+};
+
 /** Reward available for the next session, limited by what's left of today's cap. */
 export const nextSessionReward = (state: MiningState, now = Date.now()) => {
   const today = state.minedDay === dayKey(now) ? state.minedToday : 0;

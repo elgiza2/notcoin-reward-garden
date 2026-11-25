@@ -13,6 +13,16 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("automatic mining balance", () => {
+  it("shares reward credits immediately between page and ad hook instances", () => {
+    const page = renderHook(() => useMining());
+    const ad = renderHook(() => useMining());
+    act(() => ad.result.current.watchAd(12));
+    expect(page.result.current.state.coins).toBe(12);
+    expect(page.result.current.state.adsWatched).toBe(1);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(page.result.current.state.coins).toBe(12);
+    expect(ad.result.current.state.coins).toBe(12);
+  });
   it("adds 500 NOT automatically at session completion, only once", () => {
     const { result } = renderHook(() => useMining());
     act(() => result.current.start());

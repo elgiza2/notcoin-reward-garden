@@ -19,3 +19,10 @@
 ## Automatic balance and navigation
 - [x] Automatically settle completed mining sessions and verify saved balance (500 NOT persisted and shown in wallet)
 - [x] Preload navigation pages and reuse cached quotes; verified mobile navigation 104–133ms, desktop 132–158ms, no runtime errors
+
+## Unified wallet and simpler home
+- [x] Show one combined USD wallet balance with clear token breakdown and quick conversion presets
+- [x] Simplify the home screen around mining, welcome gift and balance
+- [x] Place a permanent Adsgram reward entry on every game page, including home and tasks
+- [x] Verify conversion, balance readback, ad entry and mobile/desktop layouts
+- [x] Remove the two requested phrases from bot welcome text without changing withdrawal rules

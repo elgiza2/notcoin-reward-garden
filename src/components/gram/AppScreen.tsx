@@ -4,6 +4,7 @@ import { BottomNav } from "./BottomNav";
 import { useReferrals } from "@/hooks/use-referrals";
 import { useRandomAds } from "@/hooks/use-random-ads";
 import { RandomRewardOffer } from "./RandomRewardOffer";
+import { RewardEntry } from "./RewardEntry";
 
 export function AppScreen({ children, home = false }: { children: ReactNode; home?: boolean }) {
   useReferrals();
@@ -20,7 +21,7 @@ export function AppScreen({ children, home = false }: { children: ReactNode; hom
   return (
     <div dir="ltr" lang="en" ref={screen} className={`gem-app ${home ? "is-home" : "is-content"}`}>
       <main className="app-main">
-        <div className="page-body">{children}</div>
+        <div className="page-body">{!home && <RewardEntry />}{children}</div>
       </main>
       <BottomNav />
       {ads.offered && <RandomRewardOffer onClose={ads.dismiss} />}

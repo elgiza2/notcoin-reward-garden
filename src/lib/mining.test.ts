@@ -20,6 +20,7 @@ import {
   startSession,
   claimSession,
   SESSION_MS,
+  walletValueUsd,
 } from "./mining";
 import { PAYMENT_ADDRESS, serverPurchaseTx, withdrawalFeeTx } from "./payments";
 
@@ -118,6 +119,18 @@ describe("rewards", () => {
 });
 
 describe("conversion to GRAM", () => {
+  it("combines both token balances into one dollar market value", () => {
+    expect(walletValueUsd(100, 5, 0.1, 2)).toBe(20);
+    expect(walletValueUsd(100, 5, null, 2)).toBeNull();
+    expect(walletValueUsd(0, 0, null, null)).toBe(0);
+  });
+  it("preserves combined value when converting half the NOT balance", () => {
+    const original = { ...initialMiningState(0), coins: 100, gram: 5 };
+    const swapped = convertCoins(original, original.coins * 0.5, 0.1, 2);
+    expect(swapped.coins).toBe(50);
+    expect(swapped.gram).toBe(7.5);
+    expect(walletValueUsd(swapped.coins, swapped.gram, 0.1, 2)).toBe(20);
+  });
   it("converts coins to GRAM at live prices", () => {
     expect(coinsToGram(100, 0.1, 2)).toBe(5);
     const s = convertCoins({ ...initialMiningState(0), coins: 100 }, 100, 0.1, 2);

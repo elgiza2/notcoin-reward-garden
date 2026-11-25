@@ -32,6 +32,8 @@ use the editor.
 ## Project rules
 - Game economy rules live in `src/lib/mining.ts` as pure functions with tests in `src/lib/mining.test.ts`; UI reads constants from there so values change in one place.
 - Player progress is client-side (localStorage via `useMining`) until a backend exists; never treat it as trusted for payouts.
+- Mining hook instances synchronize saved balances via same-origin events so rewards from shared ad controls update page balances immediately.
+- Wallet USD totals are market-value projections of token balances, never a new deposit ledger; quick swap presets use the existing conversion rules.
 - The mining hook settles completed sessions on hydration, clock ticks and app resume through the pure claim function; this credits rewards once without a manual collection action.
 - Live prices come from STON.fi via `pricesQuery`; the router uses the SSR query integration so first render matches the server.
 - Bottom navigation preloads its routes on render and keeps the shared price query cached across screens; this avoids loading page code and refreshing quotes on every tap while interval updates keep prices live.

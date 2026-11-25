@@ -4,13 +4,12 @@ import { useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
 import { ArrowDownUp, ArrowUp, Check, ChevronRight, Loader2, Tv, ShieldCheck, Users, Wallet, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
-import { GramMark } from "@/components/gram/GramMark";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useMining } from "@/hooks/use-mining";
 import { useReferrals } from "@/hooks/use-referrals";
-import { formatUsd, pricesQuery } from "@/lib/gram-price";
+import { pricesQuery } from "@/lib/gram-price";
 import {
   AD_USD,
   checkWithdrawal,
@@ -18,6 +17,7 @@ import {
   WITHDRAWAL_ADS,
   COIN_SYMBOL,
   coinsToGram,
+  walletValueUsd,
   WITHDRAWAL_FEE,
   WITHDRAWAL_REFERRALS,
 } from "@/lib/mining";
@@ -30,9 +30,9 @@ export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
       { title: "Wallet — nors" },
-      { name: "description", content: "Convert NOT to GRAM at live prices and withdraw to your TON wallet." },
+      { name: "description", content: "View your combined NOT and GRAM balance in dollars and quickly swap at live market prices." },
       { property: "og:title", content: "Wallet — nors" },
-      { property: "og:description", content: "Convert NOT to GRAM at live prices and withdraw to your TON wallet." },
+      { property: "og:description", content: "View your combined NOT and GRAM balance in dollars and quickly swap at live market prices." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -47,7 +47,6 @@ function WalletPage() {
   const referrals = useReferrals();
   const [tonConnectUI] = useTonConnectUI();
   const address = useTonAddress();
-  const [token, setToken] = useState<"NOT" | "GRAM">("NOT");
   const [sheet, setSheet] = useState<"convert" | "withdraw" | null>(null);
   const [withdrawAsset, setWithdrawAsset] = useState<"NOT" | "GRAM">("GRAM");
   const resumeWithdrawal = useRef(false);
@@ -71,16 +70,24 @@ function WalletPage() {
     }
   };
 
-  const gramUsd = state.gram * (prices.gram ?? 0);
-  const coinsUsd = state.coins * (prices.coin ?? 0);
+  const totalUsd = walletValueUsd(state.coins, state.gram, prices.coin, prices.gram);
 
   return (
     <AppScreen>
       <UserHeader balance={state.coins} />
 
-      <header className="page-heading" data-enter><div><h1>All yours.</h1><p>All your tokens, one place.</p></div><ShieldCheck className="h-6 w-6 text-primary" /></header>
-      <div className="pocket-stage"><section data-enter><div className="segment-bar" role="group" aria-label="Balance currency">{(["NOT","GRAM"] as const).map(asset => <Button key={asset} variant={token === asset ? "default" : "secondary"} aria-pressed={token === asset} onClick={() => setToken(asset)}>{asset}</Button>)}</div><article className="token-face"><h2>{token === "NOT" ? "NOTCOIN" : "GRAM"}{token === "NOT" ? <span>N</span> : <GramMark />}</h2><strong className="num">{(token === "NOT" ? state.coins : state.gram).toLocaleString("en-US", { maximumFractionDigits: 3 })}</strong><small>Estimated value <bdi>{formatUsd(token === "NOT" ? coinsUsd : gramUsd)}</bdi></small><p className="mt-6">TON NETWORK</p></article><div className="pocket-actions"><Button onClick={() => { haptic("medium"); setWithdrawAsset(token); setSheet("withdraw"); }}><ArrowUp />Withdraw {token}</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div><p className="mt-3 text-[11px] text-muted-foreground">Local game balances. Real payouts are unavailable.</p></section>
-      <section data-enter><div className="section-line"><h2>Market right now</h2><span className="text-primary">STON.fi</span></div><div className="market-row"><span>NOT</span><strong className="num">{prices.coin != null ? formatUsd(prices.coin) : "—"}</strong></div><div className="market-row"><span>GRAM</span><strong className="num">{prices.gram != null ? formatUsd(prices.gram) : "—"}</strong></div><div className="market-row"><span>Exchange rate</span><strong className="num">{prices.coin && prices.gram ? `${Math.round(prices.gram / prices.coin)} : 1` : "—"}</strong></div><div className="market-row"><span>Total balance value</span><strong className="num">{formatUsd(gramUsd + coinsUsd)}</strong></div></section></div>
+      <header className="page-heading"><div><h1>Your wallet.</h1></div><ShieldCheck className="h-6 w-6 text-primary" /></header>
+      <section className="unified-balance" data-enter>
+        <span className="kicker">TOTAL BALANCE · USD</span>
+        <h2 className="num" aria-label="Total balance in dollars">{totalUsd != null ? `$${totalUsd.toFixed(2)}` : "$—"}</h2>
+        <p>Estimated game balance · TON network</p>
+        <div className="pocket-actions"><Button onClick={() => { haptic("medium"); setWithdrawAsset(state.gram > 0 ? "GRAM" : "NOT"); setSheet("withdraw"); }}><ArrowUp />Withdraw</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div>
+      </section>
+      <div className="asset-breakdown" data-enter>
+        <div><span className="asset-symbol">N</span><div><strong>NOT</strong><small>{state.coins.toLocaleString("en-US", { maximumFractionDigits: 4 })} NOT</small></div><bdi>{prices.coin != null ? `$${(state.coins * prices.coin).toFixed(2)}` : "$—"}</bdi></div>
+        <div><span className="asset-symbol">G</span><div><strong>GRAM</strong><small>{state.gram.toLocaleString("en-US", { maximumFractionDigits: 6 })} GRAM</small></div><bdi>{prices.gram != null ? `$${(state.gram * prices.gram).toFixed(2)}` : "$—"}</bdi></div>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">Local game balance, not a USD deposit. Real payouts are unavailable.</p>
       <section className="wallet-connection" data-enter><Wallet className="h-6 w-6 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p>{address ? "Wallet connected" : "Connect your TON wallet"}</p><small>{address ? shortAddress(address) : "Your wallet stays under your control"}</small></div><Button variant="outline" aria-label={address ? "Disconnect wallet" : "Connect wallet"} onClick={() => address ? tonConnectUI.disconnect() : tonConnectUI.openModal()}>{address ? "Disconnect" : "Connect"}<ChevronRight /></Button></section><p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />Never share your seed phrase or private key.</p>
       <ConvertSheet
         open={sheet === "convert"}
@@ -172,7 +179,7 @@ function ConvertSheet({
   const receive = coinsToGram(value, coinUsd, gramUsd);
 
   return (
-    <Sheet open={open} onClose={onClose} title={`Swap ${COIN_SYMBOL}`}>
+    <Sheet open={open} onClose={onClose} title="Quick swap">
       <div className="mt-6 rounded-lg border border-border bg-card p-4">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>You pay</span>
@@ -192,6 +199,9 @@ function ConvertSheet({
           />
           <span className="font-bold">{COIN_SYMBOL}</span>
         </div>
+      </div>
+      <div className="swap-presets" role="group" aria-label="Quick conversion amount">
+        {[25, 50, 100].map(percent => <Button key={percent} variant="outline" onClick={() => setAmount(String(coins * percent / 100))}>{percent === 100 ? "Max" : `${percent}%`}</Button>)}
       </div>
       <div className="-my-3 flex justify-center">
         <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card">
