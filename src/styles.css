@@ -166,6 +166,8 @@
 .home-shortcuts { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px; }
 .home-shortcuts a { display:flex; justify-content:space-between; height:48px; border-radius:100px; }
 .unified-balance { text-align:center; padding:22px 0 24px; border-bottom:1px solid var(--border); }
+.balance-coin { display:grid; place-items:center; width:88px; height:88px; margin:0 auto 16px; border-radius:50%; filter:drop-shadow(0 10px 24px color-mix(in oklab, var(--primary) 26%, transparent)); }
+.balance-coin img { width:100%; height:100%; object-fit:contain; }
 .unified-balance h2 { font-size:60px; line-height:1.15; overflow-wrap:anywhere; }
 .unified-balance p { font-size:11px; color:var(--muted-foreground); margin-top:10px; }
 .unified-balance .pocket-actions { max-width:450px; margin:28px auto 0; }

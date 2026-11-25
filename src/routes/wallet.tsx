@@ -84,6 +84,7 @@ function WalletPage() {
 
       <header className="page-heading"><div><h1>Your wallet.</h1></div><ShieldCheck className="h-6 w-6 text-primary" /></header>
       <section className="unified-balance" data-enter>
+        <span className="balance-coin"><CoinIcon coin="NOT" className="h-20 w-20" /></span>
         <span className="kicker">TOTAL BALANCE · USD</span>
         <h2 className="num" aria-label="Total balance in dollars">{totalUsd != null ? `$${totalUsd.toFixed(2)}` : "$—"}</h2>
         <p>Estimated game balance · TON network</p>

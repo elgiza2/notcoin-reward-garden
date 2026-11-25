@@ -1,4 +1,4 @@
-import notAsset from "@/assets/not-coin.png.asset.json";
+import notAsset from "@/assets/not-coin.svg.asset.json";
 import gramAsset from "@/assets/gram-coin.svg.asset.json";
 
 const SOURCES = { NOT: notAsset.url, GRAM: gramAsset.url } as const;
