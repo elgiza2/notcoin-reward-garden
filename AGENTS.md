@@ -50,3 +50,4 @@ use the editor.
 - Random ad opportunities use opt-in rewarded offers through the shared screen hook and the existing reward verification; this preserves the configured rewarded block without forcing rewarded ads or interrupting dialogs.
 
 - Reference-driven visual styling lives in the shared CSS tokens and route layouts; uploaded screenshots remain references rather than app assets so original controls and economy stay functional.
+- Missions are stored in the nors_tasks table and edited only via password-checked server functions behind /101; the app reads them through tasksQuery.

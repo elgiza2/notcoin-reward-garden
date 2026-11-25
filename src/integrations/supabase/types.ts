@@ -3226,6 +3226,33 @@ export type Database = {
         }
         Relationships: []
       }
+      nors_tasks: {
+        Row: {
+          created_at: string
+          handle: string
+          id: string
+          kind: string
+          title: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          handle?: string
+          id: string
+          kind?: string
+          title: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          handle?: string
+          id?: string
+          kind?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
       notm_gifts: {
         Row: {
           amount: number

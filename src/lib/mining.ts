@@ -214,3 +214,7 @@ export const withdrawalOpenDateLabel = () =>
   new Date(WITHDRAWAL_OPEN_AT).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 const round = (n: number) => Math.round(n * 1e9) / 1e9;
+
+/** Ad-count missions: claim TASK_USD in NOT once this many ads were watched. */
+export const AD_MISSIONS = [10, 25, 50, 100] as const;
+export const adMissionReady = (adsWatched: number, target: number) => adsWatched >= target;

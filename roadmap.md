@@ -39,4 +39,5 @@
 ## Real coin icons
 - [x] Replace the letter placeholders for NOT and GRAM with their real coin icons on home, missions, friends, wallet and both sheets; verified every icon loads and stays aligned
 - [x] Show the real NOT coin as one large crisp emblem on the wallet page only, and remove NOT artwork from home, missions and friends; verified 88px emblem plus 42px row icon on wallet, no NOT artwork on the other three pages, no console errors
-- [ ] Admin panel at /101 (password, stats, add/delete tasks)
+- [x] Admin panel at /101 (password, stats, add/delete tasks)
+- [x] Ad-count missions (watch N ads)

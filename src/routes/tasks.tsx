@@ -7,8 +7,9 @@ import { AppScreen } from "@/components/gram/AppScreen";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { useMining } from "@/hooks/use-mining";
 import { pricesQuery } from "@/lib/gram-price";
-import { COIN_SYMBOL, TASK_USD, usdToCoins } from "@/lib/mining";
-import { TASKS, type GramTask } from "@/lib/tasks";
+import { AD_MISSIONS, adMissionReady, COIN_SYMBOL, TASK_USD, usdToCoins } from "@/lib/mining";
+import { type GramTask } from "@/lib/tasks";
+import { tasksQuery } from "@/lib/admin.functions";
 import { haptic, openTelegramLink } from "@/lib/telegram";
 
 export const Route = createFileRoute("/tasks")({
@@ -22,12 +23,13 @@ export const Route = createFileRoute("/tasks")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(pricesQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(pricesQuery), context.queryClient.ensureQueryData(tasksQuery)]),
   component: TasksPage,
 });
 
 function TasksPage() {
   const { data: prices } = useSuspenseQuery(pricesQuery);
+  const { data: TASKS } = useSuspenseQuery(tasksQuery);
   const reward = usdToCoins(TASK_USD, prices.coin);
   const { state, completeTaskReward } = useMining();
   const [filter, setFilter] = useState<"all" | "available" | "done">("all");
@@ -51,6 +53,14 @@ function TasksPage() {
             onComplete={() => completeTaskReward(task.id, reward)}
           />
         ))}
+      </ul>
+      <h2 className="page-heading" data-enter style={{ marginTop: 24 }}>Watch ads</h2>
+      <ul className="task-list" data-enter>
+        {AD_MISSIONS.map((n) => { const id = `ads-${n}`; const done = state.completedTasks.includes(id); const ready = adMissionReady(state.adsWatched, n); return (
+          <li key={id} className="reward-entry">
+            <div><strong>Watch {n} ads</strong><span>{Math.min(state.adsWatched, n)}/{n} · +{reward.toFixed(1)} {COIN_SYMBOL} · ${TASK_USD}</span></div>
+            <Button variant={done ? "secondary" : "default"} disabled={done || !ready} onClick={() => { haptic("medium"); completeTaskReward(id, reward); }}>{done ? <><Check />Done</> : ready ? "Claim" : "In progress"}</Button>
+          </li>); })}
       </ul>
       {filter === "done" && left === TASKS.length && <p className="empty-view">No mission rewards collected yet.</p>}
       {filter === "available" && left === 0 && <p className="empty-view">All mission rewards collected 🎉</p>}

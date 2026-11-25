@@ -193,3 +193,7 @@ describe("increased mining rewards", () => {
     expect(claimSession(startSession(state, 0), SESSION_MS).coins).toBe(1000);
   });
 });
+
+import { adMissionReady as amr } from "./mining";
+import { it as it2, expect as ex2 } from "vitest";
+it2("ad mission unlocks only at the target count", () => { ex2(amr(9, 10)).toBe(false); ex2(amr(10, 10)).toBe(true); });
