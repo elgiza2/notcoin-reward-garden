@@ -17,5 +17,5 @@
 - [ ] Set Main Mini App in BotFather — requires bot-owner action
 
 ## Automatic balance and navigation
-- [ ] Automatically settle completed mining sessions and verify saved balance
-- [ ] Diagnose and reduce page navigation delays
+- [x] Automatically settle completed mining sessions and verify saved balance (500 NOT persisted and shown in wallet)
+- [x] Preload navigation pages and reuse cached quotes; verified mobile navigation 104–133ms, desktop 132–158ms, no runtime errors

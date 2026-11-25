@@ -12,5 +12,5 @@ const items: { to: "/" | "/tasks" | "/refer" | "/wallet" | "/servers"; label: st
 ];
 
 export function BottomNav() {
-  return <nav aria-label="Main navigation" className="bottom-nav"><ul>{items.map(item => <li key={item.to}><Link to={item.to} activeOptions={{ exact: true }} className="nav-item"><span>{item.icon}</span>{item.label}</Link></li>)}</ul></nav>;
+  return <nav aria-label="Main navigation" className="bottom-nav"><ul>{items.map(item => <li key={item.to}><Link to={item.to} preload="render" activeOptions={{ exact: true }} className="nav-item"><span>{item.icon}</span>{item.label}</Link></li>)}</ul></nav>;
 }

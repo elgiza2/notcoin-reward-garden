@@ -39,6 +39,9 @@ export const pricesQuery = queryOptions({
   queryFn: fetchPrices,
   refetchInterval: 15_000,
   staleTime: 10_000,
+  // Keep the shared quote available across page changes; refresh asynchronously.
+  gcTime: 60 * 60 * 1000,
+  refetchOnMount: false,
 });
 
 export const formatUsd = (value: number) =>
