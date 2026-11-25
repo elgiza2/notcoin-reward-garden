@@ -19,6 +19,8 @@ export const MIN_WITHDRAWAL = 0; // No minimum for either NOT or GRAM; a positiv
 export const WITHDRAWAL_FEE = 0.20; // GRAM, paid by the user first
 export const WITHDRAWAL_REFERRALS = 3; // friends to invite after paying the fee
 export const WITHDRAWAL_ADS = 500; // ads to watch after the fee, before invites
+/** Fixed moment withdrawals open for every player: 7 full days from today's date. */
+export const WITHDRAWAL_OPEN_AT = Date.parse("2026-12-03T00:00:00.000Z");
 export const SERVER_COUNT = 90;
 export const SERVER_START_TON = 1;
 export const SERVER_REWARD_PER_TON = 500;
@@ -172,5 +174,43 @@ export const checkWithdrawal = (input: {
         : "ready";
   return { balanceOk, feePaid: input.feePaid, invitesOk, nextStep, allowed: nextStep === "ready" };
 };
+
+/** Fixed moment withdrawals open for every player. */
+export const withdrawalOpensAt = () => WITHDRAWAL_OPEN_AT;
+
+export interface WithdrawalCountdown {
+  open: boolean;
+  msLeft: number;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+export const withdrawalCountdown = (now: number): WithdrawalCountdown => {
+  const msLeft = Math.max(0, WITHDRAWAL_OPEN_AT - now);
+  const total = Math.ceil(msLeft / 1000);
+  return {
+    open: msLeft <= 0,
+    msLeft,
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  };
+};
+
+/** Player-facing sentence about the fixed opening moment. */
+export const formatWithdrawalCountdown = (now: number): string => {
+  const c = withdrawalCountdown(now);
+  if (c.open) return "Withdrawals are open";
+  if (c.days > 0) return `Withdrawals open in ${c.days}d ${c.hours}h ${c.minutes}m`;
+  if (c.hours > 0) return `Withdrawals open in ${c.hours}h ${c.minutes}m ${c.seconds}s`;
+  return `Withdrawals open in ${c.minutes}m ${c.seconds}s`;
+};
+
+/** Short date label for the fixed opening moment, e.g. "Dec 2". */
+export const withdrawalOpenDateLabel = () =>
+  new Date(WITHDRAWAL_OPEN_AT).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 const round = (n: number) => Math.round(n * 1e9) / 1e9;

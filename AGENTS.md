@@ -43,6 +43,7 @@ use the editor.
 - Never display a successful withdrawal request until a verified payout service actually accepts it; local balances cannot authorize payments.
 - Server catalogue prices and session rewards live in the pure economy module; wallet BOC submissions are stored locally as provisional purchases, never as verified payout authorization.
 - All game routes share AppScreen and bottom navigation; AppScreen scopes the interface language and each portal dialog declares its own direction so localization does not alter wallet SDK behavior. Route-specific layouts own imagery and read economy values from pure modules.
+- Every pop-up in the app renders through the shared PopSheet shell (bottom sheet, pastel header band, serif title, one sticky action); new dialogs reuse it instead of adding their own Dialog/Drawer markup, so dismissal rules and the look stay identical everywhere.
 - Telegram referrals use the isolated gemston_* tables, signed recent initData or verified private webhook updates, and immutable first-registration attribution; this prevents forged identities and invite rebinding.
 - Referral counts and reward balances come from server-only functions; only service-written verified withdrawal receipts qualify friends and create one reward per invitee, never browser flags or local balances.
 - Adsgram rewards count only when the ad finished, the player left the app during it (tap), and the Reward URL recorded a server-side view; client claims consume one view via signed initData.

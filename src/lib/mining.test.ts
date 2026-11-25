@@ -21,10 +21,35 @@ import {
   claimSession,
   SESSION_MS,
   walletValueUsd,
+  withdrawalCountdown,
+  withdrawalOpenDateLabel,
+  WITHDRAWAL_OPEN_AT,
+  formatWithdrawalCountdown,
 } from "./mining";
 import { PAYMENT_ADDRESS, serverPurchaseTx, withdrawalFeeTx } from "./payments";
 
 const ready = { balance: 1, feePaid: true, referrals: 3, adsWatched: 500 };
+
+describe("withdrawal opening window", () => {
+  const opens = WITHDRAWAL_OPEN_AT;
+
+  it("opens withdrawals on one fixed date for everyone", () => {
+    expect(new Date(opens).toISOString()).toBe("2026-12-03T00:00:00.000Z");
+    expect(withdrawalOpenDateLabel()).toBe("Dec 3");
+  });
+
+  it("stays locked one second before the moment and opens exactly at it", () => {
+    expect(withdrawalCountdown(opens - 1000).open).toBe(false);
+    expect(withdrawalCountdown(opens).open).toBe(true);
+  });
+
+  it("counts the remaining time down in days, hours and minutes", () => {
+    const offset = (2 * 86400 + 3 * 3600 + 4 * 60) * 1000;
+    expect(formatWithdrawalCountdown(opens - offset)).toBe("Withdrawals open in 2d 3h 4m");
+    expect(formatWithdrawalCountdown(opens - 3660 * 1000)).toBe("Withdrawals open in 1h 1m 0s");
+    expect(formatWithdrawalCountdown(opens)).toBe("Withdrawals are open");
+  });
+});
 
 describe("withdrawal rules", () => {
   it("has no minimum and retains the 0.20 GRAM fee and 3 invites", () => {

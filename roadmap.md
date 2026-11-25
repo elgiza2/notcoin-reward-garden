@@ -26,3 +26,12 @@
 - [x] Place a permanent Adsgram reward entry on every game page, including home and tasks
 - [x] Verify conversion, balance readback, ad entry and mobile/desktop layouts
 - [x] Remove the two requested phrases from bot welcome text without changing withdrawal rules
+
+## Withdrawal opening date
+- [x] Announce one fixed withdrawal opening date (Dec 3) with a live countdown on home, wallet and the withdrawal panel, plus bot welcome and channel posts
+
+## iOS-style navigation animation
+- [x] Add an iOS-like push transition between game pages (incoming screen slides in, active tab pops); verified 1 running animation per navigation, no overflow, no console errors
+
+## Popup redesign
+- [ ] Fully redesign every pop-up (withdraw, quick swap, server purchase, random reward offer) to match the app identity and verify on the live preview

@@ -6,7 +6,7 @@ import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
 import { useMining } from "@/hooks/use-mining";
 import { pricesQuery } from "@/lib/gram-price";
-import { dailyMiningCap, nextSessionReward, walletValueUsd, SESSION_MS, sessionProgress, usdToCoins, WELCOME_USD } from "@/lib/mining";
+import { dailyMiningCap, nextSessionReward, walletValueUsd, formatWithdrawalCountdown, SESSION_MS, sessionProgress, usdToCoins, WELCOME_USD } from "@/lib/mining";
 import hourglass from "@/assets/mining-hourglass.png";
 import { RewardEntry } from "@/components/gram/RewardEntry";
 import { haptic } from "@/lib/telegram";
@@ -35,6 +35,7 @@ function HomePage() {
   const welcomeCoins = usdToCoins(WELCOME_USD, prices.coin);
   const dailyCap = dailyMiningCap(state);
   const onMainButton = () => { haptic("medium"); if (!mining) start(); };
+  const countdownText = formatWithdrawalCountdown(now || Date.now());
 
   return <AppScreen home>
     <UserHeader balance={state.coins} />
@@ -51,6 +52,7 @@ function HomePage() {
     <RewardEntry />
     {!state.welcomeClaimed && <article className="simple-gift"><Gift /><div><h2>${WELCOME_USD} welcome gift</h2><p>Your first NOT reward</p></div><Button disabled={!ready || welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Collect<ArrowUpRight /></Button></article>}
     <div className="home-shortcuts"><Button asChild variant="outline"><Link to="/tasks">Missions<ArrowUpRight /></Link></Button><Button asChild variant="outline"><Link to="/servers">Mining servers<ArrowUpRight /></Link></Button></div>
+    {countdownText && <p className="withdrawal-line">{countdownText}</p>}
   </AppScreen>;
 }
 

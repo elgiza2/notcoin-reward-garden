@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { PopSheet } from "@/components/gram/PopSheet";
 import { useMining } from "@/hooks/use-mining";
 import { SERVERS, serverSessionReward } from "@/lib/mining";
 import { serverImages } from "@/lib/server-images";
@@ -62,22 +62,28 @@ function ServersPage() {
     <div className="hardware-list" data-enter>{SERVERS.slice(page * 9,page * 9 + 9).map(server => <article key={server.id} className="hardware-row"><img src={serverImages[server.imageIndex]?.url} alt={server.name} loading="lazy" /><div><span className="kicker">MINING RIG · {server.priceTon}</span><h2>Server {String(server.priceTon).padStart(2,"0")}</h2><p>Session reward <bdi>+{server.sessionReward} NOT</bdi></p></div><div className="hardware-price"><strong className="num">{server.priceTon} TON</strong><Button aria-label={`Select server ${server.priceTon}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <><Check />Submitted</> : <>Select<ArrowUpRight /></>}</Button></div></article>)}</div>
     <div className="mt-6 flex items-center justify-between"><Button variant="outline" size="icon" aria-label="Previous servers" disabled={page === 0} onClick={() => setPage(p => p-1)}><ChevronLeft /></Button><span className="num text-xs text-muted-foreground">{page+1} / 10</span><Button variant="outline" size="icon" aria-label="Next servers" disabled={page === 9} onClick={() => setPage(p => p+1)}><ChevronRight /></Button></div>
     <p className="mt-5 text-xs text-muted-foreground">Purchases are saved locally and unverified. Real payouts are unavailable; rewards are not guaranteed returns.</p>
-    <Dialog open={selected != null && !modalOpen} onOpenChange={(open) => { if (!open && !busy) setSelectedId(null); }}>
-      <DialogContent dir="ltr" className="rounded-[28px] max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto" onInteractOutside={(event) => { if (busy) event.preventDefault(); }}>
-        <DialogTitle>{submitted ? "Transaction submitted" : selected?.name}</DialogTitle>
-        <DialogDescription>{submitted ? "Saved on this device only. Blockchain confirmation and real payouts are unavailable." : "Approve the server purchase in your TON wallet."}</DialogDescription>
-        {selected && <>
-          <img src={serverImages[selected.imageIndex]?.url} alt={selected.name} className="mx-auto aspect-square w-40 rounded-lg object-cover" />
-          <dl className="space-y-3 text-sm">
-            <div className="flex justify-between"><dt className="text-muted-foreground">Price</dt><dd className="font-bold">{selected.priceTon} TON</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Extra per session</dt><dd className="font-bold">{selected.sessionReward} NOT</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Wallet</dt><dd>{address ? shortAddress(address) : "Not connected"}</dd></div>
-          </dl>
-          <p className="text-xs text-muted-foreground">A server replaces referrals only, not the withdrawal fee. Network fees may apply.</p>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          {submitted ? <Button onClick={() => setSelectedId(null)}><Check />Done</Button> : <Button disabled={busy} onClick={buy}>{busy ? <Loader2 className="animate-spin" /> : <Wallet />}{busy ? "Waiting for wallet…" : address ? `Pay ${selected.priceTon} TON` : "Connect wallet"}</Button>}
-        </>}
-      </DialogContent>
-    </Dialog>
+    <PopSheet
+      open={selected != null && !modalOpen}
+      onClose={() => { if (!busy) setSelectedId(null); }}
+      kicker="MINING RIG"
+      title={submitted ? "Transaction submitted" : selected?.name ?? "Mining rig"}
+      subtitle={submitted ? "Saved on this device only. Blockchain confirmation and real payouts are unavailable." : "Approve the server purchase in your TON wallet."}
+      tone="butter"
+      locked={busy}
+      footer={selected && (submitted
+        ? <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" onClick={() => setSelectedId(null)}><Check />Done</Button>
+        : <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" disabled={busy} onClick={buy}>{busy ? <Loader2 className="animate-spin" /> : <Wallet />}{busy ? "Waiting for wallet…" : address ? `Pay ${selected.priceTon} TON` : "Connect wallet"}</Button>)}
+    >
+      {selected && <>
+        <div className="pop-figure"><img src={serverImages[selected.imageIndex]?.url} alt={selected.name} /></div>
+        <div className="pop-lines">
+          <div className="pop-line"><span>Price</span><b>{selected.priceTon} TON</b></div>
+          <div className="pop-line"><span>Extra per session</span><b>{selected.sessionReward} NOT</b></div>
+          <div className="pop-line"><span>Wallet</span><b>{address ? shortAddress(address) : "Not connected"}</b></div>
+        </div>
+        <p className="pop-note">A server replaces referrals only, not the withdrawal fee. Network fees may apply.</p>
+        {error && <p role="alert" className="pop-error">{error}</p>}
+      </>}
+    </PopSheet>
   </AppScreen>;
 }

@@ -14,6 +14,10 @@ describe("start message", () => {
     expect(text).toContain(`$${REFERRAL_USD} each`);
   });
 
+  it("tells players the fixed date withdrawals open", () => {
+    expect(buildStartMessage("Omar", null).text).toContain("Withdrawals open on Dec 3");
+  });
+
   it("greets the user by name and escapes markup", () => {
     expect(buildStartMessage("<b>Omar</b>", null).text).toContain("&lt;b&gt;Omar&lt;/b&gt;");
     expect(buildStartMessage("   ", null).text).not.toContain("nors,");

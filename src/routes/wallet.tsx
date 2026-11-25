@@ -1,23 +1,25 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
-import { ArrowDownUp, ArrowUp, Check, ChevronRight, Loader2, Tv, ShieldCheck, Users, Wallet, X } from "lucide-react";
+import { ArrowDownUp, ArrowUp, Check, ChevronRight, Clock, Loader2, Tv, ShieldCheck, Users, Wallet } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
+import { PopSheet } from "@/components/gram/PopSheet";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { useMining } from "@/hooks/use-mining";
 import { useReferrals } from "@/hooks/use-referrals";
 import { pricesQuery } from "@/lib/gram-price";
 import {
   AD_USD,
   checkWithdrawal,
+  formatWithdrawalCountdown,
   usdToCoins,
-  WITHDRAWAL_ADS,
+  withdrawalCountdown,
   COIN_SYMBOL,
   coinsToGram,
   walletValueUsd,
+  WITHDRAWAL_ADS,
   WITHDRAWAL_FEE,
   WITHDRAWAL_REFERRALS,
 } from "@/lib/mining";
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/wallet")({
 
 function WalletPage() {
   const { data: prices } = useSuspenseQuery(pricesQuery);
-  const { state, convert, markFeePaid, watchAd } = useMining();
+  const { state, now, convert, markFeePaid, watchAd } = useMining();
   const referrals = useReferrals();
   const [tonConnectUI] = useTonConnectUI();
   const address = useTonAddress();
@@ -71,6 +73,9 @@ function WalletPage() {
   };
 
   const totalUsd = walletValueUsd(state.coins, state.gram, prices.coin, prices.gram);
+  const clock = now || Date.now();
+  const countdownText = formatWithdrawalCountdown(clock);
+  const withdrawalsOpen = withdrawalCountdown(clock).open;
 
   return (
     <AppScreen>
@@ -87,7 +92,8 @@ function WalletPage() {
         <div><span className="asset-symbol">N</span><div><strong>NOT</strong><small>{state.coins.toLocaleString("en-US", { maximumFractionDigits: 4 })} NOT</small></div><bdi>{prices.coin != null ? `$${(state.coins * prices.coin).toFixed(2)}` : "$—"}</bdi></div>
         <div><span className="asset-symbol">G</span><div><strong>GRAM</strong><small>{state.gram.toLocaleString("en-US", { maximumFractionDigits: 6 })} GRAM</small></div><bdi>{prices.gram != null ? `$${(state.gram * prices.gram).toFixed(2)}` : "$—"}</bdi></div>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Local game balance, not a USD deposit. Real payouts are unavailable.</p>
+      <p className="mt-3 text-xs text-muted-foreground">Local game balance, not a USD deposit.</p>
+      {countdownText && <p className="withdrawal-note-inline"><Clock className="h-3.5 w-3.5 shrink-0" />{countdownText}</p>}
       <section className="wallet-connection" data-enter><Wallet className="h-6 w-6 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p>{address ? "Wallet connected" : "Connect your TON wallet"}</p><small>{address ? shortAddress(address) : "Your wallet stays under your control"}</small></div><Button variant="outline" aria-label={address ? "Disconnect wallet" : "Connect wallet"} onClick={() => address ? tonConnectUI.disconnect() : tonConnectUI.openModal()}>{address ? "Disconnect" : "Connect"}<ChevronRight /></Button></section><p className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />Never share your seed phrase or private key.</p>
       <ConvertSheet
         open={sheet === "convert"}
@@ -116,6 +122,8 @@ function WalletPage() {
           watchAd(usdToCoins(AD_USD, prices.coin));
         }}
         purchasedServer={state.serverPurchases.length > 0}
+        countdownText={countdownText}
+        withdrawalsOpen={withdrawalsOpen}
         address={address}
         onConnect={connectForWithdrawal}
         onPayFee={async () => {
@@ -124,38 +132,6 @@ function WalletPage() {
         }}
       />
     </AppScreen>
-  );
-}
-
-function Sheet({
-  open,
-  onClose,
-  title,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Drawer open={open} onOpenChange={(o) => !o && onClose()} shouldScaleBackground={false}>
-      <DrawerContent dir="ltr" lang="en" className="sheet-surface mx-auto max-h-[90dvh] max-w-md overflow-y-auto rounded-t-xl border-border bg-popover px-5 pb-8">
-        <div className="mt-4 flex items-center justify-between">
-          <DrawerTitle className="text-2xl font-bold">{title}</DrawerTitle>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-        {children}
-      </DrawerContent>
-    </Drawer>
   );
 }
 
@@ -179,15 +155,17 @@ function ConvertSheet({
   const receive = coinsToGram(value, coinUsd, gramUsd);
 
   return (
-    <Sheet open={open} onClose={onClose} title="Quick swap">
-      <div className="mt-6 rounded-lg border border-border bg-card p-4">
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>You pay</span>
-          <Button type="button" variant="link" className="h-auto p-0 font-medium text-accent" onClick={() => setAmount(String(coins))}>
-            All {coins.toFixed(2)}
-          </Button>
-        </div>
-        <div className="mt-2 flex items-center gap-3">
+    <PopSheet
+      open={open}
+      onClose={onClose}
+      kicker="QUICK SWAP"
+      title="Swap at live prices"
+      subtitle={`${COIN_SYMBOL} turns into GRAM at the live STON.fi rate.`}
+      tone="aqua"
+    >
+      <div className="pop-field">
+        <span className="pop-label">You pay</span>
+        <div className="pop-amount">
           <input
             aria-label="Conversion amount"
             dir="ltr"
@@ -195,24 +173,23 @@ function ConvertSheet({
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
             placeholder="0.00"
-            className="min-w-0 flex-1 bg-transparent text-3xl font-extrabold tabular-nums outline-none placeholder:text-muted-foreground"
+            className="pop-input"
           />
-          <span className="font-bold">{COIN_SYMBOL}</span>
+          <span className="pop-unit">{COIN_SYMBOL}</span>
+          <Button type="button" variant="link" className="h-auto p-0 text-xs font-bold text-primary" onClick={() => setAmount(String(coins))}>
+            All
+          </Button>
         </div>
       </div>
       <div className="swap-presets" role="group" aria-label="Quick conversion amount">
-        {[25, 50, 100].map(percent => <Button key={percent} variant="outline" onClick={() => setAmount(String(coins * percent / 100))}>{percent === 100 ? "Max" : `${percent}%`}</Button>)}
+        {[25, 50, 100].map((percent) => <Button key={percent} variant="outline" onClick={() => setAmount(String(coins * percent / 100))}>{percent === 100 ? "Max" : `${percent}%`}</Button>)}
       </div>
-      <div className="-my-3 flex justify-center">
-        <span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card">
-          <ArrowDownUp className="h-4 w-4" />
-        </span>
-      </div>
-      <div className="rounded-lg border border-border bg-card p-4">
-        <p className="text-sm text-muted-foreground">You receive</p>
-        <div className="mt-2 flex items-center gap-3">
-          <span className="flex-1 text-3xl font-extrabold tabular-nums">{receive.toFixed(4)}</span>
-          <span className="font-bold">GRAM</span>
+      <div className="pop-arrow"><span><ArrowDownUp className="h-4 w-4" /></span></div>
+      <div className="pop-field">
+        <span className="pop-label">You receive</span>
+        <div className="pop-amount">
+          <span className="pop-total">{receive.toFixed(4)}</span>
+          <span className="pop-unit">GRAM</span>
         </div>
       </div>
       <Button
@@ -224,12 +201,12 @@ function ConvertSheet({
           setAmount("");
           onClose();
         }}
-        className="mt-6 flex h-14 w-full items-center justify-center rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-50"
+        className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-50"
       >
         Convert to GRAM
       </Button>
-      <p className="mt-3 text-center text-xs text-muted-foreground">Live STON.fi rate · no hidden fees</p>
-    </Sheet>
+      <p className="pop-note">Live STON.fi rate · no hidden fees</p>
+    </PopSheet>
   );
 }
 
@@ -244,6 +221,8 @@ function WithdrawSheet({
   adsWatched,
   onWatchAd,
   purchasedServer,
+  countdownText,
+  withdrawalsOpen,
   address,
   onConnect,
   onPayFee,
@@ -258,6 +237,8 @@ function WithdrawSheet({
   adsWatched: number;
   onWatchAd: () => Promise<void>;
   purchasedServer: boolean;
+  countdownText: string;
+  withdrawalsOpen: boolean;
   address: string;
   onConnect: () => void;
   onPayFee: () => Promise<void>;
@@ -280,8 +261,16 @@ function WithdrawSheet({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={`Withdraw ${asset}`}>
-      <div className="mt-5 grid grid-cols-2 gap-2" role="group" aria-label="Withdrawal currency">
+    <PopSheet
+      open={open}
+      onClose={onClose}
+      kicker="WITHDRAWAL"
+      title={`Withdraw ${asset}`}
+      subtitle="Finish the steps below and payouts unlock for this balance."
+      tone="lime"
+      locked={paying}
+    >
+      <div className="pop-toggle" role="group" aria-label="Withdrawal currency">
         {(["NOT", "GRAM"] as const).map((currency) => (
           <Button key={currency} variant={currency === asset ? "default" : "outline"} aria-pressed={asset === currency} onClick={() => onAssetChange(currency)}>
             {currency}
@@ -289,17 +278,24 @@ function WithdrawSheet({
         ))}
       </div>
 
+      {countdownText && (
+        <div className="pop-countdown">
+          <Clock className="h-4 w-4 shrink-0 text-primary" />
+          <p>{countdownText}</p>
+        </div>
+      )}
+
       {check.nextStep === "fee" && (
         <StepBody
           icon={<Wallet className="h-6 w-6" />}
           title={`Withdrawal fee ${WITHDRAWAL_FEE.toFixed(2)} GRAM`}
           text="One-time payment from your TON wallet."
         >
-          <div className="mt-5 rounded-lg border border-border bg-card p-4 text-left text-sm">
-            <Line label="Fee" value={`${WITHDRAWAL_FEE.toFixed(2)} GRAM`} />
-            <Line label="Wallet" value={address ? shortAddress(address) : "Not connected"} />
+          <div className="pop-lines">
+            <div className="pop-line"><span>Fee</span><b>{WITHDRAWAL_FEE.toFixed(2)} GRAM</b></div>
+            <div className="pop-line"><span>Wallet</span><b>{address ? shortAddress(address) : "Not connected"}</b></div>
           </div>
-          {error && <p className="mt-3 text-center text-sm text-destructive">{error}</p>}
+          {error && <p className="pop-error">{error}</p>}
           <PrimaryButton onClick={address ? payFee : onConnect} disabled={paying}>
             {paying ? (
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -314,15 +310,13 @@ function WithdrawSheet({
 
       {check.nextStep === "ads" && (
         <StepBody icon={<Tv className="h-6 w-6" />} title={`Watch ${WITHDRAWAL_ADS} ads`} text="Finish each ad and tap it to count it.">
-          <div className="mt-5 rounded-lg border border-border bg-card p-5">
-            <p className="text-4xl font-extrabold tabular-nums">
+          <div className="pop-meter">
+            <p className="pop-meter-value">
               {adsWatched} <span className="text-muted-foreground">/ {WITHDRAWAL_ADS}</span>
             </p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-peach-gradient" style={{ width: `${Math.min(100, (adsWatched / WITHDRAWAL_ADS) * 100)}%` }} />
-            </div>
+            <div className="pop-track"><div style={{ width: `${Math.min(100, (adsWatched / WITHDRAWAL_ADS) * 100)}%` }} /></div>
           </div>
-          {error && <p className="mt-3 text-center text-sm text-destructive">{error}</p>}
+          {error && <p className="pop-error">{error}</p>}
           <PrimaryButton
             disabled={paying}
             onClick={async () => {
@@ -342,29 +336,24 @@ function WithdrawSheet({
           title={`Invite ${WITHDRAWAL_REFERRALS} friends or buy a server`}
           text="A friend counts after a verified withdrawal."
         >
-          <div className="mt-5 rounded-lg border border-border bg-card p-5">
-            <p className="text-xs font-semibold tracking-[0.2em] text-muted-foreground">INVITES</p>
-            <p className="mt-1 text-4xl font-extrabold tabular-nums">
+          <div className="pop-meter">
+            <span className="pop-label">Invites</span>
+            <p className="pop-meter-value">
               {referrals} <span className="text-muted-foreground">/ {WITHDRAWAL_REFERRALS}</span>
             </p>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-peach-gradient"
-                style={{ width: `${Math.min(100, (referrals / WITHDRAWAL_REFERRALS) * 100)}%` }}
-              />
-            </div>
-            <p className="mt-4 font-semibold text-accent">
+            <div className="pop-track"><div style={{ width: `${Math.min(100, (referrals / WITHDRAWAL_REFERRALS) * 100)}%` }} /></div>
+            <p className="mt-4 font-semibold text-primary">
               {WITHDRAWAL_REFERRALS - referrals} more friends to unlock withdrawals
             </p>
           </div>
           <Link
             to="/refer"
             onClick={onClose}
-            className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach"
+            className="pop-primary bg-peach-gradient inline-flex items-center justify-center gap-1 text-lg font-bold text-primary-foreground shadow-peach"
           >
             Get my invite link <ChevronRight className="h-5 w-5" />
           </Link>
-          <Button asChild variant="outline" className="mt-3 h-12 w-full"><Link to="/servers" onClick={onClose}>Buy a server · from 1 TON <ChevronRight /></Link></Button>
+          <Button asChild variant="outline" className="mt-3 h-12 w-full rounded-full"><Link to="/servers" onClick={onClose}>Buy a server · from 1 TON <ChevronRight /></Link></Button>
         </StepBody>
       )}
 
@@ -374,7 +363,7 @@ function WithdrawSheet({
           title={`No balance yet in ${asset}`}
           text="Start mining first. No minimum withdrawal."
         >
-          <Link to="/" onClick={onClose} className="mt-5 block font-bold text-accent">Back to mining</Link>
+          <Link to="/" onClick={onClose} className="mt-5 block font-bold text-primary">Back to mining</Link>
         </StepBody>
       )}
 
@@ -384,10 +373,12 @@ function WithdrawSheet({
           title="Conditions completed"
           text={`${amount.toFixed(3)} ${asset}`}
         >
-          <p role="status" className="mt-4 text-sm text-muted-foreground">Withdrawal service is currently unavailable.</p>
+          <p role="status" className="pop-countdown">
+            {withdrawalsOpen ? "Withdrawal service is currently unavailable." : countdownText || "Withdrawal service is currently unavailable."}
+          </p>
         </StepBody>
       )}
-    </Sheet>
+    </PopSheet>
   );
 }
 
@@ -403,20 +394,11 @@ function StepBody({
   children: ReactNode;
 }) {
   return (
-    <div className="mt-6 text-center">
-      <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-xl bg-accent/12 text-accent ring-1 ring-accent/25">{icon}</span>
-      <p className="mt-5 font-display text-3xl font-normal">{title}</p>
-      <p className="mx-auto mt-2 max-w-xs text-muted-foreground">{text}</p>
+    <div className="pop-step">
+      <span className="pop-step-icon">{icon}</span>
+      <p className="pop-step-title">{title}</p>
+      <p className="pop-step-text">{text}</p>
       {children}
-    </div>
-  );
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between py-1">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono font-semibold">{value}</span>
     </div>
   );
 }
@@ -435,7 +417,7 @@ function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="mt-5 flex h-14 w-full items-center justify-center gap-1 rounded-full bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-60"
+      className="pop-primary flex items-center justify-center gap-1 bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach transition active:scale-[0.98] disabled:opacity-60"
     >
       {children}
     </Button>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Tv, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { PopSheet } from "@/components/gram/PopSheet";
 import { useMining } from "@/hooks/use-mining";
 import { pricesQuery } from "@/lib/gram-price";
 import { AD_USD, usdToCoins } from "@/lib/mining";
@@ -32,13 +32,28 @@ export function RandomRewardOffer({ onClose }: { onClose: () => void }) {
       setError(e instanceof Error ? e.message : "Ad unavailable. Please try again.");
     } finally { setBusy(false); }
   };
-  return <Dialog open={!busy} onOpenChange={(open) => { if (!open) onClose(); }}>
-    <DialogContent dir="ltr" lang="en">
-      <Tv className="h-8 w-8 text-primary" />
-      <DialogTitle>{earned ? "Reward collected" : "A little bonus?"}</DialogTitle>
-      <DialogDescription>{earned ? `+${coins.toFixed(1)} NOT added to your game balance.` : `Watch and tap an ad for $${AD_USD.toFixed(2)} in NOT.`}</DialogDescription>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {earned ? <Button onClick={onClose}>Done</Button> : <><Button disabled={busy || coins <= 0} onClick={() => void watch()}>{busy ? <Loader2 className="animate-spin" /> : <Tv />}Watch ad</Button><Button variant="ghost" onClick={onClose}>Not now</Button></>}
-    </DialogContent>
-  </Dialog>;
+
+  return <PopSheet
+    open={!busy}
+    onClose={onClose}
+    kicker="ADSGRAM"
+    title={earned ? "Reward collected" : "A little bonus?"}
+    subtitle={earned ? "Added straight to your game balance." : "Watch the ad, then tap it, and the reward is yours."}
+    tone="pink"
+    footer={earned
+      ? <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" onClick={onClose}>Done</Button>
+      : <>
+        <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" disabled={busy || coins <= 0} onClick={() => void watch()}>
+          {busy ? <Loader2 className="animate-spin" /> : <Tv />}Watch ad
+        </Button>
+        <Button variant="ghost" className="mt-2 h-12 w-full rounded-full" onClick={onClose}>Not now</Button>
+      </>}
+  >
+    <div className="pop-meter">
+      <span className="pop-label">Reward</span>
+      <p className="pop-meter-value">+{coins.toFixed(1)} NOT</p>
+      <p className="pop-step-text">≈ ${AD_USD.toFixed(2)} · finishing without a tap pays nothing</p>
+    </div>
+    {error && <p role="alert" className="pop-error">{error}</p>}
+  </PopSheet>;
 }

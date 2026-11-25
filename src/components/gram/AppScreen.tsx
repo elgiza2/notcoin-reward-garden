@@ -13,10 +13,19 @@ export function AppScreen({ children, home = false }: { children: ReactNode; hom
   const location = useLocation();
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const body = screen.current?.querySelector<HTMLElement>(".page-body");
+    // iOS-style push: the incoming screen slides in from the right and settles.
+    const push = body?.animate(
+      [{ opacity: 0, transform: "translate3d(34px,0,0) scale(0.985)" }, { opacity: 1, transform: "translate3d(0,0,0) scale(1)" }],
+      { duration: 380, easing: "cubic-bezier(.32,.72,0,1)", fill: "backwards" },
+    );
     const animations = Array.from(screen.current?.querySelectorAll("[data-enter]") ?? []).map((element, index) =>
       element.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "translateY(0)" }],
-        { duration: 450, delay: Math.min(index * 30, 180), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
-    return () => animations.forEach((animation) => animation.cancel());
+        { duration: 450, delay: 110 + Math.min(index * 30, 180), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }));
+    return () => {
+      push?.cancel();
+      animations.forEach((animation) => animation.cancel());
+    };
   }, [location.pathname]);
   return (
     <div dir="ltr" lang="en" ref={screen} className={`gem-app ${home ? "is-home" : "is-content"}`}>
