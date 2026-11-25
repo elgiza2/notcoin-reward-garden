@@ -242,3 +242,4 @@
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
 
 .simple-mining + .reward-entry { margin-top:18px; }
+.hardware-row { grid-template-columns:minmax(0,1fr) auto !important; }

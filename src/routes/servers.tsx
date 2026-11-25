@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { PopSheet } from "@/components/gram/PopSheet";
 import { useMining } from "@/hooks/use-mining";
 import { SERVERS, serverSessionReward } from "@/lib/mining";
-import { serverImages } from "@/lib/server-images";
 import { serverPurchaseTx, shortAddress } from "@/lib/payments";
 
 export const Route = createFileRoute("/servers")({
@@ -59,7 +58,7 @@ function ServersPage() {
   return <AppScreen>
     <UserHeader balance={state.coins} />
     <header className="page-heading" data-enter><div><h1>A little more power.</h1><p>Find your next upgrade among 90 rigs.</p></div></header><div className="rig-summary"><Cpu className="h-8 w-8 text-primary" /><div><strong className="num">{state.serverPurchases.length}</strong><span>Rigs saved on your device</span></div><div><strong className="num">+{serverSessionReward(state)} NOT</strong><span>Extra per session</span></div></div>
-    <div className="hardware-list" data-enter>{SERVERS.slice(page * 9,page * 9 + 9).map(server => <article key={server.id} className="hardware-row"><img src={serverImages[server.imageIndex]?.url} alt={server.name} loading="lazy" /><div><span className="kicker">MINING RIG · {server.priceTon}</span><h2>Server {String(server.priceTon).padStart(2,"0")}</h2><p>Session reward <bdi>+{server.sessionReward} NOT</bdi></p></div><div className="hardware-price"><strong className="num">{server.priceTon} TON</strong><Button aria-label={`Select server ${server.priceTon}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <><Check />Submitted</> : <>Select<ArrowUpRight /></>}</Button></div></article>)}</div>
+    <div className="hardware-list" data-enter>{SERVERS.slice(page * 9,page * 9 + 9).map(server => <article key={server.id} className="hardware-row"><div><span className="kicker">MINING RIG · {server.priceTon}</span><h2>Server {String(server.priceTon).padStart(2,"0")}</h2><p>Session reward <bdi>+{server.sessionReward} NOT</bdi></p></div><div className="hardware-price"><strong className="num">{server.priceTon} TON</strong><Button aria-label={`Select server ${server.priceTon}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <><Check />Submitted</> : <>Select<ArrowUpRight /></>}</Button></div></article>)}</div>
     <div className="mt-6 flex items-center justify-between"><Button variant="outline" size="icon" aria-label="Previous servers" disabled={page === 0} onClick={() => setPage(p => p-1)}><ChevronLeft /></Button><span className="num text-xs text-muted-foreground">{page+1} / 10</span><Button variant="outline" size="icon" aria-label="Next servers" disabled={page === 9} onClick={() => setPage(p => p+1)}><ChevronRight /></Button></div>
     <p className="mt-5 text-xs text-muted-foreground">Purchases are saved locally and unverified. Real payouts are unavailable; rewards are not guaranteed returns.</p>
     <PopSheet
@@ -75,7 +74,7 @@ function ServersPage() {
         : <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" disabled={busy} onClick={buy}>{busy ? <Loader2 className="animate-spin" /> : <Wallet />}{busy ? "Waiting for wallet…" : address ? `Pay ${selected.priceTon} TON` : "Connect wallet"}</Button>)}
     >
       {selected && <>
-        <div className="pop-figure"><img src={serverImages[selected.imageIndex]?.url} alt={selected.name} /></div>
+        
         <div className="pop-lines">
           <div className="pop-line"><span>Price</span><b>{selected.priceTon} TON</b></div>
           <div className="pop-line"><span>Extra per session</span><b>{selected.sessionReward} NOT</b></div>
