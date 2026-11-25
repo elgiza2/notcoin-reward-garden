@@ -5,6 +5,7 @@ import { ArrowDownUp, ArrowUp, Check, ChevronRight, Clock, Loader2, Tv, ShieldCh
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppScreen } from "@/components/gram/AppScreen";
 import { PopSheet } from "@/components/gram/PopSheet";
+import { CoinIcon } from "@/components/gram/CoinIcon";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
 import { useMining } from "@/hooks/use-mining";
@@ -89,8 +90,8 @@ function WalletPage() {
         <div className="pocket-actions"><Button onClick={() => { haptic("medium"); setWithdrawAsset(state.gram > 0 ? "GRAM" : "NOT"); setSheet("withdraw"); }}><ArrowUp />Withdraw</Button><Button variant="outline" onClick={() => { haptic("light"); setSheet("convert"); }}><ArrowDownUp />Swap</Button></div>
       </section>
       <div className="asset-breakdown" data-enter>
-        <div><span className="asset-symbol">N</span><div><strong>NOT</strong><small>{state.coins.toLocaleString("en-US", { maximumFractionDigits: 4 })} NOT</small></div><bdi>{prices.coin != null ? `$${(state.coins * prices.coin).toFixed(2)}` : "$—"}</bdi></div>
-        <div><span className="asset-symbol">G</span><div><strong>GRAM</strong><small>{state.gram.toLocaleString("en-US", { maximumFractionDigits: 6 })} GRAM</small></div><bdi>{prices.gram != null ? `$${(state.gram * prices.gram).toFixed(2)}` : "$—"}</bdi></div>
+        <div><span className="asset-symbol"><CoinIcon coin="NOT" /></span><div><strong>NOT</strong><small>{state.coins.toLocaleString("en-US", { maximumFractionDigits: 4 })} NOT</small></div><bdi>{prices.coin != null ? `$${(state.coins * prices.coin).toFixed(2)}` : "$—"}</bdi></div>
+        <div><span className="asset-symbol"><CoinIcon coin="GRAM" /></span><div><strong>GRAM</strong><small>{state.gram.toLocaleString("en-US", { maximumFractionDigits: 6 })} GRAM</small></div><bdi>{prices.gram != null ? `$${(state.gram * prices.gram).toFixed(2)}` : "$—"}</bdi></div>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">Local game balance, not a USD deposit.</p>
       {countdownText && <p className="withdrawal-note-inline"><Clock className="h-3.5 w-3.5 shrink-0" />{countdownText}</p>}
@@ -175,7 +176,7 @@ function ConvertSheet({
             placeholder="0.00"
             className="pop-input"
           />
-          <span className="pop-unit">{COIN_SYMBOL}</span>
+          <span className="pop-unit"><CoinIcon coin="NOT" className="h-5 w-5" />{COIN_SYMBOL}</span>
           <Button type="button" variant="link" className="h-auto p-0 text-xs font-bold text-primary" onClick={() => setAmount(String(coins))}>
             All
           </Button>
@@ -189,7 +190,7 @@ function ConvertSheet({
         <span className="pop-label">You receive</span>
         <div className="pop-amount">
           <span className="pop-total">{receive.toFixed(4)}</span>
-          <span className="pop-unit">GRAM</span>
+          <span className="pop-unit"><CoinIcon coin="GRAM" className="h-5 w-5" />GRAM</span>
         </div>
       </div>
       <Button
@@ -273,7 +274,7 @@ function WithdrawSheet({
       <div className="pop-toggle" role="group" aria-label="Withdrawal currency">
         {(["NOT", "GRAM"] as const).map((currency) => (
           <Button key={currency} variant={currency === asset ? "default" : "outline"} aria-pressed={asset === currency} onClick={() => onAssetChange(currency)}>
-            {currency}
+            <CoinIcon coin={currency} className="h-5 w-5" />{currency}
           </Button>
         ))}
       </div>

@@ -8,6 +8,7 @@ import { UserHeader } from "@/components/gram/UserHeader";
 import { useMining } from "@/hooks/use-mining";
 import { pricesQuery } from "@/lib/gram-price";
 import { COIN_SYMBOL, TASK_USD, usdToCoins } from "@/lib/mining";
+import { CoinIcon } from "@/components/gram/CoinIcon";
 import { TASKS, type GramTask } from "@/lib/tasks";
 import { haptic, openTelegramLink } from "@/lib/telegram";
 
@@ -94,5 +95,5 @@ function TaskCard({
     setPhase("checking");
   };
 
-  return <li className="mission-bubble"><div className="task-meta"><span>{task.kind === "x" ? "SOCIAL" : "PLAY & EARN"} · {String(index+1).padStart(2,"0")}</span>{task.kind === "x" ? <Repeat2 className="h-5 w-5" /> : <Rocket className="h-5 w-5" />}</div><h2>{task.kind === "x" ? "Follow Ceyo and repost the latest post" : task.title}</h2><div className="task-footer"><div><p>{task.handle}</p><p>+{reward.toFixed(1)} {COIN_SYMBOL} · ${TASK_USD}</p></div><Button disabled={done || phase === "checking" || reward <= 0} onClick={onClick}>{done ? <><Check />Done</> : phase === "checking" ? "Wait…" : phase === "ready" ? "Collect" : <>Start<ArrowUpRight /></>}</Button></div></li>;
+  return <li className="mission-bubble"><div className="task-meta"><span>{task.kind === "x" ? "SOCIAL" : "PLAY & EARN"} · {String(index+1).padStart(2,"0")}</span>{task.kind === "x" ? <Repeat2 className="h-5 w-5" /> : <Rocket className="h-5 w-5" />}</div><h2>{task.kind === "x" ? "Follow Ceyo and repost the latest post" : task.title}</h2><div className="task-footer"><div><p>{task.handle}</p><p className="coin-line"><CoinIcon coin="NOT" className="h-4 w-4" />+{reward.toFixed(1)} {COIN_SYMBOL} · ${TASK_USD}</p></div><Button disabled={done || phase === "checking" || reward <= 0} onClick={onClick}>{done ? <><Check />Done</> : phase === "checking" ? "Wait…" : phase === "ready" ? "Collect" : <>Start<ArrowUpRight /></>}</Button></div></li>;
 }

@@ -34,4 +34,7 @@
 - [x] Add an iOS-like push transition between game pages (incoming screen slides in, active tab pops); verified 1 running animation per navigation, no overflow, no console errors
 
 ## Popup redesign
-- [ ] Fully redesign every pop-up (withdraw, quick swap, server purchase, random reward offer) to match the app identity and verify on the live preview
+- [x] Fully redesign every pop-up (withdraw, quick swap, server purchase, random reward offer) through one shared sheet shell; verified all four open, close and read cleanly with no console errors
+
+## Real coin icons
+- [x] Replace the letter placeholders for NOT and GRAM with their real coin icons on home, missions, friends, wallet and both sheets; verified every icon loads and stays aligned

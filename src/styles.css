@@ -196,7 +196,9 @@
 .pop-label { display:block; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted-foreground); }
 .pop-amount { display:flex; align-items:center; gap:10px; margin-top:8px; }
 .pop-input { flex:1; min-width:0; background:transparent; border:0; outline:0; font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--foreground); }
-.pop-unit { font-weight:800; font-size:15px; color:var(--muted-foreground); }
+.pop-unit { font-weight:800; font-size:15px; color:var(--muted-foreground); display:inline-flex; align-items:center; gap:6px; }
+.mining-heading { display:flex; align-items:center; justify-content:center; gap:10px; }
+.coin-line { display:inline-flex; align-items:center; gap:6px; }
 .pop-total { flex:1; font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; }
 .pop-arrow { display:grid; place-items:center; margin:-8px 0; position:relative; z-index:1; }
 .pop-arrow span { width:38px; height:38px; display:grid; place-items:center; border-radius:100px; background:var(--popover); border:1px solid var(--border); }
@@ -218,8 +220,8 @@
 .pop-figure img { width:100%; height:100%; object-fit:cover; }
 .pop-error { margin-top:12px; text-align:center; font-size:13px; color:var(--destructive); }
 .asset-breakdown > div { display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:14px; align-items:center; padding:20px 0; border-bottom:1px solid var(--border); }
-.asset-symbol { width:42px; height:42px; display:grid; place-items:center; background:var(--primary); color:var(--primary-foreground); border-radius:50%; font-weight:800; }
-.asset-breakdown > div:nth-child(2) .asset-symbol { background:var(--pastel-pink); }
+.asset-symbol { width:42px; height:42px; display:grid; place-items:center; border-radius:50%; }
+.asset-symbol img { width:100%; height:100%; object-fit:contain; }
 .asset-breakdown strong { font-size:14px; }
 .asset-breakdown small { display:block; font-size:11px; color:var(--muted-foreground); margin-top:4px; overflow-wrap:anywhere; }
 .asset-breakdown bdi { font-size:14px; font-variant-numeric:tabular-nums; }

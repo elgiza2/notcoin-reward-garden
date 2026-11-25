@@ -9,6 +9,7 @@ import { pricesQuery } from "@/lib/gram-price";
 import { dailyMiningCap, nextSessionReward, walletValueUsd, formatWithdrawalCountdown, SESSION_MS, sessionProgress, usdToCoins, WELCOME_USD } from "@/lib/mining";
 import hourglass from "@/assets/mining-hourglass.png";
 import { RewardEntry } from "@/components/gram/RewardEntry";
+import { CoinIcon } from "@/components/gram/CoinIcon";
 import { haptic } from "@/lib/telegram";
 
 export const Route = createFileRoute("/")({
@@ -43,7 +44,7 @@ function HomePage() {
     <section className="simple-mining" data-enter>
       <img src={hourglass} alt="Lime mining hourglass" />
       <span className="kicker">{mining ? "MINING IN PROGRESS" : "READY WHEN YOU ARE"}</span>
-      <h2>+{reward.toLocaleString("en-US")} NOT</h2>
+      <h2 className="mining-heading"><CoinIcon coin="NOT" className="h-8 w-8" />+{reward.toLocaleString("en-US")} NOT</h2>
       <p>Per 2-hour session</p>
       <Button disabled={!ready || mining || reward <= 0} onClick={onMainButton}><Zap />{mining ? formatRemaining(remainingMs) : reward > 0 ? "Start mining" : "Daily limit reached"}</Button>
       <div className="session-meter"><div style={{ width: `${(mining ? progress : 0) * 100}%` }} /></div>
