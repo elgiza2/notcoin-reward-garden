@@ -29,11 +29,24 @@ export const useMining = () => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setState(load());
-    setNow(Date.now());
+    const currentTime = Date.now();
+    setState(claimSession(load(), currentTime));
+    setNow(currentTime);
     setReady(true);
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    const update = () => {
+      const time = Date.now();
+      setNow(time);
+      setState((current) => claimSession(current, time));
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") update(); };
+    const id = setInterval(update, 1000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   useEffect(() => {

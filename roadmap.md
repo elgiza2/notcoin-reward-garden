@@ -15,3 +15,7 @@
 - [ ] Verify wallet connection and real transaction on a wallet device — requires wallet-owner approval
 - [ ] Enable real payouts — requires trusted balances, verified payments and a funded payout service
 - [ ] Set Main Mini App in BotFather — requires bot-owner action
+
+## Automatic balance and navigation
+- [ ] Automatically settle completed mining sessions and verify saved balance
+- [ ] Diagnose and reduce page navigation delays

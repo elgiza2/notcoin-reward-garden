@@ -32,6 +32,7 @@ use the editor.
 ## Project rules
 - Game economy rules live in `src/lib/mining.ts` as pure functions with tests in `src/lib/mining.test.ts`; UI reads constants from there so values change in one place.
 - Player progress is client-side (localStorage via `useMining`) until a backend exists; never treat it as trusted for payouts.
+- The mining hook settles completed sessions on hydration, clock ticks and app resume through the pure claim function; this credits rewards once without a manual collection action.
 - Live prices come from STON.fi via `pricesQuery`; the router uses the SSR query integration so first render matches the server.
 - TON Connect always uses the published `/tonconnect-manifest.json` identity; preview and -dev hosts can return 403 to wallets, so do not derive the manifest from the current browser origin.
 - Suspend the withdrawal drawer while TON Connect is open and restore it on modal close; this avoids competing focus traps and accidental dismissals.
