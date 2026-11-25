@@ -39,7 +39,7 @@ function HomePage() {
 
   return <AppScreen home>
     <UserHeader balance={state.coins} />
-    <header className="simple-home-heading"><h1>nors</h1><Button asChild variant="outline"><Link to="/wallet">{usd != null ? `$${usd.toFixed(2)}` : "$—"}<ArrowUpRight /></Link></Button></header>
+    <header className="simple-home-heading"><Button asChild variant="outline"><Link to="/wallet">{usd != null ? `$${usd.toFixed(2)}` : "$—"}<ArrowUpRight /></Link></Button></header>
     <section className="simple-mining" data-enter>
       <img src={hourglass} alt="Lime mining hourglass" />
       <span className="kicker">{mining ? "MINING IN PROGRESS" : "READY WHEN YOU ARE"}</span>

@@ -143,7 +143,7 @@
 .market-row { display:flex; align-items:center; justify-content:space-between; gap:14px; border-bottom:1px solid var(--border); padding:18px 0; font-size:12px; } .market-row span { color:var(--muted-foreground); }
 .wallet-connection { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; background:var(--card); border-radius:24px; padding:22px; margin-top:24px; } .wallet-connection p { font-size:15px; } .wallet-connection small { color:var(--muted-foreground); font-size:11px; } .wallet-connection button { border-radius:100px; }
 .sheet-surface { border-radius:28px 28px 0 0; } .sheet-surface h2 { font-family:var(--font-display); font-weight:400; }
-.simple-home-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.simple-home-heading { display:flex; align-items:center; justify-content:flex-end; gap:16px; margin-bottom:12px; }
 .simple-home-heading h1 { font-family:var(--font-sans); font-size:32px; font-weight:800; }
 .simple-home-heading button,.simple-home-heading a { border-radius:100px; }
 .simple-mining { text-align:center; padding:12px 0 24px; max-width:580px; margin:auto; }
@@ -240,3 +240,5 @@
 .token-face { padding:26px; }.token-face strong { font-size:42px; }.wallet-connection { padding:18px; gap:10px; }.wallet-connection p { font-size:13px; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+
+.simple-mining + .reward-entry { margin-top:18px; }
