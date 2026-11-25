@@ -1,5 +1,13 @@
 # Roadmap
 
+- [x] Import repo, coin renamed to NOT (listed on STON.fi), $16 welcome gift
+- [x] Adsgram ads with tap-the-ad condition, $0.10 per ad, Reward URL endpoint
+- [ ] Adsgram Block ID (waiting on user)
+- [ ] Apply Kindred dot-matrix hands design (off-white, Inter, black pills, rainbow glow)
+- [ ] Replace images (welcome/rewards photos)
+
+# Roadmap
+
 - [ ] Persist real Telegram referrals, read pending/qualified counts from the server, qualify only after verified withdrawals
 - [ ] Remove requested server description
 - [ ] Remove the disabled final withdrawal button without claiming an unprocessed payout succeeded

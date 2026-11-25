@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { BottomNav } from "./BottomNav";
-import { DataSlabs } from "./DataSlabs";
+import { DotHands } from "./DotHands";
 import { useReferrals } from "@/hooks/use-referrals";
 
 export function AppScreen({ children, home = false }: { children: ReactNode; home?: boolean }) {
@@ -17,8 +17,8 @@ export function AppScreen({ children, home = false }: { children: ReactNode; hom
   }, [location.pathname]);
   return (
     <div ref={screen} className={`gem-app ${home ? "is-home" : "is-content"}`}>
+      <div className={home ? "hero-dots" : "hero-dots is-faint"}><DotHands /></div>
       <main className="app-main">
-        {!home && <DataSlabs className="page-art" />}
         <div className="page-body">{children}</div>
       </main>
       <BottomNav />

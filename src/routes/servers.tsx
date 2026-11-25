@@ -13,9 +13,9 @@ import { serverPurchaseTx, shortAddress } from "@/lib/payments";
 
 export const Route = createFileRoute("/servers")({
   head: () => ({ meta: [
-    { title: "Servers — GEMSTON Miner" },
-    { name: "description", content: "GEMSTON mining servers from 1 TON. Buy a server as an alternative to withdrawal referrals." },
-    { property: "og:title", content: "Servers — GEMSTON Miner" },
+    { title: "Servers — NOT Miner" },
+    { name: "description", content: "NOT mining servers from 1 TON. Buy a server as an alternative to withdrawal referrals." },
+    { property: "og:title", content: "Servers — NOT Miner" },
     { property: "og:description", content: "Choose your mining server and pay from your connected TON wallet." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
@@ -64,14 +64,14 @@ function ServersPage() {
     </header>
     <div className="mt-5 flex items-center justify-between border-y border-border py-4">
       <div><p className="text-xs text-muted-foreground">MY SERVERS</p><p className="text-2xl font-extrabold">{state.serverPurchases.length}</p></div>
-      <div className="text-right"><p className="text-xs text-muted-foreground">EXTRA / 2H SESSION</p><p className="font-bold text-peach">+{serverSessionReward(state)} GEMSTON</p></div>
+      <div className="text-right"><p className="text-xs text-muted-foreground">EXTRA / 2H SESSION</p><p className="font-bold text-peach">+{serverSessionReward(state)} NOT</p></div>
     </div>
     <div className="server-grid mt-5 grid" data-enter>
       {SERVERS.slice(page * 9, page * 9 + 9).map((server) => <article key={server.id} className="server-card overflow-hidden rounded-lg border border-border bg-card">
         <img src={serverImages[server.imageIndex]?.url} alt={server.name} className="aspect-square w-full object-cover" loading="lazy" />
         <div className="p-3">
           <h2 className="font-bold">{server.name}</h2>
-          <p className="mt-1 text-xs text-success">+{server.sessionReward} GEMSTON / 2h</p>
+          <p className="mt-1 text-xs text-success">+{server.sessionReward} NOT / 2h</p>
           <p className="server-price mt-3">{server.priceTon} TON</p>
           <Button className="mt-3 w-full" variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>
             {owned(server.id) ? <><Check /> Submitted</> : <><Wallet /> Buy</>}
@@ -93,7 +93,7 @@ function ServersPage() {
           <img src={serverImages[selected.imageIndex]?.url} alt={selected.name} className="mx-auto aspect-square w-40 rounded-lg object-cover" />
           <dl className="space-y-3 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">Price</dt><dd className="font-bold">{selected.priceTon} TON</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Extra per session</dt><dd className="font-bold">{selected.sessionReward} GEMSTON</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Extra per session</dt><dd className="font-bold">{selected.sessionReward} NOT</dd></div>
             <div className="flex justify-between"><dt className="text-muted-foreground">Wallet</dt><dd>{address ? shortAddress(address) : "Not connected"}</dd></div>
           </dl>
           <p className="text-xs text-muted-foreground">This replaces referrals only, not the withdrawal fee. Your wallet may charge an additional network fee.</p>

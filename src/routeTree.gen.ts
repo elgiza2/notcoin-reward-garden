@@ -15,6 +15,7 @@ import { Route as ServersRouteImport } from './routes/servers'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TonconnectManifestDotjsonRouteImport } from './routes/tonconnect-manifest[.]json'
 import { Route as WalletRouteImport } from './routes/wallet'
+import { Route as ApiPublicAdsgramRewardRouteImport } from './routes/api/public/adsgram/reward'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,6 +49,11 @@ const WalletRoute = WalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAdsgramRewardRoute = ApiPublicAdsgramRewardRouteImport.update({
+  id: '/api/public/adsgram/reward',
+  path: '/api/public/adsgram/reward',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -62,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof TasksRoute
   '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
   '/wallet': typeof WalletRoute
+  '/api/public/adsgram/reward': typeof ApiPublicAdsgramRewardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -71,6 +78,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRoute
   '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
   '/wallet': typeof WalletRoute
+  '/api/public/adsgram/reward': typeof ApiPublicAdsgramRewardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -81,6 +89,7 @@ export interface FileRoutesById {
   '/tasks': typeof TasksRoute
   '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
   '/wallet': typeof WalletRoute
+  '/api/public/adsgram/reward': typeof ApiPublicAdsgramRewardRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -92,6 +101,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/tonconnect-manifest.json'
     | '/wallet'
+    | '/api/public/adsgram/reward'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -101,6 +111,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/tonconnect-manifest.json'
     | '/wallet'
+    | '/api/public/adsgram/reward'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -110,6 +121,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/tonconnect-manifest.json'
     | '/wallet'
+    | '/api/public/adsgram/reward'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -120,6 +132,7 @@ export interface RootRouteChildren {
   TasksRoute: typeof TasksRoute
   TonconnectManifestDotjsonRoute: typeof TonconnectManifestDotjsonRoute
   WalletRoute: typeof WalletRoute
+  ApiPublicAdsgramRewardRoute: typeof ApiPublicAdsgramRewardRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -167,6 +180,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/adsgram/reward': {
+      id: '/api/public/adsgram/reward'
+      path: '/api/public/adsgram/reward'
+      fullPath: '/api/public/adsgram/reward'
+      preLoaderRoute: typeof ApiPublicAdsgramRewardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -184,6 +204,7 @@ const rootRouteChildren: RootRouteChildren = {
   TasksRoute: TasksRoute,
   TonconnectManifestDotjsonRoute: TonconnectManifestDotjsonRoute,
   WalletRoute: WalletRoute,
+  ApiPublicAdsgramRewardRoute: ApiPublicAdsgramRewardRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

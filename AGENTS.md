@@ -41,3 +41,4 @@ use the editor.
 - All game routes share AppScreen and bottom navigation with no brand header or menu; DataSlabs owns the asset-backed video and reduced-motion still so presentation remains separate from game economy.
 - Telegram referrals use the isolated gemston_* tables, signed recent initData or verified private webhook updates, and immutable first-registration attribution; this prevents forged identities and invite rebinding.
 - Referral counts and reward balances come from server-only functions; only service-written verified withdrawal receipts qualify friends and create one reward per invitee, never browser flags or local balances.
+- Adsgram rewards count only when the ad finished, the player left the app during it (tap), and the Reward URL recorded a server-side view; client claims consume one view via signed initData.

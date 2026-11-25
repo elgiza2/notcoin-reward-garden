@@ -12,7 +12,9 @@ import { useMining } from "@/hooks/use-mining";
 import { useReferrals } from "@/hooks/use-referrals";
 import { formatUsd, pricesQuery } from "@/lib/gram-price";
 import {
+  AD_USD,
   checkWithdrawal,
+  usdToCoins,
   WITHDRAWAL_ADS,
   COIN_SYMBOL,
   coinsToGram,
@@ -20,15 +22,17 @@ import {
   WITHDRAWAL_REFERRALS,
 } from "@/lib/mining";
 import { shortAddress, withdrawalFeeTx } from "@/lib/payments";
-import { haptic } from "@/lib/telegram";
+import { getWebApp, haptic } from "@/lib/telegram";
+import { showAdsgramAd } from "@/lib/adsgram";
+import { claimAdView } from "@/lib/ads.functions";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
-      { title: "Wallet — GEMSTON Miner" },
-      { name: "description", content: "Convert GEMSTON to GRAM at live prices and withdraw to your TON wallet." },
-      { property: "og:title", content: "Wallet — GEMSTON Miner" },
-      { property: "og:description", content: "Convert GEMSTON to GRAM at live prices and withdraw to your TON wallet." },
+      { title: "Wallet — NOT Miner" },
+      { name: "description", content: "Convert NOT to GRAM at live prices and withdraw to your TON wallet." },
+      { property: "og:title", content: "Wallet — NOT Miner" },
+      { property: "og:description", content: "Convert NOT to GRAM at live prices and withdraw to your TON wallet." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -44,7 +48,7 @@ function WalletPage() {
   const [tonConnectUI] = useTonConnectUI();
   const address = useTonAddress();
   const [sheet, setSheet] = useState<"convert" | "withdraw" | null>(null);
-  const [withdrawAsset, setWithdrawAsset] = useState<"GEMSTON" | "GRAM">("GRAM");
+  const [withdrawAsset, setWithdrawAsset] = useState<"NOT" | "GRAM">("GRAM");
   const resumeWithdrawal = useRef(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   useEffect(() => tonConnectUI.onModalStateChange((modal) => {
@@ -92,7 +96,7 @@ function WalletPage() {
         >
           <ArrowUp className="h-5 w-5" /> Withdraw GRAM
         </Button>
-        <p className="mt-3 text-sm text-muted-foreground">GEMSTON or GRAM · no minimum · anytime</p>
+        <p className="mt-3 text-sm text-muted-foreground">NOT or GRAM · no minimum · anytime</p>
       </section>
 
       <section className="wallet-token flex items-center gap-4" data-enter>
@@ -187,10 +191,12 @@ function WalletPage() {
         referrals={referrals.data?.qualified ?? 0}
         adsWatched={state.adsWatched}
         onWatchAd={async () => {
-          const show = (window as unknown as Record<string, (() => Promise<void>) | undefined>)["show_12324379"];
-          if (!show) throw new Error("ads unavailable");
-          await show();
-          watchAd();
+          const { done, clicked } = await showAdsgramAd();
+          if (!done) throw new Error("Watch the ad to the end.");
+          if (!clicked) throw new Error("Tap the ad to get your reward.");
+          const res = await claimAdView({ data: { initData: getWebApp()?.initData ?? "", clicked } });
+          if (!res.ok) throw new Error("Reward not confirmed yet. Try again in a moment.");
+          watchAd(usdToCoins(AD_USD, prices.coin));
         }}
         purchasedServer={state.serverPurchases.length > 0}
         address={address}
@@ -331,9 +337,9 @@ function WithdrawSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  asset: "GEMSTON" | "GRAM";
+  asset: "NOT" | "GRAM";
   amount: number;
-  onAssetChange: (asset: "GEMSTON" | "GRAM") => void;
+  onAssetChange: (asset: "NOT" | "GRAM") => void;
   feePaid: boolean;
   referrals: number;
   adsWatched: number;
@@ -363,7 +369,7 @@ function WithdrawSheet({
   return (
     <Sheet open={open} onClose={onClose} title={`Withdraw ${asset}`}>
       <div className="mt-5 grid grid-cols-2 gap-2" role="group" aria-label="Withdrawal currency">
-        {(["GEMSTON", "GRAM"] as const).map((currency) => (
+        {(["NOT", "GRAM"] as const).map((currency) => (
           <Button key={currency} variant={currency === asset ? "default" : "outline"} aria-pressed={asset === currency} onClick={() => onAssetChange(currency)}>
             {currency}
           </Button>
@@ -394,7 +400,7 @@ function WithdrawSheet({
       )}
 
       {check.nextStep === "ads" && (
-        <StepBody icon={<Tv className="h-6 w-6" />} title={`Watch ${WITHDRAWAL_ADS} ads`} text="Next step before invites.">
+        <StepBody icon={<Tv className="h-6 w-6" />} title={`Watch ${WITHDRAWAL_ADS} ads`} text="Watch each ad and tap it to count it.">
           <div className="mt-5 rounded-lg border border-border bg-background p-5">
             <p className="text-4xl font-extrabold tabular-nums">
               {adsWatched} <span className="text-muted-foreground">/ {WITHDRAWAL_ADS}</span>
@@ -409,7 +415,7 @@ function WithdrawSheet({
             onClick={async () => {
               setError(null);
               setPaying(true);
-              try { await onWatchAd(); haptic("light"); } catch { setError("Ad not available. Try again."); } finally { setPaying(false); }
+              try { await onWatchAd(); haptic("light"); } catch (e) { setError(e instanceof Error && e.message !== "ads unavailable" ? e.message : "Ad not available. Try again."); } finally { setPaying(false); }
             }}
           >
             {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Watch ad</>}

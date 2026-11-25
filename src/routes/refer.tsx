@@ -16,10 +16,10 @@ import { haptic, openTelegramLink } from "@/lib/telegram";
 export const Route = createFileRoute("/refer")({
   head: () => ({
     meta: [
-      { title: "Invite friends — GEMSTON Miner" },
-      { name: "description", content: "Share your GEMSTON Miner invite link and view referral rewards." },
-      { property: "og:title", content: "Invite friends — GEMSTON Miner" },
-      { property: "og:description", content: "Share your GEMSTON Miner invite link and view referral rewards." },
+      { title: "Invite friends — NOT Miner" },
+      { name: "description", content: "Share your NOT Miner invite link and view referral rewards." },
+      { property: "og:title", content: "Invite friends — NOT Miner" },
+      { property: "og:description", content: "Share your NOT Miner invite link and view referral rewards." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -51,7 +51,7 @@ function ReferPage() {
   const share = () => {
     if (!link) return;
     haptic("medium");
-    const text = `Mine ${COIN_SYMBOL} with me and cash out in GRAM. You get a free $7 welcome gift.`;
+    const text = `Mine ${COIN_SYMBOL} with me and cash out in GRAM. You get a free $16 welcome gift.`;
     openTelegramLink(
       `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`,
     );
@@ -108,7 +108,7 @@ function ReferPage() {
 
       {!referrals.inTelegram && <Button variant="outline" className="mt-4 w-full" onClick={() => openTelegramLink(BOT_URL)}>Open Telegram bot <ChevronRightIcon /></Button>}
       {referrals.error && <div role="alert" className="mt-4 text-sm text-destructive">{referrals.error.message}<Button variant="ghost" onClick={() => void referrals.refetch()}>Retry</Button></div>}
-      {(referrals.data?.awaitingPriceUsd ?? 0) > 0 && <p className="mt-4 text-sm text-muted-foreground">${referrals.data?.awaitingPriceUsd} awaiting GEMSTON market price.</p>}
+      {(referrals.data?.awaitingPriceUsd ?? 0) > 0 && <p className="mt-4 text-sm text-muted-foreground">${referrals.data?.awaitingPriceUsd} awaiting NOT market price.</p>}
       {referrals.data && referrals.data.friends.length > 0 && <section className="mt-6 border-t border-border pt-4">
         <h2 className="font-semibold">Recent friends · {referrals.data.total}</h2>
         <ul className="mt-3 divide-y divide-border">{referrals.data.friends.map((friend, index) => <li key={`${friend.joinedAt}-${index}`} className="flex items-center justify-between gap-3 py-3 text-sm">

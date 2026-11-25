@@ -10,7 +10,7 @@ export function UserHeader({ balance }: { balance: number }) {
   useEffect(() => setUser(getTelegramUser()), []);
 
   const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Miner";
-  const handle = user?.username ? `@${user.username}` : "GEMSTON miner";
+  const handle = user?.username ? `@${user.username}` : "NOT miner";
 
   return (
     <header className="user-header flex items-center justify-between gap-3" data-enter>

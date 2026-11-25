@@ -46,7 +46,7 @@ describe("withdrawal rules", () => {
     expect(checkWithdrawal({ balance: 1, feePaid: false, referrals: 0, purchasedServer: true }).nextStep).toBe("fee");
   });
 
-  it.each(["GEMSTON", "GRAM"])("allows any positive %s amount after conditions", () => {
+  it.each(["NOT", "GRAM"])("allows any positive %s amount after conditions", () => {
     expect(checkWithdrawal({ ...ready, balance: 0.000000001 }).allowed).toBe(true);
     expect(checkWithdrawal({ ...ready, balance: 0.99 }).allowed).toBe(true);
     expect(checkWithdrawal({ ...ready, balance: 0 }).allowed).toBe(false);
@@ -68,7 +68,7 @@ describe("purchased servers", () => {
     expect(SERVERS[0]?.priceTon).toBe(1);
     expect(SERVERS[1]?.priceTon).toBe(2);
   });
-  it("adds 0.5 GEMSTON per TON per two-hour session", () => {
+  it("adds 0.5 NOT per TON per two-hour session", () => {
     const first = recordServerPurchase(initialMiningState(0), { serverId: "server-1", boc: "wallet-result-1", submittedAt: 0 });
     expect(serverSessionReward(first)).toBe(0.5);
     expect(nextSessionReward(first, 0)).toBe(1);
@@ -91,8 +91,8 @@ describe("purchased servers", () => {
 
 
 describe("rewards", () => {
-  it("prices the welcome gift at $7, tasks at $3 and referrals at $4", () => {
-    expect(WELCOME_USD).toBe(7);
+  it("prices the welcome gift at $16, tasks at $3 and referrals at $4", () => {
+    expect(WELCOME_USD).toBe(16);
     expect(TASK_USD).toBe(3);
     expect(REFERRAL_USD).toBe(4);
   });
@@ -115,5 +115,12 @@ describe("conversion to GRAM", () => {
     const s = convertCoins({ ...initialMiningState(0), coins: 100 }, 100, 0.1, 2);
     expect(s.coins).toBe(0);
     expect(s.gram).toBe(5);
+  });
+});
+
+describe("ad reward", () => {
+  it("pays $0.10 per watched and clicked ad", async () => {
+    const { AD_USD } = await import("./mining");
+    expect(AD_USD).toBe(0.1);
   });
 });

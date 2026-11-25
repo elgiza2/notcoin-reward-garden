@@ -97,10 +97,21 @@ BEGIN
   'friends',coalesce((SELECT jsonb_agg(f) FROM (
    SELECT p.first_name AS name, p.created_at AS "joinedAt", EXISTS(SELECT 1 FROM public.gemston_referral_rewards r WHERE r.invitee_id=p.telegram_id) AS qualified
    FROM public.gemston_players p WHERE p.referrer_id=p_id ORDER BY p.created_at DESC LIMIT 50
-  ) f),'[]'::jsonb)
+   ) f),'[]'::jsonb)
  ) INTO v_result;
  RETURN v_result;
 END $$;
 REVOKE ALL ON FUNCTION public.gemston_referral_summary(bigint,numeric) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.gemston_referral_summary(bigint,numeric) TO service_role;
 REVOKE ALL ON FUNCTION public.gemston_touch(), public.gemston_lock_referrer(), public.gemston_qualify_referral() FROM PUBLIC, anon, authenticated;
+
+CREATE TABLE public.gemston_ad_views (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ telegram_id bigint NOT NULL CHECK (telegram_id > 0),
+ claimed_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+GRANT ALL ON public.gemston_ad_views TO service_role;
+ALTER TABLE public.gemston_ad_views ENABLE ROW LEVEL SECURITY;
+CREATE POLICY gemston_ad_views_service ON public.gemston_ad_views FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE INDEX gemston_ad_views_player ON public.gemston_ad_views(telegram_id, created_at DESC);

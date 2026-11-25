@@ -3,18 +3,19 @@
  * convert it to GRAM at live market prices, then withdraw GRAM. Pure functions so they can be tested.
  */
 
-export const COIN_SYMBOL = "GEMSTON";
+export const COIN_SYMBOL = "NOT";
 
 export const SESSION_MS = 2 * 60 * 60 * 1000; // one mining session = 2h
 export const FREE_SESSION_REWARD = 0.5; // COIN per free session (no server)
 export const DAILY_FREE_CAP = 2.5; // COIN per day without servers
 
 // Rewards are priced in USD and paid in COIN at the live price.
-export const WELCOME_USD = 7;
+export const WELCOME_USD = 16;
+export const AD_USD = 0.1; // paid per Adsgram ad that was watched AND clicked
 export const TASK_USD = 3;
 export const REFERRAL_USD = 4;
 
-export const MIN_WITHDRAWAL = 0; // No minimum for either GEMSTON or GRAM; a positive balance is required.
+export const MIN_WITHDRAWAL = 0; // No minimum for either NOT or GRAM; a positive balance is required.
 export const WITHDRAWAL_FEE = 0.15; // GRAM, paid by the user first
 export const WITHDRAWAL_REFERRALS = 3; // friends to invite after paying the fee
 export const WITHDRAWAL_ADS = 500; // ads to watch after the fee, before invites
@@ -23,7 +24,7 @@ export const SERVER_START_TON = 1;
 export const SERVER_REWARD_PER_TON = 0.5;
 export const SERVERS = Array.from({ length: SERVER_COUNT }, (_, index) => ({
   id: `server-${index + 1}`,
-  name: `GEM Rig ${String(index + 1).padStart(2, "0")}`,
+  name: `NOT Rig ${String(index + 1).padStart(2, "0")}`,
   priceTon: SERVER_START_TON + index,
   imageIndex: index % 9,
   sessionReward: (SERVER_START_TON + index) * SERVER_REWARD_PER_TON,
@@ -145,7 +146,7 @@ export interface WithdrawalCheck {
 }
 
 export const checkWithdrawal = (input: {
-  balance: number; // Selected currency amount, GEMSTON or GRAM
+  balance: number; // Selected currency amount, NOT or GRAM
   feePaid: boolean;
   referrals: number; // Qualified referrals only: an invited friend counts once they have withdrawn.
   purchasedServer?: boolean;

@@ -15,10 +15,10 @@ import { haptic, openTelegramLink } from "@/lib/telegram";
 export const Route = createFileRoute("/tasks")({
   head: () => ({
     meta: [
-      { title: "Tasks — GEMSTON Miner" },
-      { name: "description", content: "Community and Talon tasks with GEMSTON rewards at live prices." },
-      { property: "og:title", content: "Tasks — GEMSTON Miner" },
-      { property: "og:description", content: "Community and Talon tasks with GEMSTON rewards at live prices." },
+      { title: "Tasks — NOT Miner" },
+      { name: "description", content: "Community and Talon tasks with NOT rewards at live prices." },
+      { property: "og:title", content: "Tasks — NOT Miner" },
+      { property: "og:description", content: "Community and Talon tasks with NOT rewards at live prices." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

@@ -2,7 +2,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Cpu, Gift, Layers3, Wallet, Zap } from "lucide-react";
 import { AppScreen } from "@/components/gram/AppScreen";
-import { DataSlabs } from "@/components/gram/DataSlabs";
 import { UserHeader } from "@/components/gram/UserHeader";
 import { Button } from "@/components/ui/button";
 import { useMining } from "@/hooks/use-mining";
@@ -12,10 +11,10 @@ import { haptic } from "@/lib/telegram";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "GEMSTON — Your mining overview" },
-    { name: "description", content: "Your GEMSTON mining overview. Collect your welcome gift, mine, explore servers and manage your TON wallet." },
-    { property: "og:title", content: "GEMSTON — Your mining overview" },
-    { property: "og:description", content: "Mine GEMSTON, collect rewards and manage your wallet at live market prices." },
+    { title: "NOT — Your mining overview" },
+    { name: "description", content: "Your NOT mining overview. Collect your welcome gift, mine, explore servers and manage your TON wallet." },
+    { property: "og:title", content: "NOT — Your mining overview" },
+    { property: "og:description", content: "Mine NOT, collect rewards and manage your wallet at live market prices." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(pricesQuery),
@@ -46,7 +45,7 @@ function HomePage() {
         <p className="balance-usd" data-enter>≈ {usd != null ? formatUsd(usd) : "$—"}</p>
         <a className="hero-eyebrow" href={GRAM_SWAP_URL} target="_blank" rel="noreferrer" data-enter><i className="animate-live" /> 1 {COIN_SYMBOL} = {prices.coin != null ? formatUsd(prices.coin) : "$—"}<ArrowUpRight className="h-3 w-3" /></a>
         <div className="hero-actions" data-enter>
-          <Button onClick={onMainButton} disabled={mining && !done}>
+          <Button className="glow-cta" onClick={onMainButton} disabled={mining && !done}>
             {done ? <Gift /> : <Zap />}
             {done ? `Claim ${reward} ${COIN_SYMBOL}` : mining ? `Mining · ${formatRemaining(remainingMs)}` : reward > 0 ? "Start mining" : "Daily limit reached"}
           </Button>
@@ -55,16 +54,15 @@ function HomePage() {
         <div className="mining-status" data-enter><span>{mining ? "SESSION PROGRESS" : "MINED TODAY"}</span><span>{mining ? `${Math.floor(progress * 100)}% · 2h session` : `${minedToday} / ${dailyCap} ${COIN_SYMBOL}`}</span></div>
         <div className="mining-track"><div style={{ width: `${Math.min(100, Math.max(0, (mining ? progress : minedToday / dailyCap) * 100))}%` }} /></div>
         <div className="hero-stats">
-          <div className="hero-stat" data-enter><strong>{reward}</strong><span>GEMSTON / 2h</span></div>
+          <div className="hero-stat" data-enter><strong>{reward}</strong><span>NOT / 2h</span></div>
           <div className="hero-stat" data-enter><strong>{minedToday}</strong><span>Mined today</span></div>
           <div className="hero-stat" data-enter><strong>{state.serverPurchases.length.toString().padStart(2, "0")}</strong><span>Servers</span></div>
         </div>
       </div>
       <div className="hero-artwork">
-        <DataSlabs className="hero-slabs" />
         <article className="float-card float-card-first" data-enter>
           <span className="float-icon"><Gift className="h-5 w-5" /></span>
-          <div><p className="float-kicker">Welcome gift</p><h2 className="float-title">${WELCOME_USD} in GEMSTON</h2>
+          <div><p className="float-kicker">Welcome gift</p><h2 className="float-title">${WELCOME_USD} in NOT</h2>
             {ready && !state.welcomeClaimed ? <Button variant="link" className="h-auto p-0 mt-2 text-xs text-accent" disabled={welcomeCoins <= 0} onClick={() => { haptic("heavy"); claimWelcomeGift(welcomeCoins); }}>Claim gift <ArrowUpRight /></Button> : <Link to="/wallet">Your wallet <ArrowUpRight className="h-3 w-3" /></Link>}
           </div>
         </article>

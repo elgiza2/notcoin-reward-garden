@@ -5,8 +5,10 @@
 
 import { BOT_URL, COMMUNITY_URL, MINI_APP_URL, inviteLink } from "./bot";
 import { referralId } from "./referrals";
-import welcomeAsset from "@/assets/gemston-welcome.png.asset.json";
-import rewardsAsset from "@/assets/gemston-rewards.png.asset.json";
+import welcomeImg from "@/assets/not-welcome.jpg";
+const welcomeAsset = { url: welcomeImg };
+import rewardsImg from "@/assets/not-rewards.jpg";
+const rewardsAsset = { url: rewardsImg };
 import {
   COIN_SYMBOL,
   REFERRAL_USD,
@@ -58,7 +60,7 @@ export const buildStartMessage = (firstName: string, referrerId: number | null, 
   const name = firstName.trim() ? `, ${escapeHtml(firstName.trim())}` : "";
 
   const lines = [
-    `${emoji("gift")} Welcome to GEMSTON Miner${name}!`,
+    `${emoji("gift")} Welcome to NOT Miner${name}!`,
     "",
     `Your $${WELCOME_USD} welcome gift in ${COIN_SYMBOL} is waiting — claim it in the app.`,
     "",
@@ -92,17 +94,17 @@ export const buildStartMessage = (firstName: string, referrerId: number | null, 
 
 /** Shown when someone writes anything other than /start. */
 export const buildHintMessage = (): { text: string; keyboard: BotKeyboard } => ({
-  text: `Send <b>/start</b> to open GEMSTON Miner, or tap the button below.`,
+  text: `Send <b>/start</b> to open NOT Miner, or tap the button below.`,
   keyboard: [[{ text: "🚀 Open the app", style: "success", web_app: { url: MINI_APP_URL } }]],
 });
 
 export const channelPosts = [
   {
     photo: new URL(welcomeAsset.url, MINI_APP_URL).href,
-    caption: `<b>💎 Welcome to GEMSTON!\n\nClaim your $7 welcome gift in GEMSTON and start your first mining session.\n\nMining and rewards are credited in GEMSTON at live STON.fi prices.\n\nOpen the bot: ${BOT_URL}\nCommunity: ${COMMUNITY_URL}\n\nIn-app rewards only for now; on-chain withdrawals are not enabled yet.</b>`,
+    caption: `<b>💎 Welcome to NOT!\n\nClaim your $16 welcome gift in NOT and start your first mining session.\n\nMining and rewards are credited in NOT at live STON.fi prices.\n\nOpen the bot: ${BOT_URL}\nCommunity: ${COMMUNITY_URL}\n\nIn-app rewards only for now; on-chain withdrawals are not enabled yet.</b>`,
   },
   {
     photo: new URL(rewardsAsset.url, MINI_APP_URL).href,
-    caption: `<b>🚀 Grow your GEMSTON balance\n\n✔️ Complete a task: $3 in GEMSTON\n🤝 Invite a friend: $4 in GEMSTON\n\nCommunity task: ${COMMUNITY_URL}\nTalon task: https://t.me/Talonminibot?startapp=r6657246146\n\nOpen the bot to get your personal invite link.\n${BOT_URL}\n\nRewards use live prices. Task/referral verification and on-chain payouts are not enabled yet.</b>`,
+    caption: `<b>🚀 Grow your NOT balance\n\n✔️ Complete a task: $3 in NOT\n🤝 Invite a friend: $4 in NOT\n\nCommunity task: ${COMMUNITY_URL}\nTalon task: https://t.me/Talonminibot?startapp=r6657246146\n\nOpen the bot to get your personal invite link.\n${BOT_URL}\n\nRewards use live prices. Task/referral verification and on-chain payouts are not enabled yet.</b>`,
   },
 ];

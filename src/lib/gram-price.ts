@@ -1,12 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 
-/** GRAM is the native TON asset on STON.fi; GEMSTON is the in-game coin's market. */
+/** GRAM is the native TON asset on STON.fi; NOT is the in-game coin's market. */
 const STON_ASSET = "https://api.ston.fi/v1/assets/";
 export const GRAM_ADDRESS = "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c";
-export const COIN_ADDRESS = "EQBX6K9aXVl3nXINCyPPL86C4ONVmQ8vK360u6dykFKXpHCa";
+export const COIN_ADDRESS = "EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT";
 
 export const GRAM_SWAP_URL =
-  "https://app.ston.fi/swap?chartVisible=false&ft=GRAM&tt=GEMSTON&fa=%221%22";
+  "https://app.ston.fi/swap?chartVisible=false&ft=GRAM&tt=NOT&fa=%221%22";
 
 export interface Prices {
   gram: number | null;

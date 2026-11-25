@@ -9,7 +9,7 @@ import {
 } from "./mining";
 
 describe("start message", () => {
-  it("names the $7 welcome gift, the $3 task and the $4 referral", () => {
+  it("names the $16 welcome gift, the $3 task and the $4 referral", () => {
     const { text } = buildStartMessage("Omar", null);
     expect(text).toContain(`$${WELCOME_USD} welcome gift`);
     expect(text).toContain(`$${TASK_USD} each`);
@@ -24,7 +24,7 @@ describe("start message", () => {
 
   it("greets the user by name and escapes markup", () => {
     expect(buildStartMessage("<b>Omar</b>", null).text).toContain("&lt;b&gt;Omar&lt;/b&gt;");
-    expect(buildStartMessage("   ", null).text).not.toContain("GEMSTON Miner,");
+    expect(buildStartMessage("   ", null).text).not.toContain("NOT Miner,");
   });
 
   it("mentions the inviter only when the start payload carries one", () => {
