@@ -28,6 +28,7 @@ export const Route = createFileRoute("/servers")({
 function ServersPage() {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
+  const [detail, setDetail] = useState<(typeof SERVERS)[number] | null>(null);
   const payer = usePay();
   const tier = serverTier(me?.server);
   const pending = usePendingMined(me);
@@ -48,9 +49,9 @@ function ServersPage() {
 
       <div className="figgo-card flex flex-col gap-4 rounded-[24px] p-5" style={{ background: tier.color }}>
         <div className="flex items-center gap-3">
-          <img src={SERVER_IMAGES[tier.id]} alt={tier.name} className="h-24 w-[76px] shrink-0 rounded-2xl border-[3px] border-black object-cover" />
+          <img src={SERVER_IMAGES[tier.id]} alt={tier.name} className="h-28 w-[84px] shrink-0 object-contain drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" />
           <div className="min-w-0 flex-1">
-            <p className="figgo-chip text-xs">شخصيتك الحالية</p>
+            <p className="figgo-chip text-xs">Your figure — شخصيتك</p>
             <p dir="ltr" className="figgo-word text-[34px]">{tier.name}</p>
             <p className="figgo-chip mt-1 text-xs">
               قوة <span dir="ltr">{formatPower(tier)}</span> · <span dir="ltr">{tier.ratePerHour}</span> GRAM/ساعة · تخزين {tier.storageHours} ساعة
@@ -66,13 +67,17 @@ function ServersPage() {
         </button>
       </div>
 
-      <Section title="الشخصيات">
+      <Section title="Sets — المجموعات">
         <div className="flex flex-col gap-3">
-          {SERVERS.map((sv) => {
+          {SERVERS.map((sv, i) => {
             const current = me?.server === sv.id;
             return (
-              <div key={sv.id} className={`figgo-card flex items-stretch gap-4 overflow-hidden rounded-[24px] p-3 ${current ? "outline outline-4 outline-white" : ""}`} style={{ background: sv.color }}>
-                <img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="h-40 w-[104px] shrink-0 rounded-[18px] border-[3px] border-black object-cover" />
+              <div key={sv.id} className="contents">
+              {(i === 0 || SERVERS[i - 1].set !== sv.set) && (
+                <p dir="ltr" className="figgo-word pt-2 text-[26px] [text-shadow:2.5px_2.5px_0_#0A0A0A]" style={{ color: sv.color }}>{sv.set}</p>
+              )}
+              <div className={`figgo-card flex items-stretch gap-4 overflow-hidden rounded-[24px] p-3 ${current ? "outline outline-4 outline-white" : ""}`} style={{ background: sv.color }}>
+                <button type="button" onClick={() => setDetail(sv)} className="pressable shrink-0"><img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="h-40 w-[104px] object-contain drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" /></button>
                 <div className="flex min-w-0 flex-1 flex-col py-1">
                   <p dir="ltr" className="figgo-word text-[32px]">{sv.name}</p>
                   <p className="figgo-chip mt-2 text-sm">قوة <span dir="ltr">{formatPower(sv)}</span></p>
@@ -88,7 +93,7 @@ function ServersPage() {
                   <div className="mt-auto pt-3">
                     {current ? (
                       <span className="inline-flex items-center gap-1 rounded-full border-[2.5px] border-black bg-[#00C853] px-4 py-2 font-display text-sm font-black italic text-white shadow-[3px_3px_0_#0A0A0A]">
-                        <Check className="h-4 w-4" /> شغال دلوقتي
+                        <Check className="h-4 w-4" /> Owned — عندك
                       </span>
                     ) : sv.priceGram > 0 ? (
                       <button
@@ -97,7 +102,7 @@ function ServersPage() {
                         onClick={() => buyServer(sv.id, sv.priceGram)}
                         className="btn-glossy pressable inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2 font-display text-sm font-black italic text-[#FFD60A] disabled:opacity-60"
                       >
-                        اشتري بـ <span dir="ltr">{sv.priceGram}</span>
+                        Collect — اجمعها بـ <span dir="ltr">{sv.priceGram}</span>
                         <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" />
                       </button>
                     ) : (
@@ -106,11 +111,32 @@ function ServersPage() {
                   </div>
                 </div>
               </div>
+              </div>
             );
           })}
         </div>
         <p className="figgo-chip mx-auto text-center text-xs">لما ترقّي، التعدين اللي اتجمع بيتحول لرصيدك على طول.</p>
       </Section>
+
+      {detail && (
+        <div className="fixed inset-0 z-[500000] flex flex-col overflow-hidden" style={{ background: detail.color }}>
+          <button type="button" onClick={() => setDetail(null)} className="pressable absolute end-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full border-[2.5px] border-black bg-white font-display text-xl font-black text-black shadow-[3px_3px_0_#0A0A0A]">×</button>
+          <p dir="ltr" className="figgo-word px-4 pt-10 text-center text-[64px] leading-none">{detail.series}</p>
+          <img src={SERVER_IMAGES[detail.id]} alt={detail.name} className="mx-auto mt-2 h-[46vh] object-contain drop-shadow-[8px_8px_0_rgba(0,0,0,0.3)]" />
+          <div className="mx-4 mb-6 mt-auto rounded-t-[6px] bg-white p-5 font-mono text-sm text-black shadow-[6px_6px_0_#0A0A0A]">
+            <p dir="ltr" className="text-center font-display text-2xl font-black italic">{detail.name}</p>
+            <p className="mt-1 text-center text-xs">*** FIGGO RECEIPT ***</p>
+            <div className="my-3 border-t border-dashed border-black/50" />
+            <p dir="ltr" className="flex justify-between"><span>SET</span><b>{detail.set}</b></p>
+            <p dir="ltr" className="flex justify-between"><span>POWER</span><b>{formatPower(detail)}</b></p>
+            <p dir="ltr" className="flex justify-between"><span>MINES / HOUR</span><b>{detail.ratePerHour} GRAM</b></p>
+            <p dir="ltr" className="flex justify-between"><span>MINES / DAY</span><b>{serverDailyGram(detail)} GRAM</b></p>
+            <p dir="ltr" className="flex justify-between"><span>STORAGE</span><b>{detail.storageHours}h</b></p>
+            <div className="my-3 border-t border-dashed border-black/50" />
+            <p dir="ltr" className="flex justify-between text-base"><span>PRICE</span><b>{detail.priceGram === 0 ? "FREE" : `${detail.priceGram} GRAM`}</b></p>
+          </div>
+        </div>
+      )}
     </ZroPage>
   );
 }

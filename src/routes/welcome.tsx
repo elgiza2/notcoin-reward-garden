@@ -9,9 +9,9 @@ export const Route = createFileRoute("/welcome")({
   head: () => ({
     meta: [
       { title: "أهلاً بيك في Gram Garden" },
-      { name: "description", content: "عدّن GRAM بسيرفرات التعدين واسحب على محفظتك." },
+      { name: "description", content: "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك." },
       { property: "og:title", content: "أهلاً بيك في Gram Garden" },
-      { property: "og:description", content: "عدّن GRAM بسيرفرات التعدين واسحب على محفظتك." },
+      { property: "og:description", content: "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -19,8 +19,8 @@ export const Route = createFileRoute("/welcome")({
 });
 
 const TABS = [
-  { icon: GRAM_ICON, title: "عدّن GRAM", body: "فعّل حسابك مرة واحدة وسيرفرك يعدّن GRAM على طول." },
-  { icon: GIFT, title: "رقّي واكسب أكتر", body: "سيرفرات أسرع، مهام، ومسابقتين كل أسبوعين لحد 10,000 GRAM." },
+  { icon: GRAM_ICON, title: "عدّن GRAM", body: "شخصيتك تعدّن GRAM مجانًا من أول لحظة، من غير رسوم تفعيل." },
+  { icon: GIFT, title: "رقّي واكسب أكتر", body: "شخصيات أقوى، مهام، ومسابقتين كل أسبوعين لحد 10,000 GRAM." },
   { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "اجمع تعدينك واسحب GRAM على محفظتك وقت ما تحب." },
 ];
 

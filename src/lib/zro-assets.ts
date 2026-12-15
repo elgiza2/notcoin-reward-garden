@@ -17,6 +17,7 @@ import figDrip from "@/assets/figures/drip.png";
 import figOniX from "@/assets/figures/oni-x.png";
 import figDripGold from "@/assets/figures/drip-gold.png";
 import figCrowd from "@/assets/figures/crowd.jpg";
+import figFar from "@/assets/figures/far.png";
 
 export const GRAM_ICON = gramCoin;
 /** Gram Garden logo: white B-swirl mark. */
@@ -27,18 +28,18 @@ export const GIFT = gift;
  *  flood colour per figure, black base (original art generated locally). */
 export const SERVER_IMAGES: Record<string, string> = {
   s0: figBubble, s1: figKai, s2: figVolt, s3: figPixel, s4: figRin,
-  s5: figOrbit, s6: figOni, s7: figDrip, s8: figOniX, s9: figDripGold,
+  s5: figOrbit, s6: figOni, s7: figDrip, s8: figOni, s9: figDrip,
 };
 /** The eight core figures in a crowd strip for the home hero. */
 export const CROWD_IMAGE = figCrowd;
+export const FAR_CROWD = figFar;
 
 /** Bottom-nav icons: the original glossy 3D pictures. */
 export const NAV_ITEMS = [
-  { to: "/", label: "التعدين", icon: bolt },
-  { to: "/servers", label: "الشخصيات", icon: energyBox },
-  { to: "/contests", label: "المسابقات", icon: gift },
-  { to: "/rewards", label: "الأصدقاء", icon: season },
-  { to: "/wallet", label: "المحفظة", icon: wallet },
+  { to: "/", label: "Figures", icon: bolt },
+  { to: "/servers", label: "Sets", icon: energyBox },
+  { to: "/rewards", label: "Friends", icon: season },
+  { to: "/wallet", label: "Wallet", icon: wallet },
 ] as const;
 
 /** Every app image, so the welcome screen can download and cache them up front. */

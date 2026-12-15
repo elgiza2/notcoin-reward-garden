@@ -70,7 +70,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "theme-color", content: "#06231a" },
       { title: "Gram Garden" },
-      { name: "description", content: "Mine GRAM with mining servers and withdraw to your wallet." },
+      { name: "description", content: "Collect vinyl figures that mine GRAM for you. Complete sets, invite friends, withdraw to your wallet." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

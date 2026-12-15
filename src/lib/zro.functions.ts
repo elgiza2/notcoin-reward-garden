@@ -72,6 +72,13 @@ async function loadUser(initData: string) {
       row = again.data;
     } else row = ins.data;
   }
+  // No activation fee: everyone is verified automatically, mining free from start.
+  if (!row.verified) {
+    const now = new Date().toISOString();
+    const patch = { verified: true, verified_at: now, mining_from: (row as Row).mining_from ?? now };
+    await sb.from("nrg_users").update(patch as any).eq("tg_id", user.id);
+    Object.assign(row, patch);
+  }
   const profile: Row = {};
   if (user.username && row.username !== user.username) profile.username = user.username;
   if (user.first_name && row.first_name !== user.first_name) profile.first_name = user.first_name;

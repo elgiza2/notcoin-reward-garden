@@ -6,7 +6,7 @@
 export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** One-time GRAM activation fee; mining/earning starts after it is paid. */
-export const VERIFY_FEE_GRAM = 0.05;
+export const VERIFY_FEE_GRAM = 0; // No activation fee (Hamza 2026-12-16): free from start, auto-verified.
 /** Withdrawals have no minimum: any positive amount up to the balance. */
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat GRAM reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
@@ -57,7 +57,7 @@ export const AD_MILESTONE_GRAM = 0.3;
 export const milestoneProgress = (clickedAds: number): number =>
   ((Math.trunc(clickedAds) % AD_MILESTONE_ADS) + AD_MILESTONE_ADS) % AD_MILESTONE_ADS;
 
-export type ServerTier = { id: string; name: string; figure: string; color: string; priceGram: number; ratePerHour: number; storageHours: number };
+export type ServerTier = { id: string; name: string; figure: string; series: string; set: string; color: string; priceGram: number; ratePerHour: number; storageHours: number };
 /** Mining figures ARE the power tiers (FIGGO street-poster style, Hamza
  *  2026-12-16): BUBBLE pink, KAI red, VOLT green, PIXEL purple, RIN olive,
  *  ORBIT blue, ONI red, DRIP yellow (+ ONI X / DRIP GOLD top variants).
@@ -67,16 +67,16 @@ export type ServerTier = { id: string; name: string; figure: string; color: stri
  *  600 GRAM/day against a 10%-of-profit payout pool, pure loss). Actual
  *  payouts remain hard-capped by the pool gate regardless of balances. */
 export const SERVERS: ServerTier[] = [
-  { id: "s0", name: "BUBBLE", figure: "bubble", color: "#FF5CA8", priceGram: 0, ratePerHour: 0.0001, storageHours: 24 },
-  { id: "s1", name: "KAI", figure: "kai", color: "#FF3B30", priceGram: 0.5, ratePerHour: 0.001, storageHours: 24 },
-  { id: "s2", name: "VOLT", figure: "volt", color: "#00C853", priceGram: 2, ratePerHour: 0.004, storageHours: 36 },
-  { id: "s3", name: "PIXEL", figure: "pixel", color: "#7C3AED", priceGram: 8, ratePerHour: 0.016, storageHours: 48 },
-  { id: "s4", name: "RIN", figure: "rin", color: "#9AA33C", priceGram: 30, ratePerHour: 0.06, storageHours: 72 },
-  { id: "s5", name: "ORBIT", figure: "orbit", color: "#2563EB", priceGram: 75, ratePerHour: 0.15, storageHours: 72 },
-  { id: "s6", name: "ONI", figure: "oni", color: "#D90429", priceGram: 180, ratePerHour: 0.36, storageHours: 96 },
-  { id: "s7", name: "DRIP", figure: "drip", color: "#FFD60A", priceGram: 450, ratePerHour: 0.89, storageHours: 120 },
-  { id: "s8", name: "ONI X", figure: "oni-x", color: "#111111", priceGram: 1100, ratePerHour: 2.18, storageHours: 144 },
-  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", color: "#D4A020", priceGram: 2800, ratePerHour: 5.56, storageHours: 168 },
+  { id: "s0", name: "BUBBLE", figure: "bubble", series: "CANDY", set: "Starter Set", color: "#F2479B", priceGram: 0, ratePerHour: 0.0001, storageHours: 24 },
+  { id: "s1", name: "KAI", figure: "kai", series: "STREET", set: "Starter Set", color: "#F03700", priceGram: 0.5, ratePerHour: 0.001, storageHours: 24 },
+  { id: "s2", name: "VOLT", figure: "volt", series: "WIRED", set: "Starter Set", color: "#4FB81C", priceGram: 2, ratePerHour: 0.004, storageHours: 36 },
+  { id: "s3", name: "PIXEL", figure: "pixel", series: "GLITCH", set: "Street Set", color: "#7A35E0", priceGram: 8, ratePerHour: 0.016, storageHours: 48 },
+  { id: "s4", name: "RIN", figure: "rin", series: "RAIN", set: "Street Set", color: "#6E8A2C", priceGram: 30, ratePerHour: 0.06, storageHours: 72 },
+  { id: "s5", name: "ORBIT", figure: "orbit", series: "ORBIT", set: "Street Set", color: "#1F64E0", priceGram: 75, ratePerHour: 0.15, storageHours: 72 },
+  { id: "s6", name: "ONI", figure: "oni", series: "SPIRIT", set: "Legend Set", color: "#D61F2C", priceGram: 180, ratePerHour: 0.36, storageHours: 96 },
+  { id: "s7", name: "DRIP", figure: "drip", series: "SUNNY", set: "Legend Set", color: "#F2A900", priceGram: 450, ratePerHour: 0.89, storageHours: 120 },
+  { id: "s8", name: "ONI X", figure: "oni-x", series: "SPIRIT X", set: "Legend Set", color: "#111111", priceGram: 1100, ratePerHour: 2.18, storageHours: 144 },
+  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", series: "SUNNY GOLD", set: "Legend Set", color: "#D4A020", priceGram: 2800, ratePerHour: 5.56, storageHours: 168 },
 ];
 /** Real power spec, tied to the mining rate: 0.0001 GRAM/h = 0.5 GH/s. */
 export const serverPowerGh = (t: ServerTier): number => t.ratePerHour * 5000;
@@ -129,7 +129,7 @@ export const AD_MAX_PER_HOUR = 200;
 /** Network fee charged to the pool per actual payout send. A simple TON
     transfer costs ~0.001-0.005 GRAM; 0.002 is the realistic reserve. The old
     0.01 exceeded the whole early pool (0.008) and silently blocked sends. */
-export const PAYOUT_FEE_GRAM = 0.002;
+export const PAYOUT_FEE_GRAM = 0; // No withdrawal fee (Hamza 2026-12-16).
 /** Liabilities coverage: balances + pending vs pool; alert when uncovered. */
 export function liabilitiesState(balances: number, pending: number, poolTotal: number, paidOut: number) {
   const liabilities = round(balances + pending);

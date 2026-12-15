@@ -9,7 +9,7 @@ import { plainButton, tgButton } from "@/lib/tg-buttons";
 
 const CAPTION = [
   "<b>Welcome to Gram Garden</b>",
-  "Mine GRAM right inside Telegram: activate once with 0.05 GRAM, start your mining server, and collect every day.",
+  "Mine GRAM right inside Telegram: collect vinyl figures that mine GRAM for you, free from the start, and withdraw with no fees.",
   "Start mining with the button below",
 ].join("\n");
 

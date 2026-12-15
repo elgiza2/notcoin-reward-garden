@@ -14,7 +14,7 @@ export default function ActivationCard() {
         <ShieldCheck className="h-10 w-10 shrink-0" />
         <div>
           <p className="font-display text-lg font-extrabold">فعّل حسابك عشان تعدّن</p>
-          <p className="text-xs">مرة واحدة بس، وبعدها سيرفرك يبدأ يعدّن GRAM.</p>
+          <p className="text-xs">مرة واحدة بس، وبعدها شخصيتك تبدأ تعدّن GRAM.</p>
         </div>
       </div>
       <button type="button" disabled={payer.busy} onClick={activate} className="btn-glossy btn-accent pressable flex h-12 items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold">
