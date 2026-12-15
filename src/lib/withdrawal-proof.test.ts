@@ -8,7 +8,7 @@ describe("withdrawal proof template", () => {
     const text = withdrawalProofText(0.000106, proofUser("eigiza", "Hamza"), "abc123", when);
     expect(text).toBe([
       "<b>Withdrawal paid</b>", "",
-      "Amount: <b>0.000106 GRAM</b>",
+      "Amount: <b>0.000106 NOT</b>",
       "User: @eigiza",
       "Date: 2026-12-15 11:14 UTC",
       'Proof: <a href="https://tonviewer.com/transaction/abc123">View transaction</a>',

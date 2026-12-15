@@ -3,6 +3,7 @@ import { toast } from "@/lib/notify";
 import { initData, useZro } from "@/hooks/use-zro";
 import { useTonWallet } from "@/hooks/use-ton-wallet";
 import { zroPayConfirm } from "@/lib/zro.functions";
+import { NOT_PER_NATIVE } from "@/lib/nrg-economy";
 
 /** V = activation, S = mining server, T = task listing. Nothing else is sold. */
 export type PayKind = "V" | "S" | "T";
@@ -19,10 +20,10 @@ export function usePay() {
     if (busy) return false;
     if (!me) { toast("افتح التطبيق من تيليجرام"); return false; }
     setBusy(true);
-    const memo = `GRAM-${kind}-${ref}-${me.tgId}-${Math.random().toString(36).slice(2, 10)}`;
+    const memo = `NOT-${kind}-${ref}-${me.tgId}-${Math.random().toString(36).slice(2, 10)}`;
     onMemo?.(memo);
     try {
-      await wallet.pay(amount, memo);
+      await wallet.pay(amount / NOT_PER_NATIVE, memo); // price is NOT, wallet pays native coin
     } catch (e) {
       toast((e as Error).message || "اتلغى الدفع");
       setBusy(false);

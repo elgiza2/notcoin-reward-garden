@@ -5,11 +5,13 @@ import ZroPage, { Section } from "./ZroPage";
 import { act, initData, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
 import { FAR_CROWD, SERVER_IMAGES, ICONS } from "@/lib/zro-assets";
-import { formatGram } from "@/lib/zro-format";
+import { formatNot } from "@/lib/zro-format";
 import { MERGE_COST, RARITY, SERVERS } from "@/lib/nrg-economy";
 import { zroMerge, zroMiningClaim } from "@/lib/zro.functions";
+import { BoxesSection } from "@/routes/boxes";
+import { SetsSection } from "@/routes/sets";
 
-/** Collection: your figures mine GRAM together. Merge 3 copies to evolve. */
+/** Collection: your figures mine NOT together. Merge 3 copies to evolve. */
 export default function MinePage() {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export default function MinePage() {
   const claim = async () => {
     setBusy(true);
     const r = await act(() => zroMiningClaim({ data: { initData: initData() } }));
-    if (r) { set(r.me); toast(`Collected ${r.mined} GRAM from your figures`); }
+    if (r) { set(r.me); toast(`Collected ${r.mined} NOT from your figures`); }
     setBusy(false);
   };
   const merge = async (tier: number) => {
@@ -37,22 +39,22 @@ export default function MinePage() {
         <div className="relative px-4 pt-4 text-center">
           <p dir="ltr" className="figgo-word text-[44px] leading-none">MY COLLECTION</p>
           <p dir="ltr" className="mt-2 font-display text-5xl font-black italic tabular-nums text-white [text-shadow:3px_3px_0_#0A0A0A]">
-            {formatGram(me?.gram ?? 0)} <span className="text-2xl">GRAM</span>
+            {formatNot(me?.not ?? 0)} <span className="text-2xl">NOT</span>
           </p>
-          <p className="figgo-chip mt-2 text-xs">{owned} figures · mining {me?.ratePerHour ?? 0} GRAM/h · set bonus ×{me?.multiplier ?? 1}</p>
+          <p className="figgo-chip mt-2 text-xs">{owned} figures · mining {me?.ratePerHour ?? 0} NOT/h · set bonus ×{me?.multiplier ?? 1}</p>
         </div>
         <img src={SERVER_IMAGES[best.id]} alt={best.name} className="relative mx-auto block h-[200px] object-contain drop-shadow-[6px_6px_0_rgba(0,0,0,0.3)]" />
       </div>
       <div className="surface flex flex-col gap-3 rounded-[28px] p-5 text-center">
-        <p className="text-xs text-muted-foreground">GRAM mined by your collection, ready to collect</p>
-        <p dir="ltr" className="font-display text-4xl font-extrabold tabular-nums text-accent">{pending.toFixed(6)}</p>
+        <p className="text-xs text-muted-foreground">NOT mined by your collection, ready to collect</p>
+        <p dir="ltr" className="font-display text-4xl font-extrabold tabular-nums text-accent">{pending.toFixed(2)}</p>
         <button type="button" disabled={busy || pending <= 0} onClick={claim}
           className="btn-glossy btn-accent pressable flex h-14 items-center justify-center rounded-full font-display text-lg font-extrabold disabled:opacity-60">
-          Collect GRAM
+          Collect NOT
         </button>
-        <Link to="/boxes" className="pressable flex items-center justify-center gap-2 rounded-full border border-border py-3 font-display text-sm font-bold">
+        <a href="#boxes" className="pressable flex items-center justify-center gap-2 rounded-full border border-border py-3 font-display text-sm font-bold">
           <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a blind box{me?.dailyBox ? " — daily box ready!" : ""}
-        </Link>
+        </a>
       </div>
       <Section title="Figures">
         <div className="grid grid-cols-2 gap-3">
@@ -62,7 +64,7 @@ export default function MinePage() {
               <div key={sv.id} className={`figgo-card overflow-hidden rounded-[24px] p-3 ${n ? "" : "opacity-45 grayscale"}`} style={{ background: sv.color }}>
                 <img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="mx-auto h-28 object-contain drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" />
                 <p dir="ltr" className="figgo-word text-center text-[22px]">{sv.name}</p>
-                <p className="figgo-chip text-center text-[11px]">{RARITY[i]} · {sv.ratePerHour} GRAM/h · ×{n}</p>
+                <p className="figgo-chip text-center text-[11px]">{RARITY[i]} · {sv.ratePerHour} NOT/h · ×{n}</p>
                 {n >= MERGE_COST && i < SERVERS.length - 1 && (
                   <button type="button" disabled={busy} onClick={() => merge(i)}
                     className="pressable mt-2 w-full rounded-full bg-black py-2 font-display text-xs font-extrabold text-[#FFD60A] disabled:opacity-60">
@@ -74,6 +76,8 @@ export default function MinePage() {
           })}
         </div>
       </Section>
+      <BoxesSection embedded />
+      <SetsSection embedded />
     </ZroPage>
   );
 }

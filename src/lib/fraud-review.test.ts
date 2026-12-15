@@ -17,7 +17,7 @@ describe("fraud review", () => {
     expect(r.reasons.length).toBeGreaterThan(1);
   });
   it("holds balance far above possible earnings", () => {
-    const r = scoreReview({ ...base, amount: 50, adsWatchedTotal: 10, accountAgeHours: 5 });
+    const r = scoreReview({ ...base, amount: 150000, adsWatchedTotal: 10, accountAgeHours: 5 });
     expect(r.verdict).toBe("hold");
   });
 });

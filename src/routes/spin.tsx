@@ -1,28 +1,25 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { ICONS, SERVER_IMAGES } from "@/lib/zro-assets";
 import {
-  AD_MILESTONE100_ADS, AD_MILESTONE100_GRAM, AD_MILESTONE_ADS, AD_MILESTONE_GRAM,
+  AD_MILESTONE100_ADS, AD_MILESTONE100_NOT, AD_MILESTONE_ADS, AD_MILESTONE_NOT,
   SERVERS, SPIN_PRIZES, STREAK_REWARDS,
 } from "@/lib/nrg-economy";
 import { zroClaimStreak, zroLuckyBox, zroSpin } from "@/lib/zro.functions";
 
-export const Route = createFileRoute("/spin")({
-  component: LuckPage,
-  head: () => ({ meta: [{ title: "Luck — FIGGO Mine" }, { name: "description", content: "Spin the wheel, open lucky boxes, keep your daily streak and earn GRAM." }] }),
-});
+export const Route = createFileRoute("/spin")({ beforeLoad: () => { throw redirect({ to: "/earn" }); } });
 
 const SEG_COLORS = ["#111111", "#FFD60A", "#F2479B", "#1F64E0", "#4FB81C", "#7A35E0", "#F03700"];
 const fmt = (n: number) => (n === 0 ? "0" : n.toFixed(4).replace(/0+$/, "").replace(/\.$/, ""));
 
-function LuckPage() {
+export function LuckSection({ embedded = false }: { embedded?: boolean }) {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
   const [rotation, setRotation] = useState(0);
-  const [lucky, setLucky] = useState<{ gram: number; figure: number | null } | null>(null);
+  const [lucky, setLucky] = useState<{ not: number; figure: number | null } | null>(null);
 
   const spin = async (source: "daily" | "ad") => {
     setBusy(true);
@@ -39,7 +36,7 @@ function LuckPage() {
       setRotation((prev) => prev - (prev % 360) + target);
       setTimeout(() => {
         set(r.me);
-        toast(r.prize > 0 ? `You won ${fmt(r.prize)} GRAM!` : "No prize this time — spin again!");
+        toast(r.prize > 0 ? `You won ${fmt(r.prize)} NOT!` : "No prize this time — spin again!");
         setBusy(false);
       }, 2600);
     } else setBusy(false);
@@ -51,8 +48,8 @@ function LuckPage() {
     if (!ad) { setBusy(false); return; }
     const r = await act(() => zroLuckyBox({ data: { initData: initData(), clicked: ad.clicked } }));
     if (r) {
-      set(r.me); setLucky({ gram: r.gram, figure: r.figure });
-      toast(r.figure !== null ? `Lucky! You pulled ${SERVERS[r.figure]!.name}` : `Lucky box: +${fmt(r.gram)} GRAM`);
+      set(r.me); setLucky({ not: r.not, figure: r.figure });
+      toast(r.figure !== null ? `Lucky! You pulled ${SERVERS[r.figure]!.name}` : `Lucky box: +${fmt(r.not)} NOT`);
     }
     setBusy(false);
   };
@@ -60,7 +57,7 @@ function LuckPage() {
   const claimStreak = async () => {
     setBusy(true);
     const r = await act(() => zroClaimStreak({ data: { initData: initData() } }));
-    if (r) { set(r.me); toast(`Day ${r.day} streak: +${fmt(r.reward)} GRAM`); }
+    if (r) { set(r.me); toast(`Day ${r.day} streak: +${fmt(r.reward)} NOT`); }
     setBusy(false);
   };
 
@@ -68,10 +65,10 @@ function LuckPage() {
   const wheelBg = `conic-gradient(${SPIN_PRIZES.map((_, i) => `${SEG_COLORS[i]} ${i * seg}deg ${(i + 1) * seg}deg`).join(", ")})`;
 
   return (
-    <ZroPage>
+    <ZroPage embedded={embedded}>
       <div className="figgo-card relative overflow-hidden rounded-[24px] bg-[#7A35E0] p-5 text-center">
         <p dir="ltr" className="figgo-word text-[44px] leading-none">SPIN & WIN</p>
-        <p className="figgo-chip mt-2 text-xs">One free spin every day. Win up to 0.01 GRAM.</p>
+        <p className="figgo-chip mt-2 text-xs">One free spin every day. Win up to 0.01 NOT.</p>
         <div className="relative mx-auto mt-4 h-64 w-64">
           <div className="absolute left-1/2 top-[-6px] z-10 -translate-x-1/2 text-2xl text-black">▼</div>
           <div
@@ -88,7 +85,7 @@ function LuckPage() {
           </div>
           <img src={ICONS.spin} alt="" className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 object-contain" />
         </div>
-        <p className="figgo-chip mt-3 text-xs">Balance: {fmt(me?.gram ?? 0)} GRAM</p>
+        <p className="figgo-chip mt-3 text-xs">Balance: {fmt(me?.not ?? 0)} NOT</p>
       </div>
 
       <button type="button" disabled={busy || !me?.dailySpin} onClick={() => spin("daily")}
@@ -116,7 +113,7 @@ function LuckPage() {
             <img src={ICONS.lucky} alt="" className="mx-auto h-28 object-contain" />
           )}
           <p className="figgo-chip mt-2 text-xs">
-            {lucky && lucky.figure === null ? `+${fmt(lucky.gram)} GRAM` : "Small GRAM or a surprise figure inside"}
+            {lucky && lucky.figure === null ? `+${fmt(lucky.not)} NOT` : "Small NOT or a surprise figure inside"}
           </p>
           <button type="button" disabled={busy} onClick={openLucky}
             className="btn-glossy pressable mx-auto mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-black px-6 font-display text-base font-extrabold text-white disabled:opacity-60">
@@ -152,7 +149,7 @@ function LuckPage() {
           <button type="button" disabled={busy || me?.streakClaimedToday} onClick={claimStreak}
             className="btn-glossy btn-accent pressable mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full font-display text-base font-extrabold disabled:opacity-60">
             <img src={ICONS.gift} alt="" className="h-7 w-7 object-contain" />
-            {me?.streakClaimedToday ? "Claimed — back tomorrow" : `Claim +${fmt(me?.streakReward ?? 0)} GRAM`}
+            {me?.streakClaimedToday ? "Claimed — back tomorrow" : `Claim +${fmt(me?.streakReward ?? 0)} NOT`}
           </button>
         </div>
       </Section>
@@ -160,13 +157,13 @@ function LuckPage() {
       <Section title="Ad milestones">
         <div className="surface flex flex-col gap-4 rounded-[24px] p-4">
           {[
-            { label: `Every ${AD_MILESTONE100_ADS} ads`, reward: AD_MILESTONE100_GRAM, progress: me?.adMilestone100 ?? 0, total: AD_MILESTONE100_ADS },
-            { label: `Every ${AD_MILESTONE_ADS} ads`, reward: AD_MILESTONE_GRAM, progress: me?.adMilestone ?? 0, total: AD_MILESTONE_ADS },
+            { label: `Every ${AD_MILESTONE100_ADS} ads`, reward: AD_MILESTONE100_NOT, progress: me?.adMilestone100 ?? 0, total: AD_MILESTONE100_ADS },
+            { label: `Every ${AD_MILESTONE_ADS} ads`, reward: AD_MILESTONE_NOT, progress: me?.adMilestone ?? 0, total: AD_MILESTONE_ADS },
           ].map((m) => (
             <div key={m.label}>
               <div className="flex items-center justify-between">
                 <p className="font-display text-sm font-bold">{m.label}</p>
-                <p dir="ltr" className="text-xs font-bold">+{fmt(m.reward)} GRAM · {m.progress}/{m.total}</p>
+                <p dir="ltr" className="text-xs font-bold">+{fmt(m.reward)} NOT · {m.progress}/{m.total}</p>
               </div>
               <div className="mt-1.5 h-3 overflow-hidden rounded-full border-2 border-black bg-white/60">
                 <div className="h-full bg-[#F2479B]" style={{ width: `${Math.min(100, (m.progress / m.total) * 100)}%` }} />

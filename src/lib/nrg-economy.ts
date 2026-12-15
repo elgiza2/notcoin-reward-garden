@@ -1,18 +1,21 @@
-// Pure economy rules for the GRAM mining app (nrg_* tables): mining servers,
+// Pure economy rules for the NOT mining app (nrg_* tables): mining servers,
 // activation, ads/tasks, the internal payout pool and the two biweekly
-// contests. Shared by UI and server. GRAM is the only coin.
+// contests. Shared by UI and server. NOT is the only coin.
 
-/** Round a GRAM amount to 6 decimal places (the balance precision). */
+/** Approx NOT per 1 native TON coin (NOT ~$0.00023, native ~$0.72, 2026-12-16).
+ *  Only for converting NOT prices to native-coin wallet payments. */
+export const NOT_PER_NATIVE = 3000;
+/** Round a NOT amount to 6 decimal places (the balance precision). */
 export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
-/** One-time GRAM activation fee; mining/earning starts after it is paid. */
-export const VERIFY_FEE_GRAM = 0; // No activation fee (Hamza 2026-12-16): free from start, auto-verified.
+/** One-time NOT activation fee; mining/earning starts after it is paid. */
+export const VERIFY_FEE_NOT = 0; // No activation fee (Hamza 2026-12-16): free from start, auto-verified.
 /** Withdrawals have no minimum: any positive amount up to the balance. */
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
-/** Flat GRAM reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
-export const TASK_REWARD_GRAM = 0.001;
-/** Flat GRAM reward paid to the inviter for each invited friend. */
-export const INVITE_REWARD_GRAM = 0.001;
+/** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
+export const TASK_REWARD_NOT = 3;
+/** Flat NOT reward paid to the inviter for each invited friend. */
+export const INVITE_REWARD_NOT = 3;
 
 /** 7-day referral offer (Hamza 2026-12-15 21:18 Cairo -> Dec 22 21:18 Cairo).
  *  Cumulative milestones per 100 verified referrals (invitee paid the
@@ -23,74 +26,74 @@ export const INVITE_REWARD_GRAM = 0.001;
 export const OFFER_START = "2026-12-16T00:30:00.000Z";
 export const OFFER_END = "2026-12-23T00:30:00.000Z";
 export const OFFER_TIERS = [
-  { at: 10, total: 0.1 },
-  { at: 20, total: 0.25 },
-  { at: 50, total: 0.6 },
-  { at: 100, total: 1.5 },
+  { at: 10, total: 300 },
+  { at: 20, total: 750 },
+  { at: 50, total: 1800 },
+  { at: 100, total: 4500 },
 ] as const;
 export const offerActive = (now = Date.now()) =>
   now >= Date.parse(OFFER_START) && now < Date.parse(OFFER_END);
 /** Highest tier claimable at n verified referrals since last claim, or null. */
-export function offerClaimTier(n: number): { at: number; gram: number } | null {
-  if (n >= 100) return { at: 100, gram: 1.5 };
-  if (n >= 50) return { at: 50, gram: 0.6 };
-  if (n >= 20) return { at: 20, gram: 0.25 };
-  if (n >= 10) return { at: 10, gram: 0.1 };
+export function offerClaimTier(n: number): { at: number; not: number } | null {
+  if (n >= 100) return { at: 100, not: 4500 };
+  if (n >= 50) return { at: 50, not: 1800 };
+  if (n >= 20) return { at: 20, not: 750 };
+  if (n >= 10) return { at: 10, not: 300 };
   return null;
 }
-/** Price of listing your own task for 24 hours, in GRAM. */
-export const TASK_LISTING_GRAM = 1;
+/** Price of listing your own task for 24 hours, in NOT. */
+export const TASK_LISTING_NOT = 3000;
 
-/** Share of every profit GRAM that funds real payouts: 10 profit -> 1 payout.
+/** Share of every profit NOT that funds real payouts: 10 profit -> 1 payout.
  *  Internal only — never shown in the user-facing UI (admin /101 only). */
 export const POOL_SHARE = 0.1;
-/** Contest prize cap per contest per 14-day cycle, in GRAM. */
-export const CONTEST_PRIZE_CAP_GRAM = 10_000;
+/** Contest prize cap per contest per 14-day cycle, in NOT. */
+export const CONTEST_PRIZE_CAP_NOT = 10_000_000;
 export const CONTEST_DAYS = 14;
 /** Top-10 split of a contest prize pool (percent, sums to 100). */
 export const CONTEST_SPLIT = [40, 25, 15, 10, 5, 2, 1, 1, 0.5, 0.5] as const;
-/** Ad milestone: every 1000 click-verified ads pay 0.3 GRAM, repeatable.
- *  Sponsored ad tasks additionally pay TASK_REWARD_GRAM each, like normal
+/** Ad milestone: every 1000 click-verified ads pay 900 NOT, repeatable.
+ *  Sponsored ad tasks additionally pay TASK_REWARD_NOT each, like normal
  *  tasks. (The every-10-ads chest was cancelled 2026-12-15 — «هنخسر».) */
 export const AD_MILESTONE_ADS = 1000;
-export const AD_MILESTONE_GRAM = 0.3;
+export const AD_MILESTONE_NOT = 900;
 export const milestoneProgress = (clickedAds: number): number =>
   ((Math.trunc(clickedAds) % AD_MILESTONE_ADS) + AD_MILESTONE_ADS) % AD_MILESTONE_ADS;
 
-export type ServerTier = { id: string; name: string; figure: string; series: string; set: string; color: string; priceGram: number; ratePerHour: number; storageHours: number };
+export type ServerTier = { id: string; name: string; figure: string; series: string; set: string; color: string; priceNot: number; ratePerHour: number; storageHours: number };
 /** Mining figures ARE the power tiers (FIGGO street-poster style, Hamza
  *  2026-12-16): BUBBLE pink, KAI red, VOLT green, PIXEL purple, RIN olive,
  *  ORBIT blue, ONI red, DRIP yellow (+ ONI X / DRIP GOLD top variants).
- *  Tier 0 is free once the 0.05 GRAM activation is paid.
+ *  Tier 0 is free once the 0.05 NOT activation is paid.
  *  Rates rebalanced 2026-12-15 (economics recalculation): every paid tier
  *  pays back in ~21 days of mining (was 4.7-17 days — the big tiers mined
- *  600 GRAM/day against a 10%-of-profit payout pool, pure loss). Actual
+ *  600 NOT/day against a 10%-of-profit payout pool, pure loss). Actual
  *  payouts remain hard-capped by the pool gate regardless of balances. */
 export const SERVERS: ServerTier[] = [
-  { id: "s0", name: "BUBBLE", figure: "bubble", series: "CANDY", set: "Starter Set", color: "#F2479B", priceGram: 0, ratePerHour: 0.0001, storageHours: 24 },
-  { id: "s1", name: "KAI", figure: "kai", series: "STREET", set: "Starter Set", color: "#F03700", priceGram: 0.5, ratePerHour: 0.001, storageHours: 24 },
-  { id: "s2", name: "VOLT", figure: "volt", series: "WIRED", set: "Starter Set", color: "#4FB81C", priceGram: 2, ratePerHour: 0.004, storageHours: 36 },
-  { id: "s3", name: "PIXEL", figure: "pixel", series: "GLITCH", set: "Street Set", color: "#7A35E0", priceGram: 8, ratePerHour: 0.016, storageHours: 48 },
-  { id: "s4", name: "RIN", figure: "rin", series: "RAIN", set: "Street Set", color: "#6E8A2C", priceGram: 30, ratePerHour: 0.06, storageHours: 72 },
-  { id: "s5", name: "ORBIT", figure: "orbit", series: "ORBIT", set: "Street Set", color: "#1F64E0", priceGram: 75, ratePerHour: 0.15, storageHours: 72 },
-  { id: "s6", name: "ONI", figure: "oni", series: "SPIRIT", set: "Legend Set", color: "#D61F2C", priceGram: 180, ratePerHour: 0.36, storageHours: 96 },
-  { id: "s7", name: "DRIP", figure: "drip", series: "SUNNY", set: "Legend Set", color: "#F2A900", priceGram: 450, ratePerHour: 0.89, storageHours: 120 },
-  { id: "s8", name: "ONI X", figure: "oni-x", series: "SPIRIT X", set: "Legend Set", color: "#111111", priceGram: 1100, ratePerHour: 2.18, storageHours: 144 },
-  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", series: "SUNNY GOLD", set: "Legend Set", color: "#D4A020", priceGram: 2800, ratePerHour: 5.56, storageHours: 168 },
+  { id: "s0", name: "BUBBLE", figure: "bubble", series: "CANDY", set: "Starter Set", color: "#F2479B", priceNot: 0, ratePerHour: 0.02, storageHours: 24 },
+  { id: "s1", name: "KAI", figure: "kai", series: "STREET", set: "Starter Set", color: "#F03700", priceNot: 1500, ratePerHour: 0.05, storageHours: 24 },
+  { id: "s2", name: "VOLT", figure: "volt", series: "WIRED", set: "Starter Set", color: "#4FB81C", priceNot: 6000, ratePerHour: 0.12, storageHours: 36 },
+  { id: "s3", name: "PIXEL", figure: "pixel", series: "GLITCH", set: "Street Set", color: "#7A35E0", priceNot: 24000, ratePerHour: 0.3, storageHours: 48 },
+  { id: "s4", name: "RIN", figure: "rin", series: "RAIN", set: "Street Set", color: "#6E8A2C", priceNot: 90000, ratePerHour: 0.7, storageHours: 72 },
+  { id: "s5", name: "ORBIT", figure: "orbit", series: "ORBIT", set: "Street Set", color: "#1F64E0", priceNot: 225000, ratePerHour: 1.5, storageHours: 72 },
+  { id: "s6", name: "ONI", figure: "oni", series: "SPIRIT", set: "Legend Set", color: "#D61F2C", priceNot: 540000, ratePerHour: 3.5, storageHours: 96 },
+  { id: "s7", name: "DRIP", figure: "drip", series: "SUNNY", set: "Legend Set", color: "#F2A900", priceNot: 1350000, ratePerHour: 8, storageHours: 120 },
+  { id: "s8", name: "ONI X", figure: "oni-x", series: "SPIRIT X", set: "Legend Set", color: "#111111", priceNot: 3300000, ratePerHour: 20, storageHours: 144 },
+  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", series: "SUNNY GOLD", set: "Legend Set", color: "#D4A020", priceNot: 8400000, ratePerHour: 50, storageHours: 168 },
 ];
-/** Real power spec, tied to the mining rate: 0.0001 GRAM/h = 0.5 GH/s. */
-export const serverPowerGh = (t: ServerTier): number => t.ratePerHour * 5000;
+/** Real power spec, tied to the mining rate: 0.0001 NOT/h = 0.5 GH/s. */
+export const serverPowerGh = (t: ServerTier): number => t.ratePerHour * 25;
 export function formatPower(t: ServerTier): string {
   const gh = serverPowerGh(t);
   return gh >= 1000 ? `${round(gh / 1000)} TH/s` : `${round(gh)} GH/s`;
 }
-/** GRAM mined in a full day at this tier's rate (storage is >= 24h). */
-export const serverDailyGram = (t: ServerTier): number => round(t.ratePerHour * 24);
+/** NOT mined in a full day at this tier's rate (storage is >= 24h). */
+export const serverDailyNot = (t: ServerTier): number => round(t.ratePerHour * 24);
 export const serverTier = (id: string | null | undefined): ServerTier =>
   SERVERS.find((s) => s.id === id) ?? SERVERS[0]!;
 
-/** GRAM mined since `fromMs`, capped by the server's storage. */
-export function minedGram(tier: ServerTier, fromMs: number, nowMs: number): number {
+/** NOT mined since `fromMs`, capped by the server's storage. */
+export function minedNot(tier: ServerTier, fromMs: number, nowMs: number): number {
   const hours = Math.min(Math.max(0, (nowMs - fromMs) / 3_600_000), tier.storageHours);
   return round(tier.ratePerHour * hours);
 }
@@ -113,23 +116,23 @@ export function poolState(totalProfit: number, paidOut: number, reserved: number
 export function payoutGate(pool: PoolState) {
   const headroom = round(pool.poolTotal - pool.paidOut - pool.reserved);
   return {
-    covered: headroom >= PAYOUT_FEE_GRAM,
-    headroom, feeNeeded: PAYOUT_FEE_GRAM,
-    shortfall: round(Math.max(0, PAYOUT_FEE_GRAM - headroom)),
+    covered: headroom >= PAYOUT_FEE_NOT,
+    headroom, feeNeeded: PAYOUT_FEE_NOT,
+    shortfall: round(Math.max(0, PAYOUT_FEE_NOT - headroom)),
   };
 }
 
-/** Prize for ONE contest: up to 10,000 GRAM, never more than 5% of period
+/** Prize for ONE contest: up to 10,000 NOT, never more than 5% of period
  *  profit — both contests together stay inside the 10% payout share. */
 export const contestPrize = (periodProfit: number): number =>
-  round(Math.min(CONTEST_PRIZE_CAP_GRAM, Math.max(0, periodProfit) * POOL_SHARE / 2));
+  round(Math.min(CONTEST_PRIZE_CAP_NOT, Math.max(0, periodProfit) * POOL_SHARE / 2));
 /** Server-side ad credit limits (UI stays unlimited): human-plausible pace. */
 export const AD_MIN_GAP_SEC = 10;
 export const AD_MAX_PER_HOUR = 200;
 /** Network fee charged to the pool per actual payout send. A simple TON
-    transfer costs ~0.001-0.005 GRAM; 0.002 is the realistic reserve. The old
+    transfer costs ~0.001-0.005 NOT; 0.002 is the realistic reserve. The old
     0.01 exceeded the whole early pool (0.008) and silently blocked sends. */
-export const PAYOUT_FEE_GRAM = 0; // No withdrawal fee (Hamza 2026-12-16).
+export const PAYOUT_FEE_NOT = 0; // No withdrawal fee (Hamza 2026-12-16).
 /** Liabilities coverage: balances + pending vs pool; alert when uncovered. */
 export function liabilitiesState(balances: number, pending: number, poolTotal: number, paidOut: number) {
   const liabilities = round(balances + pending);
@@ -137,7 +140,7 @@ export function liabilitiesState(balances: number, pending: number, poolTotal: n
   return { balances: round(balances), pending: round(pending), liabilities, uncovered, alert: uncovered > 0 };
 }
 
-/** GRAM for each rank (1-based) from a prize pool; ranks past the split get 0. */
+/** NOT for each rank (1-based) from a prize pool; ranks past the split get 0. */
 export const contestShare = (prize: number, rank: number): number =>
   round((prize * (CONTEST_SPLIT[rank - 1] ?? 0)) / 100);
 
@@ -179,10 +182,9 @@ export const MERGE_COST = 3;
 
 /** Luck features (Hamza 2026-12-16): spin wheel, lucky boxes, daily streak,
  *  ad milestones. Amounts are deliberately tiny/sustainable: ad CPM is
- *  ~$0.5-1.5/1000 and GRAM ~$0.72, so one ad earns roughly 0.0007-0.002
- *  GRAM; every ad-gated prize below has expected value well under that. */
-export const SPIN_PRIZES = [0, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01] as const;
-export const SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const; // per 1000, EV=0.000345
+ *  ~$0.5-1.5/1000 and NOT ~$0.00023 (2026-12-16), so one ad earns roughly 2-6 NOT; every ad-gated prize below has expected value well under that. */
+export const SPIN_PRIZES = [0, 0.6, 1.5, 3, 6, 15, 30] as const;
+export const SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const; // per 1000, EV=1.035 NOT
 export function rollWeighted(weights: readonly number[], rand = Math.random()): number {
   let x = rand * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < weights.length; i++) { x -= weights[i]!; if (x < 0) return i; }
@@ -192,25 +194,25 @@ export const rollSpin = (rand = Math.random()): number => rollWeighted(SPIN_WEIG
 export const spinEv = (): number =>
   round(SPIN_PRIZES.reduce<number>((a, p, i) => a + p * SPIN_WEIGHTS[i]!, 0) / 1000);
 
-/** Lucky box (ad-opened): mostly small GRAM, sometimes a low-tier figure. */
-export type LuckyPrize = { gram: number; figure: number | null };
-export const LUCKY_TABLE: { gram: number; figure: number | null; weight: number }[] = [
-  { gram: 0.0002, figure: null, weight: 300 },
-  { gram: 0.0005, figure: null, weight: 220 },
-  { gram: 0.001, figure: null, weight: 120 },
-  { gram: 0.002, figure: null, weight: 45 },
-  { gram: 0.005, figure: null, weight: 15 },
-  { gram: 0, figure: 0, weight: 200 },
-  { gram: 0, figure: 1, weight: 70 },
-  { gram: 0, figure: 2, weight: 30 },
-]; // per 1000; GRAM EV = 0.000455
+/** Lucky box (ad-opened): mostly small NOT, sometimes a low-tier figure. */
+export type LuckyPrize = { not: number; figure: number | null };
+export const LUCKY_TABLE: { not: number; figure: number | null; weight: number }[] = [
+  { not: 0.6, figure: null, weight: 300 },
+  { not: 1.5, figure: null, weight: 220 },
+  { not: 3, figure: null, weight: 120 },
+  { not: 6, figure: null, weight: 45 },
+  { not: 15, figure: null, weight: 15 },
+  { not: 0, figure: 0, weight: 200 },
+  { not: 0, figure: 1, weight: 70 },
+  { not: 0, figure: 2, weight: 30 },
+]; // per 1000; NOT EV = 1.365
 export function rollLucky(rand = Math.random()): LuckyPrize {
   const t = LUCKY_TABLE[rollWeighted(LUCKY_TABLE.map((x) => x.weight), rand)]!;
-  return { gram: t.gram, figure: t.figure };
+  return { not: t.not, figure: t.figure };
 }
 
 /** Daily streak: 7-day cycle, claim once per UTC day, miss a day = restart. */
-export const STREAK_REWARDS = [0.0002, 0.0003, 0.0005, 0.0007, 0.001, 0.0015, 0.003] as const;
+export const STREAK_REWARDS = [0.6, 0.9, 1.5, 2.1, 3, 4.5, 9] as const;
 /** Given last claim date (YYYY-MM-DD UTC) and current streak length, the
  *  streak length a claim today would reach; 0 = already claimed today. */
 export function streakNext(lastClaimDay: string | null, streak: number, today: string): number {
@@ -222,15 +224,15 @@ export function streakNext(lastClaimDay: string | null, streak: number, today: s
 export const streakReward = (day: number): number => STREAK_REWARDS[Math.min(Math.max(day, 1), 7) - 1]!;
 
 /** Small ad milestone on top of the 1000-ad one: every 100 click-verified
- *  ads pay 0.005 GRAM (0.00005/ad — sustainable), repeatable. */
+ *  ads pay 15 NOT (0.15/ad — sustainable), repeatable. */
 export const AD_MILESTONE100_ADS = 100;
-export const AD_MILESTONE100_GRAM = 0.005;
+export const AD_MILESTONE100_NOT = 15;
 export const milestone100Progress = (clickedAds: number): number =>
   ((Math.trunc(clickedAds) % AD_MILESTONE100_ADS) + AD_MILESTONE100_ADS) % AD_MILESTONE100_ADS;
-/** Extra GRAM due when the lifetime clicked-ad counter reaches `total`. */
+/** Extra NOT due when the lifetime clicked-ad counter reaches `total`. */
 export function adMilestoneReward(total: number): number {
   let r = 0;
-  if (total > 0 && total % AD_MILESTONE_ADS === 0) r += AD_MILESTONE_GRAM;
-  if (total > 0 && total % AD_MILESTONE100_ADS === 0) r += AD_MILESTONE100_GRAM;
+  if (total > 0 && total % AD_MILESTONE_ADS === 0) r += AD_MILESTONE_NOT;
+  if (total > 0 && total % AD_MILESTONE100_ADS === 0) r += AD_MILESTONE100_NOT;
   return round(r);
 }

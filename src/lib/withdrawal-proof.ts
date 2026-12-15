@@ -18,11 +18,11 @@ export function proofUser(username: string | null | undefined, firstName: string
 /** 2026-12-15 11:14 UTC */
 export const utcStamp = (d = new Date()) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-export function withdrawalProofText(amountGram: number, who: string, txHash: string, when = new Date()): string {
+export function withdrawalProofText(amountNot: number, who: string, txHash: string, when = new Date()): string {
   return [
     "<b>Withdrawal paid</b>",
     "",
-    `Amount: <b>${amountGram} GRAM</b>`,
+    `Amount: <b>${amountNot} NOT</b>`,
     `User: ${esc(who)}`,
     `Date: ${utcStamp(when)}`,
     txHash ? `Proof: <a href="https://tonviewer.com/transaction/${txHash}">View transaction</a>` : "Proof: transaction link",
@@ -40,7 +40,7 @@ export function withdrawalProofTestText(when = new Date()): string {
     "",
     "Every paid withdrawal is posted here in this format:",
     "",
-    "Amount: <b>0.000000 GRAM</b>",
+    "Amount: <b>0.000000 NOT</b>",
     "User: @username",
     `Date: ${utcStamp(when)}`,
     "Proof: transaction link",

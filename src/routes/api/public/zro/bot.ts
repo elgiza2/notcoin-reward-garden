@@ -18,7 +18,7 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome", you: "friend", l1: "Open blind boxes and pull vinyl figures", l2: "Merge duplicates, complete sets, multiply mining", l3: "Your figures mine GRAM — withdraw with no fees", play: "Open a box", invite: "Invite friends", admin: "Admin panel" };
+const COPY = { hi: "Welcome", you: "friend", l1: "Open blind boxes and pull vinyl figures", l2: "Merge duplicates, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no fees", play: "Open a box", invite: "Invite friends", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;
@@ -102,9 +102,9 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         const r = await send(true);
         // Custom emoji or coloured buttons can be refused for some bots; fall back to plain.
         if (!r.ok) {
-          console.error("gram miner bot fancy send failed", r.status, await r.text());
+          console.error("not miner bot fancy send failed", r.status, await r.text());
           const r2 = await send(false);
-          if (!r2.ok) console.error("gram miner bot plain send failed", r2.status, await r2.text());
+          if (!r2.ok) console.error("not miner bot plain send failed", r2.status, await r2.text());
         }
         return Response.json({ ok: true });
       },

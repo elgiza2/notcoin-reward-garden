@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import ActivationCard from "@/components/zro/ActivationCard";
 import { act, initData, useZro } from "@/hooks/use-zro";
-import { GRAM_ICON, ICONS, WALLET_ICON } from "@/lib/zro-assets";
-import { formatGram } from "@/lib/zro-format";
+import { NOT_ICON, ICONS, WALLET_ICON } from "@/lib/zro-assets";
+import { formatNot } from "@/lib/zro-format";
 import { zroRetryWithdrawals, zroSetWallet, zroWithdraw, zroWithdrawals } from "@/lib/zro.functions";
 import { shortAddress, useTonWallet } from "@/hooks/use-ton-wallet";
 
@@ -15,9 +15,9 @@ export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
       { title: "المحفظة — FIGGO Mine" },
-      { name: "description", content: "رصيدك من GRAM، وسحب على محفظتك." },
+      { name: "description", content: "رصيدك من NOT، وسحب على محفظتك." },
       { property: "og:title", content: "المحفظة — FIGGO Mine" },
-      { property: "og:description", content: "رصيدك من GRAM، وسحب على محفظتك." },
+      { property: "og:description", content: "رصيدك من NOT، وسحب على محفظتك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -63,10 +63,10 @@ function WalletPage() {
   return (
     <ZroPage profile={false}>
       <div className="flex flex-col items-center gap-1 py-6 text-center">
-        <img src={GRAM_ICON} alt="GRAM" className="h-20 w-20 rounded-full" />
+        <img src={NOT_ICON} alt="NOT" className="h-20 w-20 rounded-full" />
         <p className="mt-2 text-xs text-muted-foreground">رصيدك</p>
         <p dir="ltr" className="font-display text-5xl font-extrabold tabular-nums">
-          {formatGram(me?.gram ?? 0)} <span className="text-2xl text-accent">GRAM</span>
+          {formatNot(me?.not ?? 0)} <span className="text-2xl text-accent">NOT</span>
         </p>
       </div>
 
@@ -90,7 +90,7 @@ function WalletPage() {
       <div className="surface flex items-center gap-3 rounded-[26px] p-4">
         <img src={WALLET_ICON} alt="" className="h-12 w-12 object-contain" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">محفظة GRAM</p>
+          <p className="text-xs text-muted-foreground">محفظة NOT</p>
           <p dir="ltr" className="truncate text-right font-display text-base font-bold">{wallet.address ? shortAddress(wallet.address) : "غير متصلة"}</p>
         </div>
         <button type="button" onClick={wallet.address ? wallet.disconnect : wallet.connect} className="btn-glossy btn-invite pressable rounded-full px-4 py-2 font-display text-sm font-bold">
@@ -111,7 +111,7 @@ function WalletPage() {
               <div key={w.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p dir="ltr" className="text-right font-display text-base font-extrabold tabular-nums">
-                    {formatGram(w.amount)} <span className="text-xs text-accent">GRAM</span>
+                    {formatNot(w.amount)} <span className="text-xs text-accent">NOT</span>
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     {new Date(w.createdAt).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
@@ -137,7 +137,7 @@ function WalletPage() {
         <div className="fixed inset-0 z-[500000] flex items-end bg-background/70" onClick={() => setSheet(false)}>
           <div className="pb-tg-safe mx-auto flex w-full max-w-[430px] flex-col gap-3 rounded-t-[30px] border-t border-border bg-background p-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <p className="font-display text-xl font-extrabold">سحب GRAM</p>
+              <p className="font-display text-xl font-extrabold">سحب NOT</p>
               <button type="button" aria-label="إغلاق" onClick={() => setSheet(false)} className="surface pressable grid h-9 w-9 place-items-center rounded-full"><span className="font-display text-lg font-extrabold">×</span></button>
             </div>
             <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.0" className="surface h-12 rounded-2xl px-4 text-right font-display text-lg font-bold outline-none" />

@@ -14,14 +14,15 @@ export function Wordmark() {
 }
 
 /** Shell for every page: wordmark on top, profile row, scrolling content. */
-export default function ZroPage({ children, profile = true }: { children: ReactNode; profile?: boolean }) {
+export default function ZroPage({ children, profile = true, embedded = false }: { children: ReactNode; profile?: boolean; embedded?: boolean }) {
   const [user, setUser] = useState<TelegramUserInfo | null>(null);
   useEffect(() => setUser(getTelegramUserSync()), []);
   const { me } = useZro();
+  if (embedded) return <div className="flex flex-col gap-4">{children}</div>;
   return (
     <div className="pt-tg-safe mx-auto flex min-h-screen max-w-[430px] flex-col gap-4 px-4 pb-32">
       <Wordmark />
-      {profile && <ProfileHeader user={user} gram={me?.gram ?? 0} />}
+      {profile && <ProfileHeader user={user} not={me?.not ?? 0} />}
       {children}
     </div>
   );

@@ -3,7 +3,7 @@
 // compatible model also reviews borderline/large requests. High risk holds
 // the withdrawal pending in /101 with the reasons; low risk auto-sends.
 // Legit small withdrawals are never blocked by default.
-import { AD_MILESTONE_ADS, AD_MILESTONE_GRAM, INVITE_REWARD_GRAM, TASK_REWARD_GRAM, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, INVITE_REWARD_NOT, TASK_REWARD_NOT, serverTier } from "./nrg-economy";
 
 export type ReviewFacts = {
   amount: number;
@@ -25,12 +25,12 @@ export type ReviewFacts = {
 export type Review = { score: number; reasons: string[]; verdict: "approve" | "hold"; ai?: string };
 
 /** Upper bound of what this account could legitimately have earned. Per ad
- *  at most TASK_REWARD_GRAM (sponsored task; also covers legacy chest GRAM
+ *  at most TASK_REWARD_NOT (sponsored task; also covers legacy chest NOT
  *  earned before its 2026-12-15 cancellation) plus the milestone rate. */
 export function earningsBound(f: ReviewFacts): number {
-  const ads = f.adsWatchedTotal * (TASK_REWARD_GRAM + AD_MILESTONE_GRAM / AD_MILESTONE_ADS);
+  const ads = f.adsWatchedTotal * (TASK_REWARD_NOT + AD_MILESTONE_NOT / AD_MILESTONE_ADS);
   const mining = f.accountAgeHours * serverTier(f.miningServer).ratePerHour;
-  return ads + mining + f.taskClaims * TASK_REWARD_GRAM + f.invitees * INVITE_REWARD_GRAM + f.contestPrizes;
+  return ads + mining + f.taskClaims * TASK_REWARD_NOT + f.invitees * INVITE_REWARD_NOT + f.contestPrizes;
 }
 
 export function scoreReview(f: ReviewFacts): Review {
@@ -45,8 +45,8 @@ export function scoreReview(f: ReviewFacts): Review {
   if (f.adsLastDay > 2000) add(40, `${f.adsLastDay} إعلان مضغوط في يوم واحد`);
 
   // Fresh account pulling real money out.
-  if (f.accountAgeHours < 1 && f.amount > 0.5) add(35, "حساب عمره أقل من ساعة وبيسحب مبلغ كبير");
-  else if (f.accountAgeHours < 24 && f.amount > 5) add(25, "حساب جديد (أقل من يوم) وبيسحب مبلغ كبير");
+  if (f.accountAgeHours < 1 && f.amount > 1500) add(35, "حساب عمره أقل من ساعة وبيسحب مبلغ كبير");
+  else if (f.accountAgeHours < 24 && f.amount > 15000) add(25, "حساب جديد (أقل من يوم) وبيسحب مبلغ كبير");
 
   // Same payout wallet shared by many accounts (multi-account farm).
   if (f.sameWalletAccounts > 4) add(45, `نفس المحفظة مربوطة بـ ${f.sameWalletAccounts} حسابات`);
@@ -55,14 +55,14 @@ export function scoreReview(f: ReviewFacts): Review {
   if (f.referralLoop) add(40, "حلقة إحالة: الداعي والمدعو بيدعوا بعض");
 
   // Referral farm: many invitees, almost none paid activation, big withdraw.
-  if (f.invitees >= 20 && f.verifiedInvitees / f.invitees < 0.05 && f.amount > 2)
+  if (f.invitees >= 20 && f.verifiedInvitees / f.invitees < 0.05 && f.amount > 6000)
     add(20, `مدعوين كتير (${f.invitees}) وقلة منهم فعّلوا (${f.verifiedInvitees})`);
 
   // Balance far above anything the account could have earned.
   const bound = earningsBound(f);
   const lifetime = f.amount + f.paidWithdrawalsTotal;
-  if (lifetime > bound * 2 + 2) add(60, `السحب (${lifetime.toFixed(2)}) أكبر بكتير من أقصى كسب ممكن (${bound.toFixed(2)})`);
-  else if (lifetime > bound * 1.5 + 1) add(30, `السحب (${lifetime.toFixed(2)}) أعلى من الكسب المتوقع (${bound.toFixed(2)})`);
+  if (lifetime > bound * 2 + 6000) add(60, `السحب (${lifetime.toFixed(2)}) أكبر بكتير من أقصى كسب ممكن (${bound.toFixed(2)})`);
+  else if (lifetime > bound * 1.5 + 3000) add(30, `السحب (${lifetime.toFixed(2)}) أعلى من الكسب المتوقع (${bound.toFixed(2)})`);
 
   if (f.withdrawalsLastDay >= 10) add(20, `${f.withdrawalsLastDay} طلبات سحب في يوم واحد`);
 

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
@@ -7,12 +7,9 @@ import { GIFT, ICONS, SERVER_IMAGES } from "@/lib/zro-assets";
 import { BOX_WEIGHTS, RARITY, SERVERS } from "@/lib/nrg-economy";
 import { zroOpenBox } from "@/lib/zro.functions";
 
-export const Route = createFileRoute("/boxes")({
-  component: BoxesPage,
-  head: () => ({ meta: [{ title: "Blind Boxes — FIGGO Mine" }, { name: "description", content: "Open blind boxes, pull random vinyl figures, merge duplicates and mine GRAM." }] }),
-});
+export const Route = createFileRoute("/boxes")({ beforeLoad: () => { throw redirect({ to: "/" }); } });
 
-function BoxesPage() {
+export function BoxesSection({ embedded = false }: { embedded?: boolean }) {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
   const [pull, setPull] = useState<number | null>(null);
@@ -33,7 +30,7 @@ function BoxesPage() {
   };
   const fig = pull !== null ? SERVERS[pull]! : null;
   return (
-    <ZroPage>
+    <ZroPage embedded={embedded}><div id="boxes" className="contents">
       <div className="figgo-card relative overflow-hidden rounded-[24px] bg-[#111111] p-5 text-center">
         <p dir="ltr" className="figgo-word text-[44px] leading-none">BLIND BOX</p>
         <p className="figgo-chip mt-2 text-xs">Who is inside? Every pull is random.</p>
@@ -41,7 +38,7 @@ function BoxesPage() {
           <div key={me?.boxesOpened} className="mt-3 rounded-[20px] p-4" style={{ background: fig.color }}>
             <img src={SERVER_IMAGES[fig.id]} alt={fig.name} className="mx-auto h-48 object-contain drop-shadow-[6px_6px_0_rgba(0,0,0,0.35)]" />
             <p dir="ltr" className="figgo-word text-[36px]">{fig.name}</p>
-            <p className="figgo-chip text-xs">{RARITY[pull!]} · mines {fig.ratePerHour} GRAM/h</p>
+            <p className="figgo-chip text-xs">{RARITY[pull!]} · mines {fig.ratePerHour} NOT/h</p>
           </div>
         ) : (
           <img src={GIFT} alt="" className="mx-auto mt-3 h-48 object-contain" />
@@ -72,6 +69,6 @@ function BoxesPage() {
           ))}
         </div>
       </Section>
-    </ZroPage>
+    </div></ZroPage>
   );
 }

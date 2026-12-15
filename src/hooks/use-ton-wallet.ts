@@ -23,7 +23,7 @@ export function shortAddress(a: string) {
   return a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
 }
 
-/** Connects the player's TON (GRAM) wallet through the TON Connect wallet picker. */
+/** Connects the player's TON (NOT) wallet through the TON Connect wallet picker. */
 export function useTonWallet() {
   const [address, setAddress] = useState<string | null>(null);
   useEffect(() => {
@@ -36,7 +36,7 @@ export function useTonWallet() {
   }, []);
   const connect = useCallback(() => { getUi().then((t) => t.openModal()); }, []);
   const disconnect = useCallback(() => { getUi().then((t) => t.disconnect()); }, []);
-  /** Sends `ton` GRAM to the app's receiving wallet with a text comment. */
+  /** Sends `ton` NOT to the app's receiving wallet with a text comment. */
   const pay = useCallback(async (ton: number, memo: string) => {
     const t = await getUi();
     if (!t.account) { await t.openModal(); throw new Error("اربط محفظتك الأول"); }

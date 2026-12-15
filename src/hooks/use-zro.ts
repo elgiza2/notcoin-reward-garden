@@ -9,7 +9,7 @@ export const initData = (): string =>
 
 export const ME_KEY = ["zro-me"] as const;
 
-/** The signed-in player's GRAM balance, mining server and ad state. */
+/** The signed-in player's NOT balance, mining server and ad state. */
 export function useZro() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ME_KEY, queryFn: () => zroMe({ data: { initData: initData() } }), staleTime: 30_000 });
@@ -27,7 +27,7 @@ export async function act<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** Shows a rewarded ad (AdsGram, Monetag fallback). Resolves the click flag
+/** Shows a rewarded ad (AdsNot, Monetag fallback). Resolves the click flag
     only when the player tapped the ad itself; null when no reward is due. */
 export async function showAd(block?: string): Promise<{ clicked: boolean } | null> {
   const { showRewardedAd } = await import("@/lib/ads");

@@ -42,10 +42,10 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((i: 
       sb.from("nrg_payments").select("memo,tg_id,kind,ref,amount,created_at").order("created_at", { ascending: false }).limit(1000),
     ]);
     const list = pays.data ?? [];
-    const gram = list.reduce((a: number, p: any) => a + Number(p.amount), 0);
+    const not = list.reduce((a: number, p: any) => a + Number(p.amount), 0);
     const gram24 = list.filter((p: any) => p.created_at >= day).reduce((a: number, p: any) => a + Number(p.amount), 0);
     const { data: admins } = await sb.from("nrg_admins").select("tg_id,username");
-    return { users, users24, verified, withdrawals, payments: list.length, gram, gram24, recent: list.slice(0, 20), admins: admins ?? [] };
+    return { users, users24, verified, withdrawals, payments: list.length, not, gram24, recent: list.slice(0, 20), admins: admins ?? [] };
   });
 
 export const adminTasks = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
@@ -64,7 +64,7 @@ export const adminSaveTask = createServerFn({ method: "POST" }).inputValidator((
     const title = String(t.title ?? "").trim().slice(0, 80);
     const url = String(t.url ?? "").trim();
     if (title.length < 2 || !/^https:\/\/\S+$/.test(url)) throw new Error("اكتب اسم ورابط صح");
-    // Task reward is a flat TASK_REWARD_GRAM for every task; reward_energy is legacy.
+    // Task reward is a flat TASK_REWARD_NOT for every task; reward_energy is legacy.
     const chatId = t.chat_id?.trim() || null;
     if (chatId && !/^@[A-Za-z0-9_]{4,}$/.test(chatId)) throw new Error("chat_id لازم يكون @username");
     const row = { title, url, chat_id: chatId, active: !!t.active };
@@ -117,11 +117,11 @@ export const adminPool = createServerFn({ method: "POST" }).inputValidator((i: I
         .in("status", ["pending", "processing"]).order("created_at"));
     }
     const [{ data: balances }, { data: outs }] = await Promise.all([
-      sb.from("nrg_users").select("gram"),
-      sb.from("nrg_withdrawals").select("amount").in("status", ["pending", "processing"]).eq("coin", "gram"),
+      sb.from("nrg_users").select("not"),
+      sb.from("nrg_withdrawals").select("amount").in("status", ["pending", "processing"]).eq("coin", "not"),
     ]);
     const liabilities = liabilitiesState(
-      (balances ?? []).reduce((a: number, r: any) => a + Number(r.gram), 0),
+      (balances ?? []).reduce((a: number, r: any) => a + Number(r.not), 0),
       (outs ?? []).reduce((a: number, r: any) => a + Number(r.amount), 0),
       pool.poolTotal, pool.paidOut);
     return { pool, pending: pending ?? [], liabilities, withdrawalsChannel: process.env["WITHDRAWALS_CHANNEL_ID"] || "(not set)" };

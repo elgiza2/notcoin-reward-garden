@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_GRAM, CONTEST_SPLIT, PAYOUT_FEE_GRAM, SERVERS, TASK_REWARD_GRAM, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedGram, payoutGate, poolState, serverDailyGram, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_SPLIT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedNot, payoutGate, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
-  it("funds 1 GRAM per 10 GRAM profit", () => {
+  it("funds 1 NOT per 10 NOT profit", () => {
     expect(poolState(100, 0, 0)).toMatchObject({ poolTotal: 10, available: 10 });
     expect(poolState(100, 4, 1).available).toBe(5);
     expect(poolState(10, 5, 0).available).toBe(0);
@@ -13,7 +13,7 @@ describe("payout gate (fee headroom)", () => {
   it("sends Hamza's stuck withdrawals: profit 0.08, pool 0.008, reserved 0.000361", () => {
     // Regression: the old 0.01 fee reserve exceeded headroom 0.007639 and
     // silently skipped every send. Realistic fee is 0.002.
-    expect(PAYOUT_FEE_GRAM).toBe(0); // no withdrawal fee
+    expect(PAYOUT_FEE_NOT).toBe(0); // no withdrawal fee
     const pool = poolState(0.08, 0, 0.000361);
     expect(pool).toMatchObject({ poolTotal: 0.008, available: 0.007639 });
     expect(payoutGate(pool)).toMatchObject({ covered: true, headroom: 0.007639, feeNeeded: 0, shortfall: 0 });
@@ -38,9 +38,9 @@ describe("payout gate (fee headroom)", () => {
 });
 
 describe("contests", () => {
-  it("prize is capped at 10,000 and at 10% of period profit", () => {
+  it("prize is capped at 10,000,000 and at 10% of period profit", () => {
     expect(contestPrize(500)).toBe(25); // 5% each, both contests = 10% pool share
-    expect(contestPrize(1_000_000)).toBe(10_000);
+    expect(contestPrize(1_000_000_000)).toBe(10_000_000);
     expect(contestPrize(0)).toBe(0);
   });
   it("top-10 split sums to the prize", () => {
@@ -55,29 +55,29 @@ describe("contests", () => {
 describe("mining servers", () => {
   it("accrues per hour and caps at storage", () => {
     const s0 = serverTier("s0");
-    expect(minedGram(s0, 0, 10 * 3_600_000)).toBeCloseTo(0.001, 6);
-    expect(minedGram(s0, 0, 1000 * 3_600_000)).toBeCloseTo(0.0024, 6);
+    expect(minedNot(s0, 0, 10 * 3_600_000)).toBeCloseTo(0.2, 6);
+    expect(minedNot(s0, 0, 1000 * 3_600_000)).toBeCloseTo(0.48, 6);
     expect(serverTier("nope").id).toBe("s0");
   });
   it("has 10 tiers with rising price, rate and power tied to the rate", () => {
     expect(SERVERS).toHaveLength(10);
     for (let i = 1; i < SERVERS.length; i++) {
-      expect(SERVERS[i]!.priceGram).toBeGreaterThan(SERVERS[i - 1]!.priceGram);
+      expect(SERVERS[i]!.priceNot).toBeGreaterThan(SERVERS[i - 1]!.priceNot);
       expect(SERVERS[i]!.ratePerHour).toBeGreaterThan(SERVERS[i - 1]!.ratePerHour);
     }
     expect(serverPowerGh(serverTier("s0"))).toBe(0.5);
-    expect(formatPower(serverTier("s4"))).toBe("300 GH/s");
-    expect(formatPower(serverTier("s9"))).toBe("27.8 TH/s");
-    expect(serverDailyGram(serverTier("s9"))).toBe(133.44);
+    expect(formatPower(serverTier("s4"))).toBe("17.5 GH/s");
+    expect(formatPower(serverTier("s9"))).toBe("1.25 TH/s");
+    expect(serverDailyNot(serverTier("s9"))).toBe(1200);
   });
 });
 
 describe("ad milestone", () => {
-  it("1000 clicked ads pay 0.3 GRAM, cycle repeats (chest cancelled)", () => {
+  it("1000 clicked ads pay 900 NOT, cycle repeats (chest cancelled)", () => {
     expect(AD_MILESTONE_ADS).toBe(1000);
-    expect(AD_MILESTONE_GRAM).toBe(0.3);
+    expect(AD_MILESTONE_NOT).toBe(900);
     // Sponsored ad tasks pay the same flat reward as normal tasks.
-    expect(TASK_REWARD_GRAM).toBe(0.001);
+    expect(TASK_REWARD_NOT).toBe(3);
     expect(milestoneProgress(999)).toBe(999);
     expect(milestoneProgress(1000)).toBe(0);
     expect(milestoneProgress(2500)).toBe(500);
@@ -95,15 +95,15 @@ import { SPIN_PRIZES, SPIN_WEIGHTS, spinEv, rollSpin, rollLucky, LUCKY_TABLE, st
 describe("luck features", () => {
   it("spin EV is sustainable (< ad revenue)", () => {
     expect(SPIN_WEIGHTS.reduce((a, b) => a + b, 0)).toBe(1000);
-    expect(spinEv()).toBeLessThan(0.0005);
+    expect(spinEv()).toBeLessThan(1.5);
     expect(rollSpin(0)).toBe(0);
-    expect(SPIN_PRIZES[rollSpin(0.9999)]).toBe(0.01);
+    expect(SPIN_PRIZES[rollSpin(0.9999)]).toBe(30);
   });
-  it("lucky box weights sum to 1000, gram EV small", () => {
+  it("lucky box weights sum to 1000, not EV small", () => {
     expect(LUCKY_TABLE.reduce((a, x) => a + x.weight, 0)).toBe(1000);
-    const ev = LUCKY_TABLE.reduce((a, x) => a + x.gram * x.weight, 0) / 1000;
-    expect(ev).toBeLessThan(0.0005);
-    expect(rollLucky(0).gram).toBe(0.0002);
+    const ev = LUCKY_TABLE.reduce((a, x) => a + x.not * x.weight, 0) / 1000;
+    expect(ev).toBeLessThan(1.5);
+    expect(rollLucky(0).not).toBe(0.6);
     expect(rollLucky(0.999).figure).toBe(2);
   });
   it("streak logic", () => {
@@ -112,11 +112,11 @@ describe("luck features", () => {
     expect(streakNext("2026-12-15", 3, "2026-12-16")).toBe(4);
     expect(streakNext("2026-12-15", 7, "2026-12-16")).toBe(1);
     expect(streakNext("2026-12-10", 5, "2026-12-16")).toBe(1);
-    expect(streakReward(7)).toBe(0.003);
+    expect(streakReward(7)).toBe(9);
   });
   it("ad milestones", () => {
     expect(adMilestoneReward(99)).toBe(0);
-    expect(adMilestoneReward(100)).toBe(0.005);
-    expect(adMilestoneReward(1000)).toBe(0.305);
+    expect(adMilestoneReward(100)).toBe(15);
+    expect(adMilestoneReward(1000)).toBe(915);
   });
 });

@@ -10,7 +10,7 @@ import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPoo
 
 export const Route = createFileRoute("/101")({
   component: AdminPage,
-  head: () => ({ meta: [{ title: "Gram Garden" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Not Garden" }, { name: "robots", content: "noindex" }] }),
 });
 
 type Task = { id?: string; title: string; url: string; chat_id: string | null; active: boolean; expires_at?: string | null };
@@ -29,7 +29,7 @@ function AdminPage() {
   );
   return (
     <ZroPage>
-      <p dir="ltr" className="pb-1 text-center text-[11px] text-muted-foreground">Gram Garden admin · {me.data.version}</p>
+      <p dir="ltr" className="pb-1 text-center text-[11px] text-muted-foreground">Not Garden admin · {me.data.version}</p>
       {me.data.role === "owner" && <><Stats /><Pool /></>}
       <Tasks />
     </ZroPage>
@@ -55,14 +55,14 @@ function Stats() {
           {box("المستخدمين", d?.users ?? "…")}{box("جداد آخر 24 ساعة", d?.users24 ?? "…")}
           {box("مفعّلين", d?.verified ?? "…")}{box("أدمن المهام", d?.admins?.length ?? "…")}
           {box("المدفوعات", d?.payments ?? "…")}{box("طلبات السحب", d?.withdrawals ?? "…")}
-          {box("GRAM اتدفع", d ? d.gram.toFixed(2) : "…")}{box("GRAM آخر 24 ساعة", d ? d.gram24.toFixed(2) : "…")}
+          {box("NOT اتدفع", d ? d.not.toFixed(2) : "…")}{box("NOT آخر 24 ساعة", d ? d.gram24.toFixed(2) : "…")}
         </div>
       </Section>
       <Section title="آخر المدفوعات">
         <div className="surface flex flex-col divide-y divide-border rounded-[20px] px-3">
           {(d?.recent ?? []).map((p: any) => (
             <div key={p.memo} dir="ltr" className="flex items-center justify-between py-2 text-xs">
-              <span>{p.kind}{p.ref ? `·${p.ref}` : ""} · {p.tg_id}</span><b>{Number(p.amount)} GRAM</b>
+              <span>{p.kind}{p.ref ? `·${p.ref}` : ""} · {p.tg_id}</span><b>{Number(p.amount)} NOT</b>
             </div>
           ))}
           {d && d.recent.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">مفيش مدفوعات لسه</p>}
@@ -109,7 +109,7 @@ function Tasks() {
           <input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="اسم المهمة" className={field} />
           <input value={edit.url} onChange={(e) => setEdit({ ...edit, url: e.target.value })} dir="ltr" placeholder="https://t.me/..." className={field} />
           <input value={edit.chat_id ?? ""} onChange={(e) => setEdit({ ...edit, chat_id: e.target.value })} dir="ltr" placeholder="@channel (للتحقق من الانضمام)" className={field} />
-          <p className="text-xs text-muted-foreground">مكافأة كل مهمة ثابتة: 0.001 GRAM</p>
+          <p className="text-xs text-muted-foreground">مكافأة كل مهمة ثابتة: 3 NOT</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> ظاهرة</label>
           <div className="flex gap-2">
             <button type="button" onClick={save} className="btn-glossy btn-success pressable flex-1 rounded-full py-2 font-display text-sm font-bold">احفظ</button>
@@ -166,10 +166,10 @@ function Pool() {
     <>
       <Section title="صندوق الدفع (10% من الأرباح)">
         <div className="grid grid-cols-2 gap-3">
-          {box("إجمالي الأرباح GRAM", pool?.totalProfit ?? 0)}{box("الصندوق GRAM", pool?.poolTotal ?? 0)}
-          {box("اتدفع GRAM", pool?.paidOut ?? 0)}{box("متاح GRAM", pool?.available ?? 0)}
-          {box("التزامات المستخدمين GRAM", q.data?.liabilities?.liabilities ?? 0)}
-          {box("غير مغطى من الصندوق GRAM", q.data?.liabilities?.uncovered ?? 0)}
+          {box("إجمالي الأرباح NOT", pool?.totalProfit ?? 0)}{box("الصندوق NOT", pool?.poolTotal ?? 0)}
+          {box("اتدفع NOT", pool?.paidOut ?? 0)}{box("متاح NOT", pool?.available ?? 0)}
+          {box("التزامات المستخدمين NOT", q.data?.liabilities?.liabilities ?? 0)}
+          {box("غير مغطى من الصندوق NOT", q.data?.liabilities?.uncovered ?? 0)}
         </div>
         {q.data?.liabilities?.alert && (
           <p className="mt-3 rounded-[20px] bg-destructive/10 p-3 text-xs font-bold text-destructive">
@@ -177,7 +177,7 @@ function Pool() {
           </p>
         )}
         <div className="surface mt-3 flex gap-2 rounded-[20px] p-3">
-          <input value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" inputMode="decimal" placeholder="أرباح إعلانات GRAM" className="min-w-0 flex-1 rounded-2xl bg-muted px-3 py-2 text-sm outline-none" />
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" inputMode="decimal" placeholder="أرباح إعلانات NOT" className="min-w-0 flex-1 rounded-2xl bg-muted px-3 py-2 text-sm outline-none" />
           <button type="button" onClick={addProfit} className="btn-glossy btn-invite pressable rounded-full px-4 font-display text-sm font-bold">سجّل ربح</button>
         </div>
       </Section>
@@ -196,7 +196,7 @@ function Pool() {
                 <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">{w.tg_id} · {w.address}</p>
                 {w.risk_reasons && <p className="text-[11px] font-bold text-destructive">مراجعة ({w.risk_score}): {w.risk_reasons}</p>}
                 {!w.risk_reasons && Number(w.amount) > (pool?.available ?? 0) && (
-                  <p className="text-[11px] font-bold text-destructive">مستني: الصندوق المتاح ({pool?.available ?? 0} GRAM) مش مكفي المبلغ — سجّل أرباح أو ادفع يدويًا</p>
+                  <p className="text-[11px] font-bold text-destructive">مستني: الصندوق المتاح ({pool?.available ?? 0} NOT) مش مكفي المبلغ — سجّل أرباح أو ادفع يدويًا</p>
                 )}
                 {!w.risk_reasons && Number(w.amount) <= (pool?.available ?? 0) && (
                   <p className="text-[11px] font-bold text-destructive">مستني: الإرسال التلقائي فشل (محفظة الدفع/الرصيد) — راجع الأسرار واشحن المحفظة</p>

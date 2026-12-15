@@ -53,10 +53,10 @@ describe("default language", () => {
 describe("composite strings", () => {
   it("translates template pieces around numbers and joined phrases", () => {
     const cases: Array<[string, string]> = [
-      ["جمعت 0.25 GRAM من التعدين", "You claimed 0.25 GRAM from mining"],
-      ["كملت 1000 إعلان وخدت 0.3 GRAM", "You completed 1000 ads and got 0.3 GRAM"],
-      ["فتحت الصندوق وخدت 0.01 GRAM", "You opened the chest and got 0.01 GRAM"],
-      ["اتضاف 0.001 GRAM", "Added 0.001 GRAM"],
+      ["جمعت 0.25 NOT من التعدين", "You claimed 0.25 NOT from mining"],
+      ["كملت 1000 إعلان وخدت 0.3 NOT", "You completed 1000 ads and got 0.3 NOT"],
+      ["فتحت الصندوق وخدت 0.01 NOT", "You opened the chest and got 0.01 NOT"],
+      ["اتضاف 0.001 NOT", "Added 0.001 NOT"],
       ["2 يوم و5 ساعة", "2 days and5 hours"],
       ["مراجعة ذكاء اصطناعي: اشتباه", "AI review: suspicious activity"],
       ["الصندوق مش مكفي — pool insufficient", "Pool doesn't cover it — pool insufficient"],

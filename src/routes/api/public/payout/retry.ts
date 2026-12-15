@@ -29,11 +29,11 @@ export const Route = createFileRoute("/api/public/payout/retry")({
         const sb = await db();
         // Recover stuck processing rows first so the oldest can send.
         const { data: stuck } = await (sb.from("nrg_withdrawals") as any)
-          .select("id,payout_error,created_at").eq("coin", "gram").eq("status", "processing").limit(10);
+          .select("id,payout_error,created_at").eq("coin", "not").eq("status", "processing").limit(10);
         for (const w of stuck ?? []) await recoverStuckPayout(sb, w);
         const { data: rows } = await (sb.from("nrg_withdrawals") as any)
           .select("id,tg_id,amount,address,review_verdict,risk_score")
-          .eq("coin", "gram").eq("status", "pending")
+          .eq("coin", "not").eq("status", "pending")
           .order("created_at").limit(1);
         const w = rows?.[0];
         if (!w) return Response.json({ ok: true, pending: 0, note: "no pending withdrawals" });

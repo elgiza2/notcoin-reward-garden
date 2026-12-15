@@ -1,7 +1,7 @@
-// Every picture the Gram Garden app uses, in one place.
+// Every picture the Not Garden app uses, in one place.
 import energyBox from "@/assets/zro/energy-box.png";
 import gift from "@/assets/zro/gift.png";
-import gramCoin from "@/assets/zro/gram-coin.png";
+import notCoin from "@/assets/zro/not-coin.png";
 import season from "@/assets/zro/season.png";
 import wallet from "@/assets/zro/wallet.png";
 import boLogo from "@/assets/garden-logo.png";
@@ -32,8 +32,8 @@ import iconLucky from "@/assets/icons/lucky.png";
 import iconStreak from "@/assets/icons/streak.png";
 
 
-export const GRAM_ICON = gramCoin;
-/** Gram Garden logo: white B-swirl mark. */
+export const NOT_ICON = notCoin;
+/** Not Garden logo: white B-swirl mark. */
 export const BO_LOGO = boLogo;
 export const WALLET_ICON = iconWallet;
 export const ICONS = { collection: iconCollection, boxes: iconBoxes, tasks: iconTasks, friends: iconFriends, sets: iconSets, wallet: iconWallet, tv: iconTv, gift: iconGift, check: iconCheck, share: iconShare, spin: iconSpin, lucky: iconLucky, streak: iconStreak };
@@ -51,13 +51,10 @@ export const FAR_CROWD = figFar;
 /** Bottom-nav icons: the original glossy 3D pictures. */
 export const NAV_ITEMS = [
   { to: "/", label: "Figures", icon: iconCollection },
-  { to: "/boxes", label: "Boxes", icon: iconBoxes },
-  { to: "/tasks", label: "Tasks", icon: iconTasks },
+  { to: "/earn", label: "Earn", icon: iconTasks },
   { to: "/friends", label: "Friends", icon: iconFriends },
-  { to: "/spin", label: "Luck", icon: iconSpin },
-  { to: "/sets", label: "Sets", icon: iconSets },
   { to: "/wallet", label: "Wallet", icon: iconWallet },
 ] as const;
 
 /** Every app image, so the welcome screen can download and cache them up front. */
-export const ALL_IMAGES: string[] = [boLogo, gramCoin, iconWallet, iconGift, iconCollection, iconBoxes, iconTasks, iconFriends, iconSets, season, figCrowd, ...Object.values(SERVER_IMAGES)];
+export const ALL_IMAGES: string[] = [boLogo, notCoin, iconWallet, iconGift, iconCollection, iconBoxes, iconTasks, iconFriends, iconSets, season, figCrowd, ...Object.values(SERVER_IMAGES)];

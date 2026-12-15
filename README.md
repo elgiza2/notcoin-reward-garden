@@ -1,7 +1,6 @@
 # Gram Garden
 
-Second GRAM mining Telegram app: same mechanics as Bo (mining servers,
-contests, click-verified ads, tasks, referrals + 7-day offer, 0.05 GRAM
+FIGGO Mine: blind-box vinyl figures distributing NOT (Notcoin), merged pages (Figures+Earn+Friends+Wallet), no activation/withdrawal fees, auto jetton withdrawals.
 verification, automatic withdrawals with anti-scam review and internal
 profit pool, English default), FIGGO street-poster design: loud flat flood
 colours, giant white italic words, and chunky vinyl figures on black bases

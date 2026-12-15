@@ -1,19 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { useZro } from "@/hooks/use-zro";
 import { SERVER_IMAGES } from "@/lib/zro-assets";
 import { RARITY, SERVERS, SET_BONUS } from "@/lib/nrg-economy";
 
-export const Route = createFileRoute("/sets")({
-  component: SetsPage,
-  head: () => ({ meta: [{ title: "Sets — FIGGO Mine" }, { name: "description", content: "Complete figure sets to multiply your GRAM mining." }] }),
-});
+export const Route = createFileRoute("/sets")({ beforeLoad: () => { throw redirect({ to: "/" }); } });
 
-function SetsPage() {
+export function SetsSection({ embedded = false }: { embedded?: boolean }) {
   const { me } = useZro();
   const counts = me?.collection ?? SERVERS.map(() => 0);
   return (
-    <ZroPage>
+    <ZroPage embedded={embedded}>
       <div className="figgo-card rounded-[24px] bg-[#111111] p-5 text-center">
         <p dir="ltr" className="figgo-word text-[44px] leading-none">SETS</p>
         <p className="figgo-chip mt-2 text-xs">Complete a set, multiply all mining. Now ×{me?.multiplier ?? 1}</p>

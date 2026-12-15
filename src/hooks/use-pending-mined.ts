@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ZroMe } from "@/lib/zro.functions";
-/** Live-ticking unclaimed GRAM from the whole collection (24h cap). */
+/** Live-ticking unclaimed NOT from the whole collection (24h cap). */
 export function usePendingMined(me: ZroMe | null): number {
   const base = useRef<{ mined: number; at: number; rate: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());

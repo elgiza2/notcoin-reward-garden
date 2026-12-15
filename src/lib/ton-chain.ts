@@ -67,7 +67,7 @@ async function toncenter(path: string, init: RequestInit = {}): Promise<any> {
   return j.result;
 }
 
-/** Balance in nanoGRAM. One tonapi call; toncenter only if tonapi is down. */
+/** Balance in nanoNOT. One tonapi call; toncenter only if tonapi is down. */
 export async function chainBalance(address: string): Promise<bigint> {
   const viaToncenter = async () => BigInt(await toncenter(`getAddressBalance?address=${encodeURIComponent(address)}`));
   const viaTonapi = async () => BigInt((await tonapi(`/v2/accounts/${encodeURIComponent(address)}`)).balance ?? 0);
@@ -175,6 +175,9 @@ export type ChainEvent = {
   actions?: { type: string; status?: string; TonTransfer?: {
     sender?: { address?: string }; recipient?: { address?: string };
     amount?: number; comment?: string;
+  }; JettonTransfer?: {
+    sender?: { address?: string }; recipient?: { address?: string };
+    amount?: string; comment?: string;
   } }[];
 };
 
@@ -202,8 +205,10 @@ export async function chainPaidWithMemo(address: string, memo: string, minNano: 
     exactly `nano` to `destRaw` with our payout comment. Exported for tests. */
 export function matchPayoutEvent(events: ChainEvent[], seen: Set<string>, destRaw: string, nano: number): string | null {
   const hit = events.find((e) => !seen.has(e.event_id) && (e.actions ?? []).some((a) =>
-    a.type === "TonTransfer" && a.TonTransfer?.recipient?.address === destRaw &&
-    Number(a.TonTransfer?.amount ?? 0) === nano && a.TonTransfer?.comment?.trim() === "FIGGO Mine payout"));
+    (a.type === "JettonTransfer" && a.JettonTransfer?.recipient?.address === destRaw &&
+      Number(a.JettonTransfer?.amount ?? 0) === nano) ||
+    (a.type === "TonTransfer" && a.TonTransfer?.recipient?.address === destRaw &&
+      Number(a.TonTransfer?.amount ?? 0) === nano && a.TonTransfer?.comment?.trim() === "FIGGO Mine payout")));
   return hit?.event_id ?? null;
 }
 
@@ -233,4 +238,15 @@ export async function chainResolvePayoutTx(from: string, destRaw: string, destFr
     } catch { /* keep polling */ }
   }
   return null;
+}
+
+/** NOT (Notcoin) jetton master on TON, 9 decimals (verified via tonviewer). */
+export const NOT_JETTON_MASTER = "EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT";
+
+/** Owner's NOT jetton wallet address + balance (nanoNOT) via tonapi. */
+export async function chainJettonWallet(owner: string): Promise<{ wallet: string; balance: bigint }> {
+  const j = await tonapi(`/v2/accounts/${encodeURIComponent(owner)}/jettons/${NOT_JETTON_MASTER}`);
+  const wallet = j?.wallet_address?.address;
+  if (!wallet) throw new Error("NOT jetton wallet not found for payout wallet (no NOT held?)");
+  return { wallet, balance: BigInt(j?.balance ?? 0) };
 }

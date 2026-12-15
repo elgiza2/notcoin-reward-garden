@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as R101RouteImport } from './routes/101'
 import { Route as BoxesRouteImport } from './routes/boxes'
 import { Route as ContestsRouteImport } from './routes/contests'
+import { Route as EarnRouteImport } from './routes/earn'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as GamesRouteImport } from './routes/games'
 import { Route as RewardsRouteImport } from './routes/rewards'
@@ -46,6 +47,11 @@ const BoxesRoute = BoxesRouteImport.update({
 const ContestsRoute = ContestsRouteImport.update({
   id: '/contests',
   path: '/contests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EarnRoute = EarnRouteImport.update({
+  id: '/earn',
+  path: '/earn',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FriendsRoute = FriendsRouteImport.update({
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/101': typeof R101Route
   '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
+  '/earn': typeof EarnRoute
   '/friends': typeof FriendsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/101': typeof R101Route
   '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
+  '/earn': typeof EarnRoute
   '/friends': typeof FriendsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/101': typeof R101Route
   '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
+  '/earn': typeof EarnRoute
   '/friends': typeof FriendsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/101'
     | '/boxes'
     | '/contests'
+    | '/earn'
     | '/friends'
     | '/games'
     | '/rewards'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/101'
     | '/boxes'
     | '/contests'
+    | '/earn'
     | '/friends'
     | '/games'
     | '/rewards'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/101'
     | '/boxes'
     | '/contests'
+    | '/earn'
     | '/friends'
     | '/games'
     | '/rewards'
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   R101Route: typeof R101Route
   BoxesRoute: typeof BoxesRoute
   ContestsRoute: typeof ContestsRoute
+  EarnRoute: typeof EarnRoute
   FriendsRoute: typeof FriendsRoute
   GamesRoute: typeof GamesRoute
   RewardsRoute: typeof RewardsRoute
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/contests'
       fullPath: '/contests'
       preLoaderRoute: typeof ContestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/earn': {
+      id: '/earn'
+      path: '/earn'
+      fullPath: '/earn'
+      preLoaderRoute: typeof EarnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/friends': {
@@ -400,6 +420,7 @@ const rootRouteChildren: RootRouteChildren = {
   R101Route: R101Route,
   BoxesRoute: BoxesRoute,
   ContestsRoute: ContestsRoute,
+  EarnRoute: EarnRoute,
   FriendsRoute: FriendsRoute,
   GamesRoute: GamesRoute,
   RewardsRoute: RewardsRoute,

@@ -9,11 +9,11 @@ const WORDS = "abandon abandon abandon abandon abandon abandon abandon abandon a
 const DEST = "UQCaWjsGzw2hgiU4zP9VrLjcXgKTwN_DKvpV9lyQZoxoN_9C";
 
 describe("buildPayoutExternal BOC structure", () => {
-  it.each(["v4", "v5"] as const)("%s undeployed: external-in, StateInit, signed body, native internal", async (version) => {
+  it.each(["v4", "v5"] as const)("%s undeployed: external-in, StateInit, signed body, jetton internal", async (version) => {
     const key = await derivePayoutKey(WORDS);
     const { wallet, bocBase64 } = buildPayoutExternal({
       version, publicKey: key.publicKey, secretKey: key.secretKey,
-      seqno: 0, deployed: false, address: DEST, amountGram: 0.0001,
+      seqno: 0, deployed: false, address: DEST, amountNot: 0.0001,
     });
     const cell = Cell.fromBoc(Buffer.from(bocBase64, "base64"))[0];
     const msg = loadMessage(cell.beginParse());
@@ -44,8 +44,8 @@ describe("buildPayoutExternal BOC structure", () => {
       const relaxed = loadMessageRelaxed(inner);
       expect(relaxed.info.type).toBe("internal");
       expect((relaxed.info as any).dest.equals(Address.parse(DEST))).toBe(true);
-      expect((relaxed.info as any).value.coins).toBe(100000n); // 0.0001 GRAM
-      expect((relaxed.info as any).bounce).toBe(false);
+      expect((relaxed.info as any).value.coins).toBe(50000000n); // 0.05 native gas for jetton transfer
+      expect((relaxed.info as any).bounce).toBe(true);
     } else {
       const bits = body.bits.length;
       const sigCell = body; // signature is trailing 512 bits of the cell
@@ -62,7 +62,7 @@ describe("buildPayoutExternal BOC structure", () => {
     const key = await derivePayoutKey(WORDS);
     const { bocBase64 } = buildPayoutExternal({
       version: "v4", publicKey: key.publicKey, secretKey: key.secretKey,
-      seqno: 7, deployed: true, address: DEST, amountGram: 0.001,
+      seqno: 7, deployed: true, address: DEST, amountNot: 0.001,
     });
     const msg = loadMessage(Cell.fromBoc(Buffer.from(bocBase64, "base64"))[0].beginParse());
     expect(msg.init).toBeFalsy();

@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData } from "@/hooks/use-zro";
-import { GRAM_ICON, ICONS } from "@/lib/zro-assets";
+import { NOT_ICON, ICONS } from "@/lib/zro-assets";
 import { BOT_USERNAME } from "@/lib/zro-brand";
 import { zroInvites } from "@/lib/zro.functions";
 
 export const Route = createFileRoute("/friends")({
   component: FriendsPage,
-  head: () => ({ meta: [{ title: "Friends — FIGGO Mine" }, { name: "description", content: "Invite friends, earn GRAM for every join." }] }),
+  head: () => ({ meta: [{ title: "Friends — FIGGO Mine" }, { name: "description", content: "Invite friends, earn NOT for every join." }] }),
 });
 
 function FriendsPage() {
@@ -17,7 +17,7 @@ function FriendsPage() {
   useEffect(() => { act(() => zroInvites({ data: { initData: initData() } })).then((r) => r && setInfo(r)); }, []);
   const link = `https://t.me/${BOT_USERNAME}?startapp=ref_${info?.tg ?? ""}`;
   const share = () => {
-    const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Collect vinyl figures and mine GRAM with me in FIGGO Mine!")}`;
+    const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Collect vinyl figures and mine NOT with me in FIGGO Mine!")}`;
     const tg = (window as any).Telegram?.WebApp;
     if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
   };
@@ -29,7 +29,7 @@ function FriendsPage() {
         <p dir="ltr" className="figgo-word text-[44px] leading-none">FRIENDS</p>
         <p className="figgo-chip mt-2 text-xs">Every friend who joins pays you instantly. No fees.</p>
         <p className="mt-3 flex items-center justify-center gap-2 font-display text-2xl font-extrabold text-white">
-          +0.001 <img src={GRAM_ICON} alt="" className="h-7 w-7" /> <span className="text-sm font-bold">per friend</span>
+          +3 <img src={NOT_ICON} alt="" className="h-7 w-7" /> <span className="text-sm font-bold">per friend</span>
         </p>
       </div>
       <div className="surface rounded-[24px] p-4 text-center">
@@ -47,7 +47,7 @@ function FriendsPage() {
         <div className="surface flex flex-col gap-2 rounded-[24px] p-4 text-sm font-bold">
           <p>1. Share your link anywhere.</p>
           <p>2. Your friend opens FIGGO Mine — no activation fee for them.</p>
-          <p>3. You get +0.001 GRAM the moment they join.</p>
+          <p>3. You get +3 NOT the moment they join.</p>
         </div>
       </Section>
     </ZroPage>

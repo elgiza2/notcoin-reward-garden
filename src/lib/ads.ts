@@ -1,18 +1,18 @@
-/* AdsGram ads (SDK sad.min.js loaded in the root head) with the existing
-   Monetag zone as fallback. Three AdsGram blocks, one per placement:
+/* AdsNot ads (SDK sad.min.js loaded in the root head) with the existing
+   Monetag zone as fallback. Three AdsNot blocks, one per placement:
    reward (main watch button), interstitial (navigation), task
    (sponsored-task web component on the friends page — never init/show).
    Click condition: a reward only counts if the player tapped the ad itself.
    Neither network exposes a click event, so a tap is detected by the app
    losing visibility/focus while the ad is showing (the ad link opens). */
-// TODO(HOR): placeholder block ids from the GRAM app — Hamza will create this
-// app's own AdsGram blocks (reward/interstitial/task) and replace them.
-export const ADSGRAM_BLOCKS = {
+// TODO(HOR): placeholder block ids from the NOT app — Hamza will create this
+// app's own AdsNot blocks (reward/interstitial/task) and replace them.
+export const ADSNOT_BLOCKS = {
   interstitial: "int-65378",
   reward: "65380",
   task: "task-65381",
 } as const;
-/** Existing Monetag rewarded zone, used only when AdsGram can't fill. */
+/** Existing Monetag rewarded zone, used only when AdsNot can't fill. */
 export const MONETAG_ZONE = "12288175";
 
 interface AdsgramController { show: () => Promise<{ error?: boolean; description?: string }>; destroy?: () => void }
@@ -50,7 +50,7 @@ async function withClickDetection(show: () => Promise<void>): Promise<boolean> {
  * Random navigation ads pass requireClick:false and credit nothing.
  */
 export async function showRewardedAd(
-  block: string = ADSGRAM_BLOCKS.interstitial,
+  block: string = ADSNOT_BLOCKS.interstitial,
   opts?: { requireClick?: boolean },
 ): Promise<{ clicked: boolean }> {
   if (typeof window === "undefined") throw new Error("No window");

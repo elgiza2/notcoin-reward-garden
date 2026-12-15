@@ -1,16 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/zro/ZroPage";
-import { ALL_IMAGES, GIFT, GRAM_ICON, WALLET_ICON } from "@/lib/zro-assets";
+import { ALL_IMAGES, GIFT, NOT_ICON, WALLET_ICON } from "@/lib/zro-assets";
 
 export const Route = createFileRoute("/welcome")({
   component: WelcomePage,
   head: () => ({
     meta: [
       { title: "أهلاً بيك في FIGGO Mine" },
-      { name: "description", content: "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك." },
+      { name: "description", content: "عدّن NOT بشخصيات فينيل تجمعها واسحب على محفظتك." },
       { property: "og:title", content: "أهلاً بيك في FIGGO Mine" },
-      { property: "og:description", content: "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك." },
+      { property: "og:description", content: "عدّن NOT بشخصيات فينيل تجمعها واسحب على محفظتك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -18,9 +18,9 @@ export const Route = createFileRoute("/welcome")({
 });
 
 const TABS = [
-  { icon: GRAM_ICON, title: "افتح الصندوق", body: "صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل." },
+  { icon: NOT_ICON, title: "افتح الصندوق", body: "صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل." },
   { icon: GIFT, title: "اجمع وادمج", body: "شخصيات عشوائية بندرة مختلفة. ادمج 3 نسخ عشان تطوّر، وكمل المجموعات عشان تضاعف التعدين." },
-  { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "شخصياتك تعدّن GRAM، واسحبه على محفظتك من غير رسوم سحب." },
+  { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "شخصياتك تعدّن NOT، واسحبه على محفظتك من غير رسوم سحب." },
 ];
 
 /** Downloads every app image into the browser cache, reporting progress 0..1. */
@@ -35,7 +35,7 @@ function usePreload() {
       img.src = src;
     });
     // Also keep a copy in Cache Storage so images load instantly next time.
-    if ("caches" in window) caches.open("gram-miner-images-v1").then((c) => c.addAll(ALL_IMAGES)).catch(() => {});
+    if ("caches" in window) caches.open("not-miner-images-v1").then((c) => c.addAll(ALL_IMAGES)).catch(() => {});
   }, []);
   return ALL_IMAGES.length ? Math.min(1, done / ALL_IMAGES.length) : 1;
 }

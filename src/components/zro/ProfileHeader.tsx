@@ -1,10 +1,10 @@
-import { GRAM_ICON } from "@/lib/zro-assets";
-import { formatGram } from "@/lib/zro-format";
+import { NOT_ICON } from "@/lib/zro-assets";
+import { formatNot } from "@/lib/zro-format";
 import type { TelegramUserInfo } from "@/lib/telegram-user";
 
-type Props = { user: TelegramUserInfo | null; gram: number };
+type Props = { user: TelegramUserInfo | null; not: number };
 
-export default function ProfileHeader({ user, gram }: Props) {
+export default function ProfileHeader({ user, not }: Props) {
   const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "";
   const initial = (name || "?").trim().charAt(0).toUpperCase();
 
@@ -29,8 +29,8 @@ export default function ProfileHeader({ user, gram }: Props) {
       </div>
 
       <div className="surface-strong flex h-8 shrink-0 items-center gap-1 rounded-full pl-1 pr-2.5">
-        <img src={GRAM_ICON} alt="GRAM" className="h-6 w-6 rounded-full" />
-        <span className="font-display text-sm font-bold tabular-nums">{formatGram(gram)}</span>
+        <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full" />
+        <span className="font-display text-sm font-bold tabular-nums">{formatNot(not)}</span>
       </div>
     </div>
   );
