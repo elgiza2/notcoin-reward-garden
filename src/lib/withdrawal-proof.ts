@@ -36,7 +36,7 @@ export const withdrawalProofMarkup = () => ({
 /** Admin test post: same template shape, clearly a test, no fake tx. */
 export function withdrawalProofTestText(when = new Date()): string {
   return [
-    "<b>Gram Garden withdrawals</b>",
+    "<b>FIGGO Mine withdrawals</b>",
     "",
     "Every paid withdrawal is posted here in this format:",
     "",

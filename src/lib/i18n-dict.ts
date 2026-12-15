@@ -1,5 +1,20 @@
 // Translations keyed by the Arabic source text.
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
+ "محتاج 3 نسخ عشان تدمج": { "en": "You need 3 copies to merge", "ru": "You need 3 copies to merge", "fa": "You need 3 copies to merge" },
+ "FIGGO Mine — عدّن GRAM": { "en": "FIGGO Mine \u2014 Mine GRAM", "ru": "FIGGO Mine \u2014 Mine GRAM", "fa": "FIGGO Mine \u2014 Mine GRAM" },
+ "أهلاً بيك في FIGGO Mine": { "en": "Welcome to FIGGO Mine", "ru": "Welcome to FIGGO Mine", "fa": "Welcome to FIGGO Mine" },
+ "اجمع وادمج": { "en": "Collect and merge", "ru": "Collect and merge", "fa": "Collect and merge" },
+ "اضغط على الإعلان نفسه عشان تفتح الصندوق": { "en": "Tap the ad itself to open the box", "ru": "Tap the ad itself to open the box", "fa": "Tap the ad itself to open the box" },
+ "افتح الصندوق": { "en": "Open the box", "ru": "Open the box", "fa": "Open the box" },
+ "الشخصية دي ما بتتطورش": { "en": "This figure cannot evolve", "ru": "This figure cannot evolve", "fa": "This figure cannot evolve" },
+ "الصندوق اليومي اتفتح، ارجع بكرة": { "en": "Daily box already opened, come back tomorrow", "ru": "Daily box already opened, come back tomorrow", "fa": "Daily box already opened, come back tomorrow" },
+ "المحفظة — FIGGO Mine": { "en": "Wallet \u2014 FIGGO Mine", "ru": "Wallet \u2014 FIGGO Mine", "fa": "Wallet \u2014 FIGGO Mine" },
+ "شخصيات عشوائية بندرة مختلفة. ادمج 3 نسخ عشان تطوّر، وكمل المجموعات عشان تضاعف التعدين.": { "en": "Random figures of different rarities. Merge 3 copies to evolve, complete sets to multiply mining.", "ru": "Random figures of different rarities. Merge 3 copies to evolve, complete sets to multiply mining.", "fa": "Random figures of different rarities. Merge 3 copies to evolve, complete sets to multiply mining." },
+ "شخصياتك تعدّن GRAM، واسحبه على محفظتك من غير رسوم سحب.": { "en": "Your figures mine GRAM, withdraw it to your wallet with no withdrawal fees.", "ru": "Your figures mine GRAM, withdraw it to your wallet with no withdrawal fees.", "fa": "Your figures mine GRAM, withdraw it to your wallet with no withdrawal fees." },
+ "صندوق غير معروف": { "en": "Unknown box", "ru": "Unknown box", "fa": "Unknown box" },
+ "صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل.": { "en": "A free box every day, more boxes from ads. No activation fees.", "ru": "A free box every day, more boxes from ads. No activation fees.", "fa": "A free box every day, more boxes from ads. No activation fees." },
+ "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك.": { "en": "Mine GRAM with vinyl figures you collect and withdraw to your wallet.", "ru": "Mine GRAM with vinyl figures you collect and withdraw to your wallet.", "fa": "Mine GRAM with vinyl figures you collect and withdraw to your wallet." },
+ "مرة واحدة بس، وبعدها شخصيتك تبدأ تعدّن GRAM.": { "en": "Just once, then your figure starts mining GRAM.", "ru": "Just once, then your figure starts mining GRAM.", "fa": "Just once, then your figure starts mining GRAM." },
  "30 مستوى أساسي و30 بريميوم، والبريميوم بـ 5 GRAM.": {
   "en": "30 free levels and 30 premium levels. Premium costs 5 GRAM.",
   "ru": "30 обычных и 30 премиум-уровней. Премиум стоит 5 GRAM.",

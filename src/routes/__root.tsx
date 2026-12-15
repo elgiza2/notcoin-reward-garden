@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { initData } from "@/hooks/use-zro";
-import { zroContests, zroInvites, zroMe, zroTasks } from "@/lib/zro.functions";
+import { zroMe } from "@/lib/zro.functions";
 import {
   Outlet,
   Link,
@@ -69,8 +69,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover",
       },
       { name: "theme-color", content: "#06231a" },
-      { title: "Gram Garden" },
-      { name: "description", content: "Collect vinyl figures that mine GRAM for you. Complete sets, invite friends, withdraw to your wallet." },
+      { title: "FIGGO Mine" },
+      { name: "description", content: "Open blind boxes, collect vinyl figures, merge duplicates, complete sets and mine GRAM." },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -129,12 +129,9 @@ function TelegramChrome() {
   // Warm every page's data once at app open so switching tabs is instant.
   useEffect(() => {
     const d = { data: { initData: initData() } };
-    const pre = [
-      ["zro-me", () => zroMe(d)], ["zro-tasks", () => zroTasks(d)], ["zro-invites", () => zroInvites(d)],
-      ["hor-contests", () => zroContests(d)],
-    ] as const;
+    const pre = [["zro-me", () => zroMe(d)]] as const;
     for (const [k, fn] of pre) qc.prefetchQuery({ queryKey: [k], queryFn: fn as () => Promise<unknown> });
-    for (const r of ["/", "/servers", "/contests", "/rewards", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
+    for (const r of ["/", "/boxes", "/sets", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
   }, [qc, router]);
   // Start after hydration settles so translated text never clashes with server HTML.
   useEffect(() => { const id = setTimeout(startI18n, 400); return () => clearTimeout(id); }, []);

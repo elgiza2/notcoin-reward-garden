@@ -24,7 +24,7 @@ describe("withdrawal proof template", () => {
   });
   it("test post mirrors the template without a fake tx", () => {
     const t = withdrawalProofTestText(when);
-    expect(t).toContain("<b>Gram Garden withdrawals</b>");
+    expect(t).toContain("<b>FIGGO Mine withdrawals</b>");
     expect(t).toContain("Date: 2026-12-15 11:14 UTC");
     expect(t).not.toContain("tonviewer.com/transaction/");
   });

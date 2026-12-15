@@ -1,4 +1,4 @@
-// Telegram webhook for @tuoisbot: answers /start with the Gram Garden welcome and records invites.
+// Telegram webhook for @tuoisbot: answers /start with the FIGGO Mine welcome and records invites.
 import { APP_NAME, APP_VERSION } from "@/lib/zro-brand";
 import { plainButton, tgButton, type TgButton } from "@/lib/tg-buttons";
 
@@ -18,7 +18,7 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome", you: "friend", l1: "Mine real GRAM with mining servers", l2: "Two contests every two weeks, up to 10,000 GRAM", l3: "Claim your mined GRAM and withdraw to your wallet", play: "Mine now", invite: "Invite friends", admin: "Admin panel" };
+const COPY = { hi: "Welcome", you: "friend", l1: "Open blind boxes and pull vinyl figures", l2: "Merge duplicates, complete sets, multiply mining", l3: "Your figures mine GRAM — withdraw with no fees", play: "Open a box", invite: "Invite friends", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;

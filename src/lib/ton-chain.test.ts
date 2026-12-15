@@ -32,7 +32,7 @@ describe("fetchRetry", () => {
 
 describe("matchPayoutEvent", () => {
   const ev = (id: string, amount: number) => ({ event_id: id, actions: [{ type: "TonTransfer",
-    TonTransfer: { recipient: { address: "0:abc" }, amount, comment: "Gram Garden payout" } }] });
+    TonTransfer: { recipient: { address: "0:abc" }, amount, comment: "FIGGO Mine payout" } }] });
   it("only matches new events with exact amount/recipient/comment", () => {
     expect(matchPayoutEvent([ev("old", 1000), ev("new", 1000)], new Set(["old"]), "0:abc", 1000)).toBe("new");
     expect(matchPayoutEvent([ev("new", 999)], new Set(), "0:abc", 1000)).toBeNull();

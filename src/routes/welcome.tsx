@@ -8,9 +8,9 @@ export const Route = createFileRoute("/welcome")({
   component: WelcomePage,
   head: () => ({
     meta: [
-      { title: "أهلاً بيك في Gram Garden" },
+      { title: "أهلاً بيك في FIGGO Mine" },
       { name: "description", content: "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك." },
-      { property: "og:title", content: "أهلاً بيك في Gram Garden" },
+      { property: "og:title", content: "أهلاً بيك في FIGGO Mine" },
       { property: "og:description", content: "عدّن GRAM بشخصيات فينيل تجمعها واسحب على محفظتك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -19,9 +19,9 @@ export const Route = createFileRoute("/welcome")({
 });
 
 const TABS = [
-  { icon: GRAM_ICON, title: "عدّن GRAM", body: "شخصيتك تعدّن GRAM مجانًا من أول لحظة، من غير رسوم تفعيل." },
-  { icon: GIFT, title: "رقّي واكسب أكتر", body: "شخصيات أقوى، مهام، ومسابقتين كل أسبوعين لحد 10,000 GRAM." },
-  { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "اجمع تعدينك واسحب GRAM على محفظتك وقت ما تحب." },
+  { icon: GRAM_ICON, title: "افتح الصندوق", body: "صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل." },
+  { icon: GIFT, title: "اجمع وادمج", body: "شخصيات عشوائية بندرة مختلفة. ادمج 3 نسخ عشان تطوّر، وكمل المجموعات عشان تضاعف التعدين." },
+  { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "شخصياتك تعدّن GRAM، واسحبه على محفظتك من غير رسوم سحب." },
 ];
 
 /** Downloads every app image into the browser cache, reporting progress 0..1. */

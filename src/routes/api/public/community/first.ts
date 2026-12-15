@@ -8,8 +8,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { plainButton, tgButton } from "@/lib/tg-buttons";
 
 const CAPTION = [
-  "<b>Welcome to Gram Garden</b>",
-  "Mine GRAM right inside Telegram: collect vinyl figures that mine GRAM for you, free from the start, and withdraw with no fees.",
+  "<b>Welcome to FIGGO Mine</b>",
+  "Mine GRAM right inside Telegram: open blind boxes, pull vinyl figures, merge duplicates and complete sets — free from the start, and withdraw with no fees.",
   "Start mining with the button below",
 ].join("\n");
 

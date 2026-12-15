@@ -15,9 +15,9 @@ export const Route = createFileRoute("/wallet")({
   component: WalletPage,
   head: () => ({
     meta: [
-      { title: "المحفظة — Gram Garden" },
+      { title: "المحفظة — FIGGO Mine" },
       { name: "description", content: "رصيدك من GRAM، وسحب على محفظتك." },
-      { property: "og:title", content: "المحفظة — Gram Garden" },
+      { property: "og:title", content: "المحفظة — FIGGO Mine" },
       { property: "og:description", content: "رصيدك من GRAM، وسحب على محفظتك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

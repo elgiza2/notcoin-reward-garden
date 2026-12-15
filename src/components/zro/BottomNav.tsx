@@ -8,7 +8,7 @@ export default function BottomNav() {
     <nav className="pb-tg-safe pointer-events-none fixed inset-x-0 bottom-0 z-[400000] px-4">
       <div className="figgo-card pointer-events-auto mx-auto flex max-w-[430px] items-stretch justify-between rounded-[22px] bg-black px-1.5 py-1.5">
         {NAV_ITEMS.map((item) => {
-          const active = pathname === item.to || (item.to === "/servers" && pathname === "/store");
+          const active = pathname === item.to || false;
           return (
             <Link
               key={item.to}

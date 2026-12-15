@@ -13,10 +13,10 @@ describe("payout gate (fee headroom)", () => {
   it("sends Hamza's stuck withdrawals: profit 0.08, pool 0.008, reserved 0.000361", () => {
     // Regression: the old 0.01 fee reserve exceeded headroom 0.007639 and
     // silently skipped every send. Realistic fee is 0.002.
-    expect(PAYOUT_FEE_GRAM).toBe(0.002);
+    expect(PAYOUT_FEE_GRAM).toBe(0); // no withdrawal fee
     const pool = poolState(0.08, 0, 0.000361);
     expect(pool).toMatchObject({ poolTotal: 0.008, available: 0.007639 });
-    expect(payoutGate(pool)).toMatchObject({ covered: true, headroom: 0.007639, feeNeeded: 0.002, shortfall: 0 });
+    expect(payoutGate(pool)).toMatchObject({ covered: true, headroom: 0.007639, feeNeeded: 0, shortfall: 0 });
   });
   it("fee is consumed once per actual send, shrinking the pool", () => {
     // After one send of 0.000106 + 0.002 fee: paid moves out of reserved.
@@ -25,7 +25,7 @@ describe("payout gate (fee headroom)", () => {
     expect(payoutGate(pool).covered).toBe(true); // headroom 0.005639
     // Pool exhausted by amounts+fees: gate closes with a logged shortfall.
     const dry = poolState(0.08, 0.005, 0.001, 0.002);
-    expect(payoutGate(dry)).toMatchObject({ covered: false, shortfall: 0.002 });
+    expect(payoutGate(dry).covered).toBe(true); // fee is 0, gate needs no headroom
   });
   it("stuck processing detection by claim marker", () => {
     const now = Date.parse("2026-12-15T08:30:00Z");

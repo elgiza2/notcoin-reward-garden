@@ -11,19 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R101RouteImport } from './routes/101'
+import { Route as BoxesRouteImport } from './routes/boxes'
 import { Route as ContestsRouteImport } from './routes/contests'
 import { Route as GamesRouteImport } from './routes/games'
 import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as SeasonRouteImport } from './routes/season'
 import { Route as ServersRouteImport } from './routes/servers'
+import { Route as SetsRouteImport } from './routes/sets'
 import { Route as SpinRouteImport } from './routes/spin'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public/community/first'
-import { Route as ApiPublicContestsTickRouteImport } from './routes/api/public/contests/tick'
-import { Route as ApiPublicOfferBroadcastRouteImport } from './routes/api/public/offer/broadcast'
-import { Route as ApiPublicOfferCommunityRouteImport } from './routes/api/public/offer/community'
 import { Route as ApiPublicPayoutRetryRouteImport } from './routes/api/public/payout/retry'
 import { Route as ApiPublicZroBotRouteImport } from './routes/api/public/zro/bot'
 
@@ -35,6 +34,11 @@ const IndexRoute = IndexRouteImport.update({
 const R101Route = R101RouteImport.update({
   id: '/101',
   path: '/101',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BoxesRoute = BoxesRouteImport.update({
+  id: '/boxes',
+  path: '/boxes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContestsRoute = ContestsRouteImport.update({
@@ -62,6 +66,11 @@ const ServersRoute = ServersRouteImport.update({
   path: '/servers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetsRoute = SetsRouteImport.update({
+  id: '/sets',
+  path: '/sets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpinRoute = SpinRouteImport.update({
   id: '/spin',
   path: '/spin',
@@ -87,21 +96,6 @@ const ApiPublicCommunityFirstRoute = ApiPublicCommunityFirstRouteImport.update({
   path: '/api/public/community/first',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicContestsTickRoute = ApiPublicContestsTickRouteImport.update({
-  id: '/api/public/contests/tick',
-  path: '/api/public/contests/tick',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicOfferBroadcastRoute = ApiPublicOfferBroadcastRouteImport.update({
-  id: '/api/public/offer/broadcast',
-  path: '/api/public/offer/broadcast',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicOfferCommunityRoute = ApiPublicOfferCommunityRouteImport.update({
-  id: '/api/public/offer/community',
-  path: '/api/public/offer/community',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicPayoutRetryRoute = ApiPublicPayoutRetryRouteImport.update({
   id: '/api/public/payout/retry',
   path: '/api/public/payout/retry',
@@ -116,38 +110,36 @@ const ApiPublicZroBotRoute = ApiPublicZroBotRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/101': typeof R101Route
+  '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
   '/season': typeof SeasonRoute
   '/servers': typeof ServersRoute
+  '/sets': typeof SetsRoute
   '/spin': typeof SpinRoute
   '/store': typeof StoreRoute
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
-  '/api/public/contests/tick': typeof ApiPublicContestsTickRoute
-  '/api/public/offer/broadcast': typeof ApiPublicOfferBroadcastRoute
-  '/api/public/offer/community': typeof ApiPublicOfferCommunityRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/101': typeof R101Route
+  '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
   '/season': typeof SeasonRoute
   '/servers': typeof ServersRoute
+  '/sets': typeof SetsRoute
   '/spin': typeof SpinRoute
   '/store': typeof StoreRoute
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
-  '/api/public/contests/tick': typeof ApiPublicContestsTickRoute
-  '/api/public/offer/broadcast': typeof ApiPublicOfferBroadcastRoute
-  '/api/public/offer/community': typeof ApiPublicOfferCommunityRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
 }
@@ -155,19 +147,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/101': typeof R101Route
+  '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
   '/season': typeof SeasonRoute
   '/servers': typeof ServersRoute
+  '/sets': typeof SetsRoute
   '/spin': typeof SpinRoute
   '/store': typeof StoreRoute
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
-  '/api/public/contests/tick': typeof ApiPublicContestsTickRoute
-  '/api/public/offer/broadcast': typeof ApiPublicOfferBroadcastRoute
-  '/api/public/offer/community': typeof ApiPublicOfferCommunityRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
 }
@@ -176,57 +167,54 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/101'
+    | '/boxes'
     | '/contests'
     | '/games'
     | '/rewards'
     | '/season'
     | '/servers'
+    | '/sets'
     | '/spin'
     | '/store'
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
-    | '/api/public/contests/tick'
-    | '/api/public/offer/broadcast'
-    | '/api/public/offer/community'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/101'
+    | '/boxes'
     | '/contests'
     | '/games'
     | '/rewards'
     | '/season'
     | '/servers'
+    | '/sets'
     | '/spin'
     | '/store'
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
-    | '/api/public/contests/tick'
-    | '/api/public/offer/broadcast'
-    | '/api/public/offer/community'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
   id:
     | '__root__'
     | '/'
     | '/101'
+    | '/boxes'
     | '/contests'
     | '/games'
     | '/rewards'
     | '/season'
     | '/servers'
+    | '/sets'
     | '/spin'
     | '/store'
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
-    | '/api/public/contests/tick'
-    | '/api/public/offer/broadcast'
-    | '/api/public/offer/community'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
   fileRoutesById: FileRoutesById
@@ -234,19 +222,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R101Route: typeof R101Route
+  BoxesRoute: typeof BoxesRoute
   ContestsRoute: typeof ContestsRoute
   GamesRoute: typeof GamesRoute
   RewardsRoute: typeof RewardsRoute
   SeasonRoute: typeof SeasonRoute
   ServersRoute: typeof ServersRoute
+  SetsRoute: typeof SetsRoute
   SpinRoute: typeof SpinRoute
   StoreRoute: typeof StoreRoute
   WalletRoute: typeof WalletRoute
   WelcomeRoute: typeof WelcomeRoute
   ApiPublicCommunityFirstRoute: typeof ApiPublicCommunityFirstRoute
-  ApiPublicContestsTickRoute: typeof ApiPublicContestsTickRoute
-  ApiPublicOfferBroadcastRoute: typeof ApiPublicOfferBroadcastRoute
-  ApiPublicOfferCommunityRoute: typeof ApiPublicOfferCommunityRoute
   ApiPublicPayoutRetryRoute: typeof ApiPublicPayoutRetryRoute
   ApiPublicZroBotRoute: typeof ApiPublicZroBotRoute
 }
@@ -265,6 +252,13 @@ declare module '@tanstack/react-router' {
       path: '/101'
       fullPath: '/101'
       preLoaderRoute: typeof R101RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/boxes': {
+      id: '/boxes'
+      path: '/boxes'
+      fullPath: '/boxes'
+      preLoaderRoute: typeof BoxesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contests': {
@@ -302,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sets': {
+      id: '/sets'
+      path: '/sets'
+      fullPath: '/sets'
+      preLoaderRoute: typeof SetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spin': {
       id: '/spin'
       path: '/spin'
@@ -337,27 +338,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCommunityFirstRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/contests/tick': {
-      id: '/api/public/contests/tick'
-      path: '/api/public/contests/tick'
-      fullPath: '/api/public/contests/tick'
-      preLoaderRoute: typeof ApiPublicContestsTickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/offer/broadcast': {
-      id: '/api/public/offer/broadcast'
-      path: '/api/public/offer/broadcast'
-      fullPath: '/api/public/offer/broadcast'
-      preLoaderRoute: typeof ApiPublicOfferBroadcastRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/offer/community': {
-      id: '/api/public/offer/community'
-      path: '/api/public/offer/community'
-      fullPath: '/api/public/offer/community'
-      preLoaderRoute: typeof ApiPublicOfferCommunityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/payout/retry': {
       id: '/api/public/payout/retry'
       path: '/api/public/payout/retry'
@@ -378,19 +358,18 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R101Route: R101Route,
+  BoxesRoute: BoxesRoute,
   ContestsRoute: ContestsRoute,
   GamesRoute: GamesRoute,
   RewardsRoute: RewardsRoute,
   SeasonRoute: SeasonRoute,
   ServersRoute: ServersRoute,
+  SetsRoute: SetsRoute,
   SpinRoute: SpinRoute,
   StoreRoute: StoreRoute,
   WalletRoute: WalletRoute,
   WelcomeRoute: WelcomeRoute,
   ApiPublicCommunityFirstRoute: ApiPublicCommunityFirstRoute,
-  ApiPublicContestsTickRoute: ApiPublicContestsTickRoute,
-  ApiPublicOfferBroadcastRoute: ApiPublicOfferBroadcastRoute,
-  ApiPublicOfferCommunityRoute: ApiPublicOfferCommunityRoute,
   ApiPublicPayoutRetryRoute: ApiPublicPayoutRetryRoute,
   ApiPublicZroBotRoute: ApiPublicZroBotRoute,
 }

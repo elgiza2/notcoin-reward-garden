@@ -30,7 +30,7 @@ export function buildPayoutExternal(args: {
   seqno: number; deployed: boolean; address: string; amountGram: number;
 }) {
   const wallet = makeWallet(args.version, args.publicKey);
-  const message = internal({ to: args.address, value: args.amountGram.toFixed(9), bounce: false, body: "Gram Garden payout" });
+  const message = internal({ to: args.address, value: args.amountGram.toFixed(9), bounce: false, body: "FIGGO Mine payout" });
   const transfer = args.version === "v5"
     ? (wallet as WalletContractV5R1).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, sendMode: SendMode.PAY_GAS_SEPARATELY, messages: [message] })
     : (wallet as WalletContractV4).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, messages: [message] });

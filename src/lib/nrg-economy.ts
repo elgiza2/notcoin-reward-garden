@@ -152,3 +152,27 @@ export function isStuckProcessing(w: { payout_error?: string | null; created_at?
   if (m) return now - new Date(m[1]!).getTime() > 120_000;
   return !!w.created_at && now - new Date(w.created_at).getTime() > 120_000;
 }
+
+/** Blind-box figure collection (FIGGO Mine): figures are NOT bought like
+ *  servers — they drop randomly from boxes. Rarity by tier, duplicates
+ *  merge 3 -> 1 of the next tier, complete sets multiply mining. */
+export const RARITY = ["Common","Common","Common","Rare","Rare","Rare","Epic","Epic","Legend","Legend"] as const;
+export const BOX_WEIGHTS = [340, 260, 180, 90, 55, 35, 18, 12, 6, 4] as const; // per 1000
+export function rollFigure(rand = Math.random()): number {
+  let x = rand * BOX_WEIGHTS.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < BOX_WEIGHTS.length; i++) { x -= BOX_WEIGHTS[i]!; if (x < 0) return i; }
+  return 0;
+}
+export const SET_BONUS: Record<string, number> = { "Starter Set": 0.2, "Street Set": 0.5, "Legend Set": 1.0 };
+/** counts[i] = copies owned of tier i. Multiplier from complete sets. */
+export function setMultiplier(counts: number[]): number {
+  let m = 1;
+  for (const set of Object.keys(SET_BONUS)) {
+    const tiers = SERVERS.map((s, i) => (s.set === set ? i : -1)).filter((i) => i >= 0);
+    if (tiers.every((i) => (counts[i] ?? 0) > 0)) m += SET_BONUS[set]!;
+  }
+  return round(m);
+}
+export const collectionRate = (counts: number[]): number =>
+  round(SERVERS.reduce((a, s, i) => a + s.ratePerHour * (counts[i] ?? 0), 0) * setMultiplier(counts));
+export const MERGE_COST = 3;

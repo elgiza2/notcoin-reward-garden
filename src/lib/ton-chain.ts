@@ -203,7 +203,7 @@ export async function chainPaidWithMemo(address: string, memo: string, minNano: 
 export function matchPayoutEvent(events: ChainEvent[], seen: Set<string>, destRaw: string, nano: number): string | null {
   const hit = events.find((e) => !seen.has(e.event_id) && (e.actions ?? []).some((a) =>
     a.type === "TonTransfer" && a.TonTransfer?.recipient?.address === destRaw &&
-    Number(a.TonTransfer?.amount ?? 0) === nano && a.TonTransfer?.comment?.trim() === "Gram Garden payout"));
+    Number(a.TonTransfer?.amount ?? 0) === nano && a.TonTransfer?.comment?.trim() === "FIGGO Mine payout"));
   return hit?.event_id ?? null;
 }
 
@@ -224,7 +224,7 @@ export async function chainResolvePayoutTx(from: string, destRaw: string, destFr
     try {
       const txs = await toncenter(`getTransactions?address=${encodeURIComponent(from)}&limit=10&archival=true`);
       const hit = (txs ?? []).find((t: any) => (t.out_msgs ?? []).some((m: any) =>
-        Number(m.value ?? 0) === nano && m.message?.trim() === "Gram Garden payout" &&
+        Number(m.value ?? 0) === nano && m.message?.trim() === "FIGGO Mine payout" &&
         (m.destination === destFriendly || m.destination === destRaw)));
       // Only accept txs newer than the snapshot window: caller passes seen
       // event ids; toncenter has no ids, so require utime within 3 min.
