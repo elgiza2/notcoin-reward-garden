@@ -30,24 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Game economy rules live in `src/lib/mining.ts` as pure functions with tests in `src/lib/mining.test.ts`; UI reads constants from there so values change in one place.
-- Player progress is client-side (localStorage via `useMining`) until a backend exists; never treat it as trusted for payouts.
-- Mining hook instances synchronize saved balances via same-origin events so rewards from shared ad controls update page balances immediately.
-- Wallet USD totals are market-value projections of token balances, never a new deposit ledger; quick swap presets use the existing conversion rules.
-- The mining hook settles completed sessions on hydration, clock ticks and app resume through the pure claim function; this credits rewards once without a manual collection action.
-- Live prices come from STON.fi via `pricesQuery`; the router uses the SSR query integration so first render matches the server.
-- Bottom navigation preloads its routes on render and keeps the shared price query cached across screens; this avoids loading page code and refreshing quotes on every tap while interval updates keep prices live.
-- TON Connect always uses the published `/tonconnect-manifest.json` identity; preview and -dev hosts can return 403 to wallets, so do not derive the manifest from the current browser origin.
-- Suspend the withdrawal drawer while TON Connect is open and restore it on modal close; this avoids competing focus traps and accidental dismissals.
-- Telegram welcome sends an asset-backed photo caption with verified sticker-set emoji IDs and styled buttons, with a native-emoji/link fallback on rejected formatting.
-- Never display a successful withdrawal request until a verified payout service actually accepts it; local balances cannot authorize payments.
-- Server catalogue prices and session rewards live in the pure economy module; wallet BOC submissions are stored locally as provisional purchases, never as verified payout authorization.
-- All game routes share AppScreen and bottom navigation; AppScreen scopes the interface language and each portal dialog declares its own direction so localization does not alter wallet SDK behavior. Route-specific layouts own imagery and read economy values from pure modules.
-- Every pop-up in the app renders through the shared PopSheet shell (bottom sheet, pastel header band, serif title, one sticky action); new dialogs reuse it instead of adding their own Dialog/Drawer markup, so dismissal rules and the look stay identical everywhere.
-- Telegram referrals use the isolated gemston_* tables, signed recent initData or verified private webhook updates, and immutable first-registration attribution; this prevents forged identities and invite rebinding.
-- Referral counts and reward balances come from server-only functions; only service-written verified withdrawal receipts qualify friends and create one reward per invitee, never browser flags or local balances.
-- Adsgram rewards count only when the ad finished, the player left the app during it (tap), and the Reward URL recorded a server-side view; client claims consume one view via signed initData.
-- Random ad opportunities use opt-in rewarded offers through the shared screen hook and the existing reward verification; this preserves the configured rewarded block without forcing rewarded ads or interrupting dialogs.
-
-- Reference-driven visual styling lives in the shared CSS tokens and route layouts; uploaded screenshots remain references rather than app assets so original controls and economy stay functional.
-- Missions are stored in the nors_tasks table and edited only via password-checked server functions behind /101; the app reads them through tasksQuery.
+- Gram Garden: same mechanics as Bo (hidden-ore-rivalry), different emerald/gold design. Economy constants live in `src/lib/nrg-economy.ts` (verification 0.05 GRAM, task/referral 0.001, ad milestone 1000 clicked = 0.3, server tiers s0-s9, contests, 7-day referral offer tiers 10/20/50/100 = 0.10/0.25/0.6/1.5 no stacking).
+- Tables are `nrg_*` in Supabase Apps 1 (`nrg-schema.sql`); server reads `NRG_SUPABASE_*` env first. RLS on, service-role only; never trust client-sent user id (Telegram initData auth).
+- Payout pool/profit data is internal only (admin /101); users never see pool numbers. Withdrawals: no minimum, automatic after anti-scam review, owner bypasses pool.
+- English is the default language everywhere; Arabic/ru/fa only from explicit saved `nrg_lang`.
+- Bot token secret is `NRG_BOT_TOKEN`; placeholder bot username `GramGardenBot` must be replaced with the real BotFather username before launch. Channels come from `WITHDRAWALS_CHANNEL_ID` / `COMMUNITY_CHANNEL_ID` secrets (bot must be admin); no channel is hardcoded.
+- Secrets live in Lovable only, never in the repo. See README.md setup checklist.

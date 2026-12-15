@@ -1,88 +1,120 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useTonAddress, useTonConnectUI } from "@tonconnect/ui-react";
-import { Cpu, ArrowUpRight, Check, ChevronLeft, ChevronRight, Loader2, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
-import { AppScreen } from "@/components/gram/AppScreen";
-import { UserHeader } from "@/components/gram/UserHeader";
-import { Button } from "@/components/ui/button";
-import { PopSheet } from "@/components/gram/PopSheet";
-import { useMining } from "@/hooks/use-mining";
-import { SERVERS, serverSessionReward } from "@/lib/mining";
-import { serverPurchaseTx, shortAddress } from "@/lib/payments";
+import { useState } from "react";
+import { Check } from "lucide-react";
+import { toast } from "@/lib/notify";
+import ZroPage, { Section } from "@/components/zro/ZroPage";
+import ActivationCard from "@/components/zro/ActivationCard";
+import { act, initData, useZro } from "@/hooks/use-zro";
+import { usePay } from "@/hooks/use-pay";
+import { usePendingMined } from "@/hooks/use-pending-mined";
+import { GRAM_ICON, SERVER_IMAGES } from "@/lib/zro-assets";
+import { SERVERS, formatPower, serverDailyGram, serverTier } from "@/lib/nrg-economy";
+import { zroMiningClaim } from "@/lib/zro.functions";
 
 export const Route = createFileRoute("/servers")({
-  head: () => ({ meta: [
-    { title: "Servers — nors" },
-    { name: "description", content: "NOT mining servers from 1 TON. Buy a server as an alternative to withdrawal referrals." },
-    { property: "og:title", content: "Servers — nors" },
-    { property: "og:description", content: "Choose your mining server and pay from your connected TON wallet." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ] }),
   component: ServersPage,
+  head: () => ({
+    meta: [
+      { title: "السيرفرات — Gram Garden" },
+      { name: "description", content: "سيرفرات تعدين GRAM: رقّي سيرفرك وعدّن أسرع." },
+      { property: "og:title", content: "السيرفرات — Gram Garden" },
+      { property: "og:description", content: "سيرفرات تعدين GRAM: رقّي سيرفرك وعدّن أسرع." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
 });
 
 function ServersPage() {
-  const { state, recordPurchase } = useMining();
-  const [tonConnectUI] = useTonConnectUI();
-  const address = useTonAddress();
-  const [page, setPage] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
+  const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  useEffect(() => tonConnectUI.onModalStateChange((modal) => setModalOpen(modal.status === "opened")), [tonConnectUI]);
-  const selected = SERVERS.find((s) => s.id === selectedId);
-  const owned = (id: string) => state.serverPurchases.some((p) => p.serverId === id);
+  const payer = usePay();
+  const tier = serverTier(me?.server);
+  const pending = usePendingMined(me);
 
-  const buy = async () => {
-    if (!selected || busy || owned(selected.id)) return;
-    setError(null);
-    if (!address) {
-      setModalOpen(true);
-      try { await tonConnectUI.openModal(); } catch { setModalOpen(false); setError("Could not open your wallet. Please try again."); }
-      return;
-    }
+  const claim = async () => {
     setBusy(true);
-    try {
-      const result = await tonConnectUI.sendTransaction(serverPurchaseTx(selected.id));
-      if (!result.boc) throw new Error("Wallet did not return a transaction");
-      recordPurchase(selected.id, result.boc);
-      setSubmitted(true);
-    } catch {
-      setError("Purchase not completed. Your wallet may have cancelled the transaction. Please try again.");
-    } finally { setBusy(false); }
+    const r = await act(() => zroMiningClaim({ data: { initData: initData() } }));
+    if (r) { set(r.me); toast(`جمعت ${r.mined} GRAM من التعدين`); }
+    setBusy(false);
+  };
+  const buyServer = async (id: string, price: number) => {
+    if (await payer.pay("S", price, id)) toast("السيرفر الجديد اشتغل");
   };
 
-  return <AppScreen>
-    <UserHeader balance={state.coins} />
-    <header className="page-heading" data-enter><div><h1>A little more power.</h1><p>Find your next upgrade among 90 rigs.</p></div></header><div className="rig-summary"><Cpu className="h-8 w-8 text-primary" /><div><strong className="num">{state.serverPurchases.length}</strong><span>Rigs saved on your device</span></div><div><strong className="num">+{serverSessionReward(state)} NOT</strong><span>Extra per session</span></div></div>
-    <div className="hardware-list" data-enter>{SERVERS.slice(page * 9,page * 9 + 9).map(server => <article key={server.id} className="hardware-row"><div><span className="kicker">MINING RIG · {server.priceTon}</span><h2>Server {String(server.priceTon).padStart(2,"0")}</h2><p>Session reward <bdi>+{server.sessionReward} NOT</bdi></p></div><div className="hardware-price"><strong className="num">{server.priceTon} TON</strong><Button aria-label={`Select server ${server.priceTon}`} variant={owned(server.id) ? "secondary" : "default"} disabled={owned(server.id)} onClick={() => { setSelectedId(server.id); setSubmitted(false); setError(null); }}>{owned(server.id) ? <><Check />Submitted</> : <>Select<ArrowUpRight /></>}</Button></div></article>)}</div>
-    <div className="mt-6 flex items-center justify-between"><Button variant="outline" size="icon" aria-label="Previous servers" disabled={page === 0} onClick={() => setPage(p => p-1)}><ChevronLeft /></Button><span className="num text-xs text-muted-foreground">{page+1} / 10</span><Button variant="outline" size="icon" aria-label="Next servers" disabled={page === 9} onClick={() => setPage(p => p+1)}><ChevronRight /></Button></div>
-    <p className="mt-5 text-xs text-muted-foreground">Purchases are saved locally and unverified. Real payouts are unavailable; rewards are not guaranteed returns.</p>
-    <PopSheet
-      open={selected != null && !modalOpen}
-      onClose={() => { if (!busy) setSelectedId(null); }}
-      kicker="MINING RIG"
-      title={submitted ? "Transaction submitted" : selected?.name ?? "Mining rig"}
-      subtitle={submitted ? "Saved on this device only. Blockchain confirmation and real payouts are unavailable." : "Approve the server purchase in your TON wallet."}
-      tone="butter"
-      locked={busy}
-      footer={selected && (submitted
-        ? <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" onClick={() => setSelectedId(null)}><Check />Done</Button>
-        : <Button className="pop-primary bg-peach-gradient text-lg font-bold text-primary-foreground shadow-peach" disabled={busy} onClick={buy}>{busy ? <Loader2 className="animate-spin" /> : <Wallet />}{busy ? "Waiting for wallet…" : address ? `Pay ${selected.priceTon} TON` : "Connect wallet"}</Button>)}
-    >
-      {selected && <>
-        
-        <div className="pop-lines">
-          <div className="pop-line"><span>Price</span><b>{selected.priceTon} TON</b></div>
-          <div className="pop-line"><span>Extra per session</span><b>{selected.sessionReward} NOT</b></div>
-          <div className="pop-line"><span>Wallet</span><b>{address ? shortAddress(address) : "Not connected"}</b></div>
+  return (
+    <ZroPage>
+      {me && !me.verified && <ActivationCard />}
+
+      <div className="surface flex flex-col gap-4 rounded-[28px] p-5">
+        <div className="flex items-center gap-3">
+          <img src={SERVER_IMAGES[tier.id]} alt={tier.name} className="h-16 w-12 shrink-0 rounded-2xl object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">سيرفرك الحالي</p>
+            <p className="font-display text-lg font-extrabold">{tier.name}</p>
+            <p className="text-xs text-muted-foreground">
+              قوة <span dir="ltr" className="font-bold text-foreground">{formatPower(tier)}</span> ·{" "}
+              <span dir="ltr">{tier.ratePerHour}</span> GRAM/ساعة ·{" "}
+              <span dir="ltr">{serverDailyGram(tier)}</span> GRAM/يوم · تخزين {tier.storageHours} ساعة
+            </p>
+          </div>
+          <div className="text-left">
+            <p dir="ltr" className="font-display text-xl font-extrabold tabular-nums text-accent">{pending.toFixed(6)}</p>
+            <p className="text-[11px] text-muted-foreground">GRAM جاهز للجمع</p>
+          </div>
         </div>
-        <p className="pop-note">A server replaces referrals only, not the withdrawal fee. Network fees may apply.</p>
-        {error && <p role="alert" className="pop-error">{error}</p>}
-      </>}
-    </PopSheet>
-  </AppScreen>;
+        <button type="button" disabled={busy || !me?.verified || pending <= 0} onClick={claim} className="btn-glossy btn-accent pressable flex h-12 items-center justify-center rounded-full font-display text-base font-extrabold disabled:opacity-60">
+          {me?.verified ? "اجمع التعدين" : "فعّل حسابك الأول عشان تعدّن"}
+        </button>
+      </div>
+
+      <Section title="السيرفرات">
+        <div className="flex flex-col gap-3">
+          {SERVERS.map((sv) => {
+            const current = me?.server === sv.id;
+            return (
+              <div key={sv.id} className={`surface flex items-stretch gap-4 overflow-hidden rounded-[26px] p-3 ${current ? "ring-2 ring-accent/70" : ""}`}>
+                <img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="h-32 w-24 shrink-0 rounded-[20px] object-cover" />
+                <div className="flex min-w-0 flex-1 flex-col py-1">
+                  <p className="font-display text-lg font-extrabold">{sv.name}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    قوة <span dir="ltr" className="font-bold text-foreground">{formatPower(sv)}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    <span dir="ltr">{sv.ratePerHour}</span> GRAM/ساعة · <span dir="ltr">{serverDailyGram(sv)}</span> GRAM/يوم
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    تخزين {sv.storageHours} ساعة
+                    {sv.ratePerHour > tier.ratePerHour && (
+                      <> · الترقية تزودك <span dir="ltr" className="font-bold text-accent">+{Math.round((sv.ratePerHour - tier.ratePerHour) * 24 * 1e6) / 1e6}</span> GRAM/يوم</>
+                    )}
+                  </p>
+                  <div className="mt-auto pt-3">
+                    {current ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-4 py-2 font-display text-sm font-bold text-accent">
+                        <Check className="h-4 w-4" /> شغال دلوقتي
+                      </span>
+                    ) : sv.priceGram > 0 ? (
+                      <button
+                        type="button"
+                        disabled={busy || payer.busy}
+                        onClick={() => buyServer(sv.id, sv.priceGram)}
+                        className="btn-glossy btn-accent pressable inline-flex items-center gap-1.5 rounded-full px-5 py-2 font-display text-sm font-extrabold disabled:opacity-60"
+                      >
+                        اشتري بـ <span dir="ltr">{sv.priceGram}</span>
+                        <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" />
+                      </button>
+                    ) : (
+                      <span className="inline-block rounded-full border border-border px-4 py-2 font-display text-sm font-bold text-muted-foreground">مجاني مع التفعيل</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-center text-xs text-muted-foreground">لما ترقّي، التعدين اللي اتجمع بيتحول لرصيدك على طول.</p>
+      </Section>
+    </ZroPage>
+  );
 }

@@ -1,38 +1,36 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { initData } from "@/hooks/use-zro";
+import { zroContests, zroInvites, zroMe, zroTasks } from "@/lib/zro.functions";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { initialRoute, parseStartParam } from "@/lib/start-param";
+import { InlineNotices } from "@/lib/notify";
+import { startI18n } from "@/lib/i18n";
+import BottomNav from "@/components/zro/BottomNav";
+import AutoAds from "@/components/zro/AutoAds";
 
+import { runBackOverride } from "@/lib/tg-back";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { initTelegramFullscreen } from "../lib/telegram";
-import { tonManifestUrl } from "../lib/tonconnect";
-import { TonConnectUIProvider } from "@tonconnect/ui-react";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+        <h1 className="font-display text-7xl font-extrabold">404</h1>
+        <p className="mt-2 text-sm text-muted-foreground">الصفحة دي مش موجودة.</p>
+        <Link to="/" className="btn-glossy btn-accent mt-6 inline-flex rounded-full px-6 py-2.5 font-display font-bold">
+          ارجع للتعدين
+        </Link>
       </div>
     </div>
   );
@@ -44,33 +42,19 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
+        <h1 className="font-display text-xl font-bold">حصلت مشكلة في التحميل</h1>
+        <button
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
+          className="btn-glossy btn-accent mt-6 inline-flex rounded-full px-6 py-2.5 font-display font-bold"
+        >
+          حاول تاني
+        </button>
       </div>
     </div>
   );
@@ -78,28 +62,31 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
-      { name: "theme-color", content: "#0d0c11" },
-      { title: "nors" },
-      { name: "description", content: "Mine NOT on Telegram and cash out in GRAM." },
-      { property: "og:title", content: "nors" },
-      { property: "og:description", content: "Mine NOT on Telegram and cash out in GRAM." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover",
+      },
+      { name: "theme-color", content: "#06231a" },
+      { title: "Gram Garden" },
+      { name: "description", content: "Mine GRAM with mining servers and withdraw to your wallet." },
     ],
     links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: appCss,
+        href: "https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=Rubik:wght@400;500;600;700&display=swap",
       },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
-    scripts: [{ src: "https://telegram.org/js/telegram-web-app.js?59" }, { src: "https://sad.adsgram.ai/js/sad.min.js" }],
+    scripts: [
+      { src: "https://telegram.org/js/telegram-web-app.js" },
+      { src: "https://libtl.com/sdk.js", "data-zone": "12288175", "data-sdk": "show_12288175", async: true } as any,
+      { src: "https://sad.adsgram.ai/js/sad.min.js", async: true },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -109,7 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -123,14 +110,79 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => initTelegramFullscreen(), []);
-
   return (
     <QueryClientProvider client={queryClient}>
-      <TonConnectUIProvider manifestUrl={tonManifestUrl()}>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </TonConnectUIProvider>
+      <InlineNotices />
+      <TelegramChrome />
+      <Outlet />
+      <AutoAds />
+      <BottomNav />
     </QueryClientProvider>
   );
+}
+
+/** Full-screen Telegram app: Telegram's own back button replaces in-app back links. */
+function TelegramChrome() {
+  const { pathname } = useLocation();
+  const router = useRouter();
+  const qc = useQueryClient();
+  // Warm every page's data once at app open so switching tabs is instant.
+  useEffect(() => {
+    const d = { data: { initData: initData() } };
+    const pre = [
+      ["zro-me", () => zroMe(d)], ["zro-tasks", () => zroTasks(d)], ["zro-invites", () => zroInvites(d)],
+      ["hor-contests", () => zroContests(d)],
+    ] as const;
+    for (const [k, fn] of pre) qc.prefetchQuery({ queryKey: [k], queryFn: fn as () => Promise<unknown> });
+    for (const r of ["/", "/servers", "/contests", "/rewards", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
+  }, [qc, router]);
+  // Start after hydration settles so translated text never clashes with server HTML.
+  useEffect(() => { const id = setTimeout(startI18n, 400); return () => clearTimeout(id); }, []);
+  useEffect(() => {
+    const tg = (window as any).Telegram?.WebApp;
+    tg?.ready?.();
+    tg?.expand?.();
+    tg?.disableVerticalSwipes?.();
+    try { if (tg?.isVersionAtLeast?.("8.0")) tg.requestFullscreen?.(); } catch { /* older client */ }
+    if (tg?.platform && tg.platform !== "unknown") document.documentElement.classList.add("tg-app");
+  }, []);
+  // App-open routing: startapp=101/admin (or a direct /101 web_app link)
+  // lands on the admin panel; first visit otherwise goes to welcome.
+  // The start_param is polled briefly because the Telegram SDK can populate
+  // it after mount, and URL sources are checked too. `adminHandled` is
+  // in-memory per app open — reopening with startapp=101 works every time
+  // (the old sessionStorage flag blocked every open after the first).
+  const adminHandled = useRef(false);
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+  useEffect(() => {
+    let stop = false;
+    const check = () => {
+      if (stop) return true;
+      const sp = parseStartParam({
+        sdkStartParam: (window as any).Telegram?.WebApp?.initDataUnsafe?.start_param,
+        search: window.location.search, hash: window.location.hash,
+      });
+      const to = initialRoute({
+        pathname: pathnameRef.current, startParam: sp,
+        welcomed: !!localStorage.getItem("zro_welcomed"), adminHandled: adminHandled.current,
+      });
+      if (to === "/101" || pathnameRef.current === "/101") adminHandled.current = true;
+      if (to) router.navigate({ to });
+      return !!sp; // keep polling only while the SDK may still deliver it
+    };
+    if (check()) return;
+    const id = setInterval(() => { if (check()) clearInterval(id); }, 150);
+    const timeout = setTimeout(() => clearInterval(id), 3000);
+    return () => { stop = true; clearInterval(id); clearTimeout(timeout); };
+  }, [router]);
+  useEffect(() => {
+    const bb = (window as any).Telegram?.WebApp?.BackButton;
+    if (!bb) return;
+    const back = () => { if (runBackOverride()) return; if (window.history.length > 1) router.history.back(); else router.navigate({ to: "/" }); };
+    if (pathname === "/" || pathname === "/welcome") bb.hide(); else bb.show();
+    bb.onClick(back);
+    return () => bb.offClick(back);
+  }, [pathname, router]);
+  return null;
 }

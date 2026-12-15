@@ -11,14 +11,21 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R101RouteImport } from './routes/101'
-import { Route as ReferRouteImport } from './routes/refer'
+import { Route as ContestsRouteImport } from './routes/contests'
+import { Route as GamesRouteImport } from './routes/games'
+import { Route as RewardsRouteImport } from './routes/rewards'
+import { Route as SeasonRouteImport } from './routes/season'
 import { Route as ServersRouteImport } from './routes/servers'
-import { Route as TasksRouteImport } from './routes/tasks'
-import { Route as TonconnectManifestDotjsonRouteImport } from './routes/tonconnect-manifest[.]json'
+import { Route as SpinRouteImport } from './routes/spin'
+import { Route as StoreRouteImport } from './routes/store'
 import { Route as WalletRouteImport } from './routes/wallet'
-import { Route as ApiPublicAdsgramRewardRouteImport } from './routes/api/public/adsgram/reward'
-import { Route as ApiPublicTelegramDailyPostRouteImport } from './routes/api/public/telegram/daily-post'
-import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public/community/first'
+import { Route as ApiPublicContestsTickRouteImport } from './routes/api/public/contests/tick'
+import { Route as ApiPublicOfferBroadcastRouteImport } from './routes/api/public/offer/broadcast'
+import { Route as ApiPublicOfferCommunityRouteImport } from './routes/api/public/offer/community'
+import { Route as ApiPublicPayoutRetryRouteImport } from './routes/api/public/payout/retry'
+import { Route as ApiPublicZroBotRouteImport } from './routes/api/public/zro/bot'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,9 +37,24 @@ const R101Route = R101RouteImport.update({
   path: '/101',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReferRoute = ReferRouteImport.update({
-  id: '/refer',
-  path: '/refer',
+const ContestsRoute = ContestsRouteImport.update({
+  id: '/contests',
+  path: '/contests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamesRoute = GamesRouteImport.update({
+  id: '/games',
+  path: '/games',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RewardsRoute = RewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SeasonRoute = SeasonRouteImport.update({
+  id: '/season',
+  path: '/season',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServersRoute = ServersRouteImport.update({
@@ -40,127 +62,193 @@ const ServersRoute = ServersRouteImport.update({
   path: '/servers',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TasksRoute = TasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
+const SpinRoute = SpinRouteImport.update({
+  id: '/spin',
+  path: '/spin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TonconnectManifestDotjsonRoute =
-  TonconnectManifestDotjsonRouteImport.update({
-    id: '/tonconnect-manifest.json',
-    path: '/tonconnect-manifest.json',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const StoreRoute = StoreRouteImport.update({
+  id: '/store',
+  path: '/store',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicAdsgramRewardRoute = ApiPublicAdsgramRewardRouteImport.update({
-  id: '/api/public/adsgram/reward',
-  path: '/api/public/adsgram/reward',
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicTelegramDailyPostRoute =
-  ApiPublicTelegramDailyPostRouteImport.update({
-    id: '/api/public/telegram/daily-post',
-    path: '/api/public/telegram/daily-post',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicTelegramWebhookRoute =
-  ApiPublicTelegramWebhookRouteImport.update({
-    id: '/api/public/telegram/webhook',
-    path: '/api/public/telegram/webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const ApiPublicCommunityFirstRoute = ApiPublicCommunityFirstRouteImport.update({
+  id: '/api/public/community/first',
+  path: '/api/public/community/first',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicContestsTickRoute = ApiPublicContestsTickRouteImport.update({
+  id: '/api/public/contests/tick',
+  path: '/api/public/contests/tick',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOfferBroadcastRoute = ApiPublicOfferBroadcastRouteImport.update({
+  id: '/api/public/offer/broadcast',
+  path: '/api/public/offer/broadcast',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOfferCommunityRoute = ApiPublicOfferCommunityRouteImport.update({
+  id: '/api/public/offer/community',
+  path: '/api/public/offer/community',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPayoutRetryRoute = ApiPublicPayoutRetryRouteImport.update({
+  id: '/api/public/payout/retry',
+  path: '/api/public/payout/retry',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicZroBotRoute = ApiPublicZroBotRouteImport.update({
+  id: '/api/public/zro/bot',
+  path: '/api/public/zro/bot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/101': typeof R101Route
-  '/refer': typeof ReferRoute
+  '/contests': typeof ContestsRoute
+  '/games': typeof GamesRoute
+  '/rewards': typeof RewardsRoute
+  '/season': typeof SeasonRoute
   '/servers': typeof ServersRoute
-  '/tasks': typeof TasksRoute
-  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
+  '/spin': typeof SpinRoute
+  '/store': typeof StoreRoute
   '/wallet': typeof WalletRoute
-  '/api/public/adsgram/reward': typeof ApiPublicAdsgramRewardRoute
-  '/api/public/telegram/daily-post': typeof ApiPublicTelegramDailyPostRoute
-  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/welcome': typeof WelcomeRoute
+  '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/contests/tick': typeof ApiPublicContestsTickRoute
+  '/api/public/offer/broadcast': typeof ApiPublicOfferBroadcastRoute
+  '/api/public/offer/community': typeof ApiPublicOfferCommunityRoute
+  '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
+  '/api/public/zro/bot': typeof ApiPublicZroBotRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/101': typeof R101Route
-  '/refer': typeof ReferRoute
+  '/contests': typeof ContestsRoute
+  '/games': typeof GamesRoute
+  '/rewards': typeof RewardsRoute
+  '/season': typeof SeasonRoute
   '/servers': typeof ServersRoute
-  '/tasks': typeof TasksRoute
-  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
+  '/spin': typeof SpinRoute
+  '/store': typeof StoreRoute
   '/wallet': typeof WalletRoute
-  '/api/public/adsgram/reward': typeof ApiPublicAdsgramRewardRoute
-  '/api/public/telegram/daily-post': typeof ApiPublicTelegramDailyPostRoute
-  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/welcome': typeof WelcomeRoute
+  '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/contests/tick': typeof ApiPublicContestsTickRoute
+  '/api/public/offer/broadcast': typeof ApiPublicOfferBroadcastRoute
+  '/api/public/offer/community': typeof ApiPublicOfferCommunityRoute
+  '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
+  '/api/public/zro/bot': typeof ApiPublicZroBotRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/101': typeof R101Route
-  '/refer': typeof ReferRoute
+  '/contests': typeof ContestsRoute
+  '/games': typeof GamesRoute
+  '/rewards': typeof RewardsRoute
+  '/season': typeof SeasonRoute
   '/servers': typeof ServersRoute
-  '/tasks': typeof TasksRoute
-  '/tonconnect-manifest.json': typeof TonconnectManifestDotjsonRoute
+  '/spin': typeof SpinRoute
+  '/store': typeof StoreRoute
   '/wallet': typeof WalletRoute
-  '/api/public/adsgram/reward': typeof ApiPublicAdsgramRewardRoute
-  '/api/public/telegram/daily-post': typeof ApiPublicTelegramDailyPostRoute
-  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/welcome': typeof WelcomeRoute
+  '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/contests/tick': typeof ApiPublicContestsTickRoute
+  '/api/public/offer/broadcast': typeof ApiPublicOfferBroadcastRoute
+  '/api/public/offer/community': typeof ApiPublicOfferCommunityRoute
+  '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
+  '/api/public/zro/bot': typeof ApiPublicZroBotRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/101'
-    | '/refer'
+    | '/contests'
+    | '/games'
+    | '/rewards'
+    | '/season'
     | '/servers'
-    | '/tasks'
-    | '/tonconnect-manifest.json'
+    | '/spin'
+    | '/store'
     | '/wallet'
-    | '/api/public/adsgram/reward'
-    | '/api/public/telegram/daily-post'
-    | '/api/public/telegram/webhook'
+    | '/welcome'
+    | '/api/public/community/first'
+    | '/api/public/contests/tick'
+    | '/api/public/offer/broadcast'
+    | '/api/public/offer/community'
+    | '/api/public/payout/retry'
+    | '/api/public/zro/bot'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/101'
-    | '/refer'
+    | '/contests'
+    | '/games'
+    | '/rewards'
+    | '/season'
     | '/servers'
-    | '/tasks'
-    | '/tonconnect-manifest.json'
+    | '/spin'
+    | '/store'
     | '/wallet'
-    | '/api/public/adsgram/reward'
-    | '/api/public/telegram/daily-post'
-    | '/api/public/telegram/webhook'
+    | '/welcome'
+    | '/api/public/community/first'
+    | '/api/public/contests/tick'
+    | '/api/public/offer/broadcast'
+    | '/api/public/offer/community'
+    | '/api/public/payout/retry'
+    | '/api/public/zro/bot'
   id:
     | '__root__'
     | '/'
     | '/101'
-    | '/refer'
+    | '/contests'
+    | '/games'
+    | '/rewards'
+    | '/season'
     | '/servers'
-    | '/tasks'
-    | '/tonconnect-manifest.json'
+    | '/spin'
+    | '/store'
     | '/wallet'
-    | '/api/public/adsgram/reward'
-    | '/api/public/telegram/daily-post'
-    | '/api/public/telegram/webhook'
+    | '/welcome'
+    | '/api/public/community/first'
+    | '/api/public/contests/tick'
+    | '/api/public/offer/broadcast'
+    | '/api/public/offer/community'
+    | '/api/public/payout/retry'
+    | '/api/public/zro/bot'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R101Route: typeof R101Route
-  ReferRoute: typeof ReferRoute
+  ContestsRoute: typeof ContestsRoute
+  GamesRoute: typeof GamesRoute
+  RewardsRoute: typeof RewardsRoute
+  SeasonRoute: typeof SeasonRoute
   ServersRoute: typeof ServersRoute
-  TasksRoute: typeof TasksRoute
-  TonconnectManifestDotjsonRoute: typeof TonconnectManifestDotjsonRoute
+  SpinRoute: typeof SpinRoute
+  StoreRoute: typeof StoreRoute
   WalletRoute: typeof WalletRoute
-  ApiPublicAdsgramRewardRoute: typeof ApiPublicAdsgramRewardRoute
-  ApiPublicTelegramDailyPostRoute: typeof ApiPublicTelegramDailyPostRoute
-  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
+  WelcomeRoute: typeof WelcomeRoute
+  ApiPublicCommunityFirstRoute: typeof ApiPublicCommunityFirstRoute
+  ApiPublicContestsTickRoute: typeof ApiPublicContestsTickRoute
+  ApiPublicOfferBroadcastRoute: typeof ApiPublicOfferBroadcastRoute
+  ApiPublicOfferCommunityRoute: typeof ApiPublicOfferCommunityRoute
+  ApiPublicPayoutRetryRoute: typeof ApiPublicPayoutRetryRoute
+  ApiPublicZroBotRoute: typeof ApiPublicZroBotRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -179,11 +267,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof R101RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/refer': {
-      id: '/refer'
-      path: '/refer'
-      fullPath: '/refer'
-      preLoaderRoute: typeof ReferRouteImport
+    '/contests': {
+      id: '/contests'
+      path: '/contests'
+      fullPath: '/contests'
+      preLoaderRoute: typeof ContestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/games': {
+      id: '/games'
+      path: '/games'
+      fullPath: '/games'
+      preLoaderRoute: typeof GamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rewards': {
+      id: '/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof RewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/season': {
+      id: '/season'
+      path: '/season'
+      fullPath: '/season'
+      preLoaderRoute: typeof SeasonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/servers': {
@@ -193,18 +302,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServersRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tasks': {
-      id: '/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof TasksRouteImport
+    '/spin': {
+      id: '/spin'
+      path: '/spin'
+      fullPath: '/spin'
+      preLoaderRoute: typeof SpinRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tonconnect-manifest.json': {
-      id: '/tonconnect-manifest.json'
-      path: '/tonconnect-manifest.json'
-      fullPath: '/tonconnect-manifest.json'
-      preLoaderRoute: typeof TonconnectManifestDotjsonRouteImport
+    '/store': {
+      id: '/store'
+      path: '/store'
+      fullPath: '/store'
+      preLoaderRoute: typeof StoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wallet': {
@@ -214,25 +323,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/adsgram/reward': {
-      id: '/api/public/adsgram/reward'
-      path: '/api/public/adsgram/reward'
-      fullPath: '/api/public/adsgram/reward'
-      preLoaderRoute: typeof ApiPublicAdsgramRewardRouteImport
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/telegram/daily-post': {
-      id: '/api/public/telegram/daily-post'
-      path: '/api/public/telegram/daily-post'
-      fullPath: '/api/public/telegram/daily-post'
-      preLoaderRoute: typeof ApiPublicTelegramDailyPostRouteImport
+    '/api/public/community/first': {
+      id: '/api/public/community/first'
+      path: '/api/public/community/first'
+      fullPath: '/api/public/community/first'
+      preLoaderRoute: typeof ApiPublicCommunityFirstRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/telegram/webhook': {
-      id: '/api/public/telegram/webhook'
-      path: '/api/public/telegram/webhook'
-      fullPath: '/api/public/telegram/webhook'
-      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
+    '/api/public/contests/tick': {
+      id: '/api/public/contests/tick'
+      path: '/api/public/contests/tick'
+      fullPath: '/api/public/contests/tick'
+      preLoaderRoute: typeof ApiPublicContestsTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/offer/broadcast': {
+      id: '/api/public/offer/broadcast'
+      path: '/api/public/offer/broadcast'
+      fullPath: '/api/public/offer/broadcast'
+      preLoaderRoute: typeof ApiPublicOfferBroadcastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/offer/community': {
+      id: '/api/public/offer/community'
+      path: '/api/public/offer/community'
+      fullPath: '/api/public/offer/community'
+      preLoaderRoute: typeof ApiPublicOfferCommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/payout/retry': {
+      id: '/api/public/payout/retry'
+      path: '/api/public/payout/retry'
+      fullPath: '/api/public/payout/retry'
+      preLoaderRoute: typeof ApiPublicPayoutRetryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/zro/bot': {
+      id: '/api/public/zro/bot'
+      path: '/api/public/zro/bot'
+      fullPath: '/api/public/zro/bot'
+      preLoaderRoute: typeof ApiPublicZroBotRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -241,14 +378,21 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R101Route: R101Route,
-  ReferRoute: ReferRoute,
+  ContestsRoute: ContestsRoute,
+  GamesRoute: GamesRoute,
+  RewardsRoute: RewardsRoute,
+  SeasonRoute: SeasonRoute,
   ServersRoute: ServersRoute,
-  TasksRoute: TasksRoute,
-  TonconnectManifestDotjsonRoute: TonconnectManifestDotjsonRoute,
+  SpinRoute: SpinRoute,
+  StoreRoute: StoreRoute,
   WalletRoute: WalletRoute,
-  ApiPublicAdsgramRewardRoute: ApiPublicAdsgramRewardRoute,
-  ApiPublicTelegramDailyPostRoute: ApiPublicTelegramDailyPostRoute,
-  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
+  WelcomeRoute: WelcomeRoute,
+  ApiPublicCommunityFirstRoute: ApiPublicCommunityFirstRoute,
+  ApiPublicContestsTickRoute: ApiPublicContestsTickRoute,
+  ApiPublicOfferBroadcastRoute: ApiPublicOfferBroadcastRoute,
+  ApiPublicOfferCommunityRoute: ApiPublicOfferCommunityRoute,
+  ApiPublicPayoutRetryRoute: ApiPublicPayoutRetryRoute,
+  ApiPublicZroBotRoute: ApiPublicZroBotRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

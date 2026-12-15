@@ -1,0 +1,103 @@
+// Anti-scam review before an automatic payout. Deterministic rules produce a
+// risk score + reasons; when AI_REVIEW_API_KEY is configured an OpenAI-
+// compatible model also reviews borderline/large requests. High risk holds
+// the withdrawal pending in /101 with the reasons; low risk auto-sends.
+// Legit small withdrawals are never blocked by default.
+import { AD_MILESTONE_ADS, AD_MILESTONE_GRAM, INVITE_REWARD_GRAM, TASK_REWARD_GRAM, serverTier } from "./nrg-economy";
+
+export type ReviewFacts = {
+  amount: number;
+  accountAgeHours: number;
+  adsLastHour: number;
+  adsLastDay: number;
+  adsWatchedTotal: number;
+  sameWalletAccounts: number;
+  referralLoop: boolean;
+  invitees: number;
+  verifiedInvitees: number;
+  taskClaims: number;
+  contestPrizes: number;
+  paidWithdrawalsTotal: number;
+  withdrawalsLastDay: number;
+  miningServer: string | null;
+  balanceBefore: number;
+};
+export type Review = { score: number; reasons: string[]; verdict: "approve" | "hold"; ai?: string };
+
+/** Upper bound of what this account could legitimately have earned. Per ad
+ *  at most TASK_REWARD_GRAM (sponsored task; also covers legacy chest GRAM
+ *  earned before its 2026-12-15 cancellation) plus the milestone rate. */
+export function earningsBound(f: ReviewFacts): number {
+  const ads = f.adsWatchedTotal * (TASK_REWARD_GRAM + AD_MILESTONE_GRAM / AD_MILESTONE_ADS);
+  const mining = f.accountAgeHours * serverTier(f.miningServer).ratePerHour;
+  return ads + mining + f.taskClaims * TASK_REWARD_GRAM + f.invitees * INVITE_REWARD_GRAM + f.contestPrizes;
+}
+
+export function scoreReview(f: ReviewFacts): Review {
+  const reasons: string[] = [];
+  let score = 0;
+  const add = (points: number, reason: string) => { score += points; reasons.push(reason); };
+
+  // Impossible ad-click velocity (a clicked ad takes ~15s+ end to end).
+  if (f.adsLastHour > 180) add(60, `سرعة إعلانات مستحيلة: ${f.adsLastHour} إعلان مضغوط في ساعة`);
+  else if (f.adsLastHour > 120) add(35, `سرعة إعلانات عالية جدًا: ${f.adsLastHour} في ساعة`);
+  else if (f.adsLastHour > 80) add(15, `سرعة إعلانات عالية: ${f.adsLastHour} في ساعة`);
+  if (f.adsLastDay > 2000) add(40, `${f.adsLastDay} إعلان مضغوط في يوم واحد`);
+
+  // Fresh account pulling real money out.
+  if (f.accountAgeHours < 1 && f.amount > 0.5) add(35, "حساب عمره أقل من ساعة وبيسحب مبلغ كبير");
+  else if (f.accountAgeHours < 24 && f.amount > 5) add(25, "حساب جديد (أقل من يوم) وبيسحب مبلغ كبير");
+
+  // Same payout wallet shared by many accounts (multi-account farm).
+  if (f.sameWalletAccounts > 4) add(45, `نفس المحفظة مربوطة بـ ${f.sameWalletAccounts} حسابات`);
+  else if (f.sameWalletAccounts > 2) add(25, `نفس المحفظة مربوطة بـ ${f.sameWalletAccounts} حسابات`);
+
+  if (f.referralLoop) add(40, "حلقة إحالة: الداعي والمدعو بيدعوا بعض");
+
+  // Referral farm: many invitees, almost none paid activation, big withdraw.
+  if (f.invitees >= 20 && f.verifiedInvitees / f.invitees < 0.05 && f.amount > 2)
+    add(20, `مدعوين كتير (${f.invitees}) وقلة منهم فعّلوا (${f.verifiedInvitees})`);
+
+  // Balance far above anything the account could have earned.
+  const bound = earningsBound(f);
+  const lifetime = f.amount + f.paidWithdrawalsTotal;
+  if (lifetime > bound * 2 + 2) add(60, `السحب (${lifetime.toFixed(2)}) أكبر بكتير من أقصى كسب ممكن (${bound.toFixed(2)})`);
+  else if (lifetime > bound * 1.5 + 1) add(30, `السحب (${lifetime.toFixed(2)}) أعلى من الكسب المتوقع (${bound.toFixed(2)})`);
+
+  if (f.withdrawalsLastDay >= 10) add(20, `${f.withdrawalsLastDay} طلبات سحب في يوم واحد`);
+
+  score = Math.min(100, score);
+  return { score, reasons, verdict: score >= 50 ? "hold" : "approve" };
+}
+
+/** Optional AI second opinion (OpenAI-compatible). Never overrides a hard
+    rules hold; can only turn a borderline approve into a hold. */
+export async function aiReview(f: ReviewFacts, rules: Review): Promise<Review> {
+  const key = process.env["AI_REVIEW_API_KEY"];
+  if (!key || rules.verdict === "hold") return rules;
+  if (rules.score === 0 && f.amount < 1) return rules; // legit small: don't spend AI calls
+  const url = process.env["AI_REVIEW_URL"] ?? "https://api.openai.com/v1/chat/completions";
+  const model = process.env["AI_REVIEW_MODEL"] ?? "gpt-4o-mini";
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        model, temperature: 0, response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: "You review crypto mini-app withdrawal requests for fraud. Reply JSON only: {\"verdict\":\"approve\"|\"hold\",\"reason\":\"short\"}. Hold only on clear scam signals; normal small withdrawals approve." },
+          { role: "user", content: JSON.stringify({ facts: f, rulesScore: rules.score, rulesReasons: rules.reasons, earningsBound: earningsBound(f) }) },
+        ],
+      }),
+    });
+    if (!r.ok) return rules;
+    const j = (await r.json()) as any;
+    const out = JSON.parse(j.choices?.[0]?.message?.content ?? "{}");
+    if (out.verdict === "hold")
+      return { ...rules, verdict: "hold", ai: String(out.reason ?? "AI hold"), reasons: [...rules.reasons, `مراجعة ذكاء اصطناعي: ${out.reason ?? "اشتباه"}`] };
+    return { ...rules, ai: String(out.reason ?? "AI approve") };
+  } catch {
+    return rules; // AI down -> rules decide, payouts don't stall
+  }
+}

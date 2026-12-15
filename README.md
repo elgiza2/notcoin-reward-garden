@@ -1,26 +1,35 @@
-# Repo Awaiting Cues
+# Gram Garden
 
-استورد المستودع ومتعملش حاجه غير لما اققولك
+Second GRAM mining Telegram app: same mechanics as Bo (mining servers,
+contests, click-verified ads, tasks, referrals + 7-day offer, 0.05 GRAM
+verification, automatic withdrawals with anti-scam review and internal
+profit pool, English default), different emerald/gold design.
 
-This project was built with [Lovable](https://lovable.dev).
+Lovable: https://lovable.dev/projects/07e8e344-ad62-4a6e-8584-69af3907c27a
+Site (expected): https://notcoin-reward-garden.lovable.app
 
-**Live app**: https://repo-awaiting-cues.lovable.app
+## Setup checklist
 
-## Build with Lovable
+1. Run `nrg-schema.sql` once in Supabase project **Apps 1** (fresh `nrg_`
+   tables; RLS on, service-role only). Do not touch other apps' tables.
+2. Create a new Telegram bot in BotFather, then replace the placeholder
+   username `GramGardenBot` (in `src/lib/zro-brand.ts` and links), set
+   webhook to `https://notcoin-reward-garden.lovable.app/api/public/zro/bot`
+   (secret = sha256 of `nrg-webhook:` + bot token), menu button to the site.
+3. Lovable secrets:
+   - `NRG_SUPABASE_URL`, `NRG_SUPABASE_PUBLISHABLE_KEY`,
+     `NRG_SUPABASE_SERVICE_ROLE_KEY`
+   - `NRG_BOT_TOKEN`
+   - `PAYOUT_WALLET_MNEMONIC` (separate payout wallet from Bo, funded;
+     never commit it)
+   - `TONCENTER_API_KEY` (optionally `TONAPI_KEY`)
+   - `PAYOUT_RETRY_KEY` (payout-retry / offer / community endpoints)
+   - `WITHDRAWALS_CHANNEL_ID`, `COMMUNITY_CHANNEL_ID` (optional; bot admin)
+   - Optional AI fraud review: `AI_REVIEW_API_KEY` (+ URL/model)
+4. Publish in Lovable, then verify health `GET /api/public/zro/bot`,
+   /start, verification payment, one ad, one withdrawal.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/427a8818-4b19-402c-84f5-267242b69aaf).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+Notes: AdsGram blocks + Monetag zone and the receiving `PAY_TO` wallet are
+currently Bo's — change if Gram Garden should collect separately. Offer
+window 2026-12-16 → 2026-12-23 (`OFFER_START`/`OFFER_END` in
+`src/lib/nrg-economy.ts`).

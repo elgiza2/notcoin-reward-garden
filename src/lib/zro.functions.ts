@@ -1,0 +1,693 @@
+// Every GRAM balance change happens here, on the server, against the nrg_*
+// tables. GRAM mining only: activation, mining servers, ads, tasks, invites,
+// contests and withdrawals. The caller is identified by Telegram's signed
+// initData, checked with the bot token. (File/function names keep the legacy
+// "zro" prefix internally; nothing user-facing uses it.)
+import { createServerFn } from "@tanstack/react-start";
+import { proofUser, withdrawalProofText } from "./withdrawal-proof";
+import {
+  AD_MILESTONE_ADS, AD_MILESTONE_GRAM, CONTEST_DAYS, milestoneProgress, SERVERS,
+  AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_GRAM, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_GRAM, TASK_LISTING_GRAM, TASK_REWARD_GRAM, VERIFY_FEE_GRAM, contestPrize, contestShare,
+  isStuckProcessing, minedGram, payoutGate, poolState, round, serverTier, type PoolState,
+} from "./nrg-economy";
+
+/** Test player used only in the browser preview (never in the published app). */
+export const PREVIEW_PLAYER_ID = 123456789;
+type TgUser = { id: number; username?: string; first_name?: string; photo_url?: string };
+type Input = { initData: string };
+const v = <T extends object>(i: unknown) => i as Input & T;
+
+async function hmac(key: BufferSource, msg: string) {
+  const k = await crypto.subtle.importKey("raw", key as ArrayBuffer, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)));
+}
+
+export async function verifyUser(initData: string): Promise<{ user: TgUser; ref: number | null }> {
+  const token = process.env["NRG_BOT_TOKEN"];
+  if (!initData) {
+    // Browser preview only (outside Telegram): a fixed test player. Never in the published app.
+    if (process.env["NODE_ENV"] !== "production") return { user: { id: PREVIEW_PLAYER_ID, first_name: "Player" }, ref: null };
+    throw new Error("افتح التطبيق من تيليجرام");
+  }
+  if (!token) throw new Error("bot token missing");
+  const params = new URLSearchParams(initData);
+  const hash = params.get("hash") ?? "";
+  params.delete("hash");
+  const check = [...params.entries()].map(([k, x]) => `${k}=${x}`).sort().join("\n");
+  const secret = await hmac(new TextEncoder().encode("WebAppData"), token);
+  const sig = [...(await hmac(secret, check))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  // Constant-time compare; replay window 24h, no future auth_date.
+  let diff = sig.length ^ hash.length;
+  for (let i = 0; i < Math.max(sig.length, hash.length); i++) diff |= (sig.charCodeAt(i) || 0) ^ (hash.charCodeAt(i) || 0);
+  if (diff !== 0) throw new Error("invalid telegram data");
+  const authDate = Number(params.get("auth_date") ?? 0);
+  const age = Date.now() / 1000 - authDate;
+  if (!authDate || age > 86400 || age < -300) throw new Error("session expired");
+  const user = JSON.parse(params.get("user") ?? "{}") as TgUser;
+  if (!Number.isSafeInteger(user.id) || user.id <= 0) throw new Error("invalid telegram data");
+  const sp = params.get("start_param") ?? "";
+  const ref = /^ref_?(\d+)$/.test(sp) ? Number(sp.replace(/\D/g, "")) : null;
+  return { user, ref: ref && ref !== user.id ? ref : null };
+}
+
+export async function db() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+type Row = Record<string, any>;
+
+async function loadUser(initData: string) {
+  const { user, ref } = await verifyUser(initData);
+  const sb = await db();
+  let { data: row } = await sb.from("nrg_users").select("*").eq("tg_id", user.id).maybeSingle();
+  if (!row) {
+    const ins = await sb.from("nrg_users").insert({
+      tg_id: user.id, username: user.username ?? null, first_name: user.first_name ?? null,
+      photo_url: user.photo_url ?? null, ref_by: ref,
+    }).select("*").single();
+    if (ins.error) { // parallel first-open race: row may now exist
+      const again = await sb.from("nrg_users").select("*").eq("tg_id", user.id).maybeSingle();
+      if (!again.data) throw new Error(ins.error.message);
+      row = again.data;
+    } else row = ins.data;
+  }
+  const profile: Row = {};
+  if (user.username && row.username !== user.username) profile.username = user.username;
+  if (user.first_name && row.first_name !== user.first_name) profile.first_name = user.first_name;
+  if (user.photo_url && row.photo_url !== user.photo_url) profile.photo_url = user.photo_url;
+  if (Object.keys(profile).length) {
+    await sb.from("nrg_users").update(profile as any).eq("tg_id", user.id);
+    Object.assign(row, profile);
+  }
+  return { sb, row: row as Row, tg: user.id };
+}
+
+/** Writes only if nobody changed the row since we read it (stops double-spend from parallel taps). */
+async function save(sb: Awaited<ReturnType<typeof db>>, r: Row, patch: Row) {
+  const { data, error } = await sb.from("nrg_users").update(patch as any).eq("tg_id", r.tg_id).eq("updated_at", r.updated_at).select("*");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("حاول تاني");
+  return data[0] as Row;
+}
+
+/** What the client sees: GRAM only — no legacy coin/energy/xp/spins/premium. */
+function dto(r: Row) {
+  const tier = serverTier(r.mining_server as string | null);
+  return {
+    gram: Number(r.gram),
+    verified: r.verified as boolean,
+    ads: r.ads_watched as number,
+    wallet: (r.wallet_address as string | null) ?? null,
+    tgId: Number(r.tg_id),
+    server: tier.id,
+    mined: r.verified && r.mining_from ? minedGram(tier, new Date(r.mining_from).getTime(), Date.now()) : 0,
+    adMilestone: milestoneProgress(Number(r.ads_watched ?? 0)),
+  };
+}
+export type ZroMe = ReturnType<typeof dto>;
+
+const needVerified = (r: Row) => { if (!r.verified) throw new Error("فعّل حسابك الأول"); };
+
+// --- Internal payout layer: profit ledger, pool, biweekly contests (nrg_*) ---
+// Pool numbers are internal data: server + admin /101 only, never the UI.
+type Sb = Awaited<ReturnType<typeof db>>;
+/** New nrg_* tables are not in the generated Database type yet. */
+const tbl = (sb: Sb, name: string) => (sb as any).from(name);
+
+/** Every real GRAM the app earns is profit; 10% of it funds payouts. */
+export async function recordProfit(sb: Sb, source: string, amount: number, tg: number | null, memo?: string) {
+  if (!(amount > 0)) return;
+  const { error } = await tbl(sb, "nrg_profit_ledger").insert({ source, amount_gram: amount, tg_id: tg, memo: memo ?? null });
+  if (error && !/duplicate|unique/i.test(error.message)) console.error("profit ledger", error.message);
+}
+
+/** Ledger source for network fees spent on payout sends (charged to the
+    pool once per actual send, memo `payout-fee:<withdrawal id>`). */
+export const PAYOUT_FEE_SOURCE = "payout_fee";
+
+export async function loadPool(sb: Sb): Promise<PoolState> {
+  const [{ data: profit }, { data: outs }] = await Promise.all([
+    tbl(sb, "nrg_profit_ledger").select("source,amount_gram"),
+    sb.from("nrg_withdrawals").select("amount,status,coin"),
+  ]);
+  const total = (profit ?? []).filter((r: Row) => r.source !== PAYOUT_FEE_SOURCE)
+    .reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
+  const fees = (profit ?? []).filter((r: Row) => r.source === PAYOUT_FEE_SOURCE)
+    .reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
+  const sum = (st: string) => (outs ?? []).filter((w: Row) => w.status === st && w.coin === "gram")
+    .reduce((a: number, w: Row) => a + Number(w.amount), 0);
+  return poolState(total, sum("paid"), sum("pending") + sum("processing"), fees);
+}
+
+export type ContestKind = "invites" | "ads";
+/** Scores in a window: invites = invitees who PAID activation; ads = click-verified views. */
+async function contestScores(sb: Sb, kind: ContestKind, starts: string, ends: string) {
+  const rows = kind === "invites"
+    ? (await sb.from("nrg_users").select("ref_by").not("ref_by", "is", null).gte("verified_at" as any, starts).lt("verified_at" as any, ends)).data
+    : (await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true).gte("created_at", starts).lt("created_at", ends)).data;
+  const score = new Map<number, number>();
+  for (const r of rows ?? []) {
+    const id = Number(kind === "invites" ? r.ref_by : r.tg_id);
+    if (id) score.set(id, (score.get(id) ?? 0) + 1);
+  }
+  return [...score.entries()].map(([tg, n]) => ({ tg, score: n })).sort((a, b) => b.score - a.score);
+}
+
+async function periodProfit(sb: Sb, starts: string, ends: string) {
+  const { data } = await tbl(sb, "nrg_profit_ledger").select("amount_gram").neq("source", PAYOUT_FEE_SOURCE).gte("created_at", starts).lt("created_at", ends);
+  return (data ?? []).reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
+}
+
+/**
+ * Idempotent contest cycle: closes ended contests (prize = min(10,000, 10% of
+ * period profit), top-10 split credited to GRAM balance) and opens the next
+ * 14-day pair. Safe to call from the tick endpoint and lazily on page loads.
+ */
+export async function contestsTick(sb: Sb) {
+  const now = new Date();
+  const { data: open } = await tbl(sb, "nrg_contests").select("*").eq("status", "open");
+  const kinds: ContestKind[] = ["invites", "ads"];
+  for (const kind of kinds) {
+    let cur = (open ?? []).find((c: Row) => c.kind === kind);
+    if (cur && new Date(cur.ends_at) <= now) {
+      // Claim the close first so parallel ticks can't pay twice.
+      const { data: claimed } = await tbl(sb, "nrg_contests")
+        .update({ status: "closed" }).eq("id", cur.id).eq("status", "open").select("id");
+      if (claimed?.length) {
+        const prize = contestPrize(await periodProfit(sb, cur.starts_at, cur.ends_at));
+        const board = (await contestScores(sb, kind, cur.starts_at, cur.ends_at)).slice(0, 10);
+        for (const [i, w] of board.entries()) {
+          const amount = contestShare(prize, i + 1);
+          if (!(amount > 0)) continue;
+          await tbl(sb, "nrg_contest_winners").insert({ contest_id: cur.id, tg_id: w.tg, rank: i + 1, score: w.score, amount_gram: amount });
+          for (let attempt = 0; attempt < 3; attempt++) { // conditional credit, no lost update
+            const { data: u } = await sb.from("nrg_users").select("gram").eq("tg_id", w.tg).maybeSingle();
+            if (!u) break;
+            const { data: done } = await sb.from("nrg_users")
+              .update({ gram: round(Number(u.gram) + amount) }).eq("tg_id", w.tg).eq("gram", u.gram).select("tg_id");
+            if (done?.length) break;
+          }
+        }
+        await tbl(sb, "nrg_contests").update({ prize_pool_gram: prize }).eq("id", cur.id);
+      }
+      const starts = new Date(cur.ends_at);
+      const ends = new Date(starts.getTime() + CONTEST_DAYS * 86_400_000);
+      await tbl(sb, "nrg_contests").insert({ kind, starts_at: starts.toISOString(), ends_at: ends.toISOString(), status: "open" });
+      cur = null;
+    }
+    if (!cur) {
+      const { data: again } = await tbl(sb, "nrg_contests").select("id").eq("kind", kind).eq("status", "open").maybeSingle();
+      if (!again) {
+        const ends = new Date(now.getTime() + CONTEST_DAYS * 86_400_000);
+        await tbl(sb, "nrg_contests").insert({ kind, starts_at: now.toISOString(), ends_at: ends.toISOString(), status: "open" });
+      }
+    }
+  }
+}
+
+export const zroMe = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => dto((await loadUser(data.initData)).row));
+
+/** Claims mined GRAM from the player's server into their balance. */
+export const zroMiningClaim = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    const mined = row.mining_from ? minedGram(serverTier(row.mining_server), new Date(row.mining_from).getTime(), Date.now()) : 0;
+    if (!(mined > 0)) throw new Error("لسه مفيش تعدين يتجمع");
+    const saved = await save(sb, row, { gram: round(Number(row.gram) + mined), mining_from: new Date().toISOString() } as Row);
+    return { me: dto(saved), mined };
+  });
+
+/** Called after a rewarded ad finished. `purpose` is credit (watch button) or
+ *  task (sponsored task, pays TASK_REWARD_GRAM like a normal task); both
+ *  count toward the 1000-ad milestone and the ad contest. Unlimited. */
+export const zroAd = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ purpose: "credit" | "task"; clicked?: boolean }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    if (data.purpose !== "credit" && data.purpose !== "task") throw new Error("إعلان غير معروف");
+    // Click condition: no tap on the ad itself, no reward (client detects the tap).
+    if (!data.clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
+    // Server-side human pace: credited ads need a real gap and hourly cap,
+    // whatever the client claims. UI watching stays unlimited.
+    if (row.last_ad_at && Date.now() - new Date(row.last_ad_at).getTime() < AD_MIN_GAP_SEC * 1000)
+      throw new Error("استنى ثواني بين كل إعلان والتاني");
+    const { count: adsHour } = await tbl(sb, "nrg_ad_views")
+      .select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true)
+      .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+    if ((adsHour ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
+    // Milestone: ads_watched is the lifetime click-verified counter (both
+    // purposes); every AD_MILESTONE_ADS-th ad pays once, cycle repeats.
+    // Sponsored ad tasks pay like normal tasks: flat TASK_REWARD_GRAM each.
+    // (The every-10-ads chest was cancelled 2026-12-15; nrg_ad_views below
+    // still counts click-verified ads for the contest.)
+    const totalClicked = Number(row.ads_watched ?? 0) + 1;
+    const milestone = totalClicked % AD_MILESTONE_ADS === 0;
+    const reward = (data.purpose === "task" ? TASK_REWARD_GRAM : 0) + (milestone ? AD_MILESTONE_GRAM : 0);
+    const saved = await save(sb, row, {
+      gram: reward ? round(Number(row.gram) + reward) : Number(row.gram),
+      last_ad_at: new Date().toISOString(),
+      ads_watched: totalClicked,
+    } as Row);
+    await tbl(sb, "nrg_ad_views").insert({ tg_id: row.tg_id, purpose: data.purpose, clicked: true });
+    return { ...dto(saved), milestone };
+  });
+
+export const zroSetWallet = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ wallet: string | null }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    if (data.wallet && !/^((EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})$/.test(data.wallet)) throw new Error("عنوان غير صالح");
+    return dto(await save(sb, row, { wallet_address: data.wallet }));
+  });
+
+
+/** Gather fraud-review facts and run rules (+ optional AI) for a withdrawal. */
+async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
+  const { scoreReview, aiReview } = await import("./fraud-review.server");
+  const now = Date.now();
+  const since = (ms: number) => new Date(now - ms).toISOString();
+  const count = async (q: any) => (await q).count ?? 0;
+  const [adsHour, adsDay, sameWallet, invitees, verifiedInvitees, taskClaims, winners, outs, referrer] = await Promise.all([
+    count(tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", since(3_600_000))),
+    count(tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", since(86_400_000))),
+    count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("wallet_address", row.wallet_address)),
+    count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", row.tg_id)),
+    count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", row.tg_id).eq("verified", true)),
+    count(sb.from("nrg_task_claims").select("task_id", { count: "exact", head: true }).eq("tg_id", row.tg_id)),
+    tbl(sb, "nrg_contest_winners").select("amount_gram").eq("tg_id", row.tg_id),
+    sb.from("nrg_withdrawals").select("amount,status,created_at").eq("tg_id", row.tg_id),
+    row.ref_by ? sb.from("nrg_users").select("ref_by").eq("tg_id", row.ref_by).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const facts = {
+    amount,
+    accountAgeHours: Math.max(0, (now - new Date(row.created_at).getTime()) / 3_600_000),
+    adsLastHour: adsHour, adsLastDay: adsDay, adsWatchedTotal: Number(row.ads_watched ?? 0),
+    sameWalletAccounts: sameWallet,
+    referralLoop: Number((referrer as any).data?.ref_by ?? 0) === Number(row.tg_id),
+    invitees, verifiedInvitees, taskClaims,
+    contestPrizes: ((winners as any).data ?? []).reduce((a: number, r: Row) => a + Number(r.amount_gram), 0),
+    paidWithdrawalsTotal: (outs.data ?? []).filter((o: Row) => o.status === "paid").reduce((a: number, o: Row) => a + Number(o.amount), 0),
+    withdrawalsLastDay: (outs.data ?? []).filter((o: Row) => new Date(o.created_at).getTime() > now - 86_400_000).length,
+    miningServer: row.mining_server ?? null, balanceBefore: Number(row.gram),
+  };
+  return aiReview(facts, scoreReview(facts));
+}
+
+/** GRAM withdrawals, no minimum. Auto-paid on-chain when the internal pool
+    covers the amount; otherwise (or on send failure) it stays pending for
+    the admin queue. Pool numbers never leak to the UI. */
+export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ amount: number }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    if (!row.wallet_address) throw new Error("اربط محفظتك الأول");
+    const amount = round(Number(data.amount));
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error("اكتب مبلغ صحيح");
+    if (Number(row.gram) < amount) throw new Error("رصيدك مش كفاية");
+    const saved = await save(sb, row, { gram: round(Number(row.gram) - amount) });
+    const w = await sb.from("nrg_withdrawals")
+      .insert({ tg_id: row.tg_id, coin: "gram", amount, address: row.wallet_address, status: "pending" })
+      .select("id").single();
+    if (w.error) throw new Error(w.error.message);
+    // Anti-scam review before any auto-send; high risk holds for /101.
+    const review = await reviewWithdrawal(sb, row, amount);
+    await sb.from("nrg_withdrawals").update({
+      risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null, review_verdict: review.verdict,
+    } as any).eq("id", w.data.id);
+    // Gate + send (pool re-checked after reserving, so parallel withdrawals
+    // can't overcommit it). Every skip reason is logged to payout_error.
+    const { paid } = await tryAutoPayout(sb, {
+      id: w.data.id, tg_id: row.tg_id, address: row.wallet_address, amount,
+      review_verdict: review.verdict, risk_score: review.score,
+    });
+    return {
+      ...dto(saved), withdrawPaid: paid,
+      withdrawStatus: paid ? "paid" : review.verdict !== "approve" ? "review" : "processing",
+    };
+  });
+
+/** Record why a payout was NOT sent (admin-only payout_error, never UI). */
+export async function logPayoutSkip(sb: Sb, id: string, reason: string) {
+  const { error } = await sb.from("nrg_withdrawals")
+    .update({ payout_error: reason.slice(0, 500) } as any).eq("id", id).eq("status", "pending");
+  if (error) console.error("payout skip log failed", error.message);
+}
+
+/** Reset a stuck processing row to pending so retry can send it. The
+    conditional update means a live sender's row is never stolen. */
+export async function recoverStuckPayout(sb: Sb, w: Row): Promise<boolean> {
+  if (!isStuckProcessing(w)) return false;
+  const { data } = await sb.from("nrg_withdrawals")
+    .update({ status: "pending", payout_error: `recovered stuck processing (was: ${w.payout_error ?? "no marker"})` } as any)
+    .eq("id", w.id).eq("status", "processing").select("id");
+  return !!data?.length;
+}
+
+/** Claim + send one pending withdrawal on-chain. On failure it returns to
+    pending with payout_error recorded (visible in /101) so the cause is
+    never silent. Returns true only when actually paid. */
+// Strictly sequential payout queue (2026-12-15: 7 rows processing in
+// parallel, each grinding providers for minutes). One send at a time per
+// instance via this promise chain; across instances the DB guard in
+// attemptAutoPayoutInner skips while another fresh send is in flight.
+let payoutQueue: Promise<unknown> = Promise.resolve();
+export function attemptAutoPayout(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<boolean> {
+  const run = payoutQueue.then(() => attemptAutoPayoutInner(sb, id, address, amount, tg));
+  payoutQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<boolean> {
+  // Cross-instance guard: another withdrawal already sending (<90s marker)
+  // means wait — this row stays pending for the next retry, no parallel
+  // broadcasts competing for the same wallet seqno.
+  const { data: busy } = await (sb.from("nrg_withdrawals") as any)
+    .select("id,payout_error").eq("status", "processing").neq("id", id).limit(1);
+  if (busy?.length) {
+    const m = /sending since (.+)$/.exec(busy[0].payout_error ?? "");
+    const age = m ? Date.now() - new Date(m[1]).getTime() : 0;
+    if (!m || age < 90_000) return false;
+  }
+  // Claim carries a timestamp marker so a crashed send can be detected and
+  // recovered later instead of sticking in processing forever.
+  let claim = await sb.from("nrg_withdrawals")
+    .update({ status: "processing", payout_error: `sending since ${new Date().toISOString()}` } as any)
+    .eq("id", id).eq("status", "pending").select("id");
+  if (claim.error) { // payout_error column missing: plain claim still works
+    claim = await sb.from("nrg_withdrawals").update({ status: "processing" })
+      .eq("id", id).eq("status", "pending").select("id");
+  }
+  if (!claim.data?.length) return false; // parallel attempt owns it, or already settled
+  try {
+    const { sendGramPayout } = await import("./payout.server");
+    const txHash = await sendGramPayout(address, amount);
+    const done = await sb.from("nrg_withdrawals")
+      .update({ status: "paid", tx_hash: txHash, payout_error: null } as any).eq("id", id).eq("status", "processing");
+    if (done.error) await sb.from("nrg_withdrawals").update({ status: "paid" }).eq("id", id).eq("status", "processing");
+    // Charge this send's network fee to the pool, once (unique memo).
+    const fee = await tbl(sb, "nrg_profit_ledger").insert({
+      source: PAYOUT_FEE_SOURCE, amount_gram: PAYOUT_FEE_GRAM, tg_id: tg ?? null, memo: `payout-fee:${id}`,
+    });
+    if (fee.error && !/duplicate|unique/i.test(fee.error.message)) console.error("payout fee ledger", fee.error.message);
+    await postWithdrawalProof(sb, id, tg ?? null, amount, txHash);
+    return true;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("auto payout failed, back to pending", msg);
+    const back = await sb.from("nrg_withdrawals")
+      .update({ status: "pending", payout_error: msg.slice(0, 500) } as any).eq("id", id).eq("status", "processing");
+    if (back.error) await sb.from("nrg_withdrawals").update({ status: "pending" }).eq("id", id).eq("status", "processing");
+    return false;
+  }
+}
+
+/** Post a public proof of a paid withdrawal to the withdrawals channel
+    (the withdrawals channel; bot must be channel admin). Failure is written to the
+    row's payout_error (admin-visible) — never silent, never fails payout. */
+export async function postWithdrawalProof(sb: Sb, id: string, tg: number | null, amount: number, txHash: string) {
+  try {
+    let username: string | null = null;
+    let firstName: string | null = null;
+    if (tg) {
+      const { data: u } = await sb.from("nrg_users").select("username,first_name").eq("tg_id", tg).maybeSingle();
+      username = u?.username ?? null;
+      firstName = u?.first_name ?? null;
+    }
+    const { postToWithdrawalsChannel } = await import("./withdrawal-channel.server");
+    const r = await postToWithdrawalsChannel(withdrawalProofText(amount, proofUser(username, firstName), txHash));
+    if (!r.ok) {
+      console.error("withdrawal proof post failed", r.error);
+      await sb.from("nrg_withdrawals")
+        .update({ payout_error: `proof post failed: ${r.error}`.slice(0, 500) } as any).eq("id", id);
+    }
+  } catch (e) {
+    console.error("withdrawal proof post failed", e instanceof Error ? e.message : e);
+  }
+}
+
+export type PayoutTry = { paid: boolean; skipped?: string };
+/** Full auto-payout gate for one pending (already pool-reserved) withdrawal:
+    fraud verdict, then pool headroom for this send's fee, then the send.
+    EVERY skip is written to payout_error with admin-only numbers — a pending
+    withdrawal must never sit unexplained. `ownerOverride` (admin retry)
+    bypasses the fraud hold only. The owner's own withdrawals (Hamza,
+    2026-12-15: «شغل السحب علطول حتي لو برا الصندوق») bypass the pool gate
+    entirely — fraud review and payout-wallet balance still apply; normal
+    users keep full pool protection. */
+export async function tryAutoPayout(
+  sb: Sb,
+  w: { id: string; tg_id?: number | null; address: string; amount: number; review_verdict?: string | null; risk_score?: number | null },
+  opts: { ownerOverride?: boolean } = {},
+): Promise<PayoutTry> {
+  if (!opts.ownerOverride && w.review_verdict && w.review_verdict !== "approve") {
+    const reason = `held: fraud review verdict=${w.review_verdict} score=${w.risk_score ?? "?"} (admin retry can override)`;
+    await logPayoutSkip(sb, w.id, reason);
+    return { paid: false, skipped: reason };
+  }
+  if (w.tg_id != null && OWNER_TG_IDS.includes(Number(w.tg_id)))
+    return { paid: await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id) };
+  const pool = await loadPool(sb);
+  const gate = payoutGate(pool);
+  if (!gate.covered) {
+    const reason = `pool insufficient: poolTotal=${pool.poolTotal} paidOut=${pool.paidOut} reserved=${pool.reserved} feesPaid=${pool.feesPaid} headroom=${gate.headroom} feeNeeded=${gate.feeNeeded} shortfall=${gate.shortfall} amount=${w.amount}`;
+    await logPayoutSkip(sb, w.id, reason);
+    return { paid: false, skipped: reason };
+  }
+  return { paid: await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null) };
+}
+
+/** Retry own pending approved withdrawals (wallet page load). Pool
+    protection applies (owner's own rows bypass it); stuck processing rows
+    (sending >2 min) are recovered first,
+    and every skip reason is logged to payout_error. */
+export const zroRetryWithdrawals = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    const { data: stuck } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,payout_error,created_at").eq("tg_id", tg).eq("coin", "gram").eq("status", "processing").limit(5);
+    for (const w of stuck ?? []) await recoverStuckPayout(sb, w);
+    const { data: rows } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,tg_id,amount,address,review_verdict,risk_score").eq("tg_id", tg).eq("coin", "gram").eq("status", "pending")
+      .order("created_at").limit(10);
+    let paid = 0;
+    for (const [i, w] of (rows ?? []).entries()) {
+      // Sequential queue (lock in attemptAutoPayout); tiny spacing only.
+      if (i > 0) await new Promise((r) => setTimeout(r, 500));
+      if ((await tryAutoPayout(sb, w)).paid) paid++;
+    }
+    return { paid };
+  });
+
+/** Own withdrawal history for the wallet page: amount, status, date, and
+    the explorer tx hash once paid. Pending rows say why they wait (review
+    vs processing) without leaking internal pool numbers. */
+export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    const { data: rows } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,amount,status,created_at,tx_hash,review_verdict")
+      .eq("tg_id", tg).eq("coin", "gram")
+      .order("created_at", { ascending: false }).limit(50);
+    return (rows ?? []).map((w: Row) => ({
+      id: w.id as string,
+      amount: Number(w.amount),
+      status: w.status as string,
+      reason: w.status === "pending" && w.review_verdict && w.review_verdict !== "approve" ? "review" : null,
+      createdAt: w.created_at as string,
+      txHash: (w.tx_hash as string | null) ?? null,
+    }));
+  });
+
+export const zroTasks = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    const [{ data: tasks }, { data: done }] = await Promise.all([
+      sb.from("nrg_tasks").select("id,title,url").eq("active", true)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("sort"),
+      sb.from("nrg_task_claims").select("task_id").eq("tg_id", tg),
+    ]);
+    const set = new Set((done ?? []).map((d) => d.task_id));
+    return (tasks ?? []).map((t) => ({ ...t, rewardGram: TASK_REWARD_GRAM, done: set.has(t.id) }));
+  });
+
+/** Completing a task credits a flat 0.001 GRAM (TASK_REWARD_GRAM). */
+export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ taskId: string }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    const { data: t } = await sb.from("nrg_tasks").select("*").eq("id", data.taskId).eq("active", true).maybeSingle();
+    if (!t || (t.expires_at && new Date(t.expires_at) <= new Date())) throw new Error("المهمة مش موجودة");
+    if (t.chat_id) {
+      const token = process.env["NRG_BOT_TOKEN"];
+      const r = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(t.chat_id)}&user_id=${row.tg_id}`);
+      const j = (await r.json()) as { ok: boolean; result?: { status: string } };
+      // If the bot isn't admin there Telegram refuses; then we can't check and we trust the tap.
+      if (j.ok && ["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
+    }
+    const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });
+    if (c.error) throw new Error("خدت المكافأة قبل كده");
+    return dto(await save(sb, row, { gram: round(Number(row.gram) + TASK_REWARD_GRAM) }));
+  });
+
+/** Offer progress: verified referrals in window minus counts already claimed
+ *  (claim rows in nrg_payments kind 'O', ref = count reset by that claim). */
+async function offerProgress(sb: Sb, tg: number): Promise<number> {
+  const { count } = await sb.from("nrg_users").select("tg_id", { count: "exact", head: true })
+    .eq("ref_by", tg).gte("verified_at" as any, OFFER_START).lt("verified_at" as any, OFFER_END);
+  const { data: claims } = await sb.from("nrg_payments").select("ref")
+    .eq("tg_id", tg).eq("kind", "O").gte("created_at", OFFER_START);
+  const claimed = (claims ?? []).reduce((a: number, c: any) => a + (Number(c.ref) || 0), 0);
+  return Math.max(0, (count ?? 0) - claimed);
+}
+
+/** Claim ONE offer tier (no stacking): credits that tier only and resets
+ *  the offer referral count to 0. Waiting instead keeps counting up. */
+export const zroClaimOffer = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, row, tg } = await loadUser(data.initData);
+    if (!offerActive()) throw new Error("العرض خلص");
+    const progress = await offerProgress(sb, tg);
+    const tier = offerClaimTier(progress);
+    if (!tier) throw new Error("لسه موصلتش لأول مستوى (10 إحالات موثقة)");
+    const ins = await sb.from("nrg_payments").insert({
+      memo: `OFFER-CLAIM-${tg}-${Date.now()}`, tg_id: tg, kind: "O",
+      ref: String(progress), amount: -tier.gram,
+    });
+    if (ins.error) throw new Error("حاول تاني");
+    const saved = await save(sb, row, { gram: round(Number(row.gram) + tier.gram) } as Row);
+    return { me: dto(saved), claimed: tier.gram, at: tier.at };
+  });
+
+export const zroInvites = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    const { count } = await sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", tg);
+    return { count: count ?? 0, tg, offerVerified: await offerProgress(sb, tg), offerEndsAt: OFFER_END, offerActive: offerActive() };
+  });
+
+/** Receiving wallet for activation/server/task-listing payments. */
+const PAY_TO = "UQA5k2qscmlDz0tYaNMlmhCW5czvc6zMJpB78T4y4GDz9Q5a";
+
+/** True when the receiving wallet got at least `minTon` with comment `memo` (checked on the TON blockchain). */
+async function paidOnChain(memo: string, minTon: number) {
+  try {
+    const { chainPaidWithMemo } = await import("./ton-chain");
+    return await chainPaidWithMemo(PAY_TO, memo, Math.round(minTon * 1e9));
+  } catch {
+    throw new Error("مقدرناش نتحقق من الدفع دلوقتي، جرب كمان شوية");
+  }
+}
+
+/** Price in GRAM for each thing bought straight from the player's wallet.
+ *  V = activation, S = mining server, T = task listing. Nothing else. */
+function payPrice(kind: string, ref: string): number {
+  if (kind === "V") return VERIFY_FEE_GRAM;
+  if (kind === "T") return TASK_LISTING_GRAM;
+  if (kind === "S") { const t = SERVERS.find((x) => x.id === ref); if (t && t.priceGram > 0) return t.priceGram; }
+  throw new Error("دفع غير معروف");
+}
+
+/** After paying 1 GRAM (memo kind T) the player names their task; it shows for 24 hours. */
+export const zroAddTask = createServerFn({ method: "POST" })
+  .inputValidator((i: unknown) => v<{ memo: string; title: string; url: string }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    const title = String(data.title ?? "").trim().slice(0, 60);
+    const url = String(data.url ?? "").trim();
+    if (title.length < 2) throw new Error("اكتب اسم المهمة");
+    if (!/^https:\/\/\S+$/.test(url) || url.length > 300) throw new Error("الرابط لازم يبدأ بـ https://");
+    const { data: p } = await sb.from("nrg_payments").select("tg_id,kind").eq("memo", data.memo).maybeSingle();
+    if (!p || p.kind !== "T" || Number(p.tg_id) !== Number(row.tg_id)) throw new Error("ادفع الأول");
+    const m = /^https:\/\/t\.me\/([A-Za-z0-9_]{4,})\/?$/.exec(url);
+    const ins = await sb.from("nrg_tasks").insert({
+      title, url, reward_energy: 5, sort: 100, active: true, chat_id: m ? `@${m[1]}` : null,
+      owner_tg: row.tg_id, pay_memo: data.memo, expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    if (ins.error) throw new Error("المهمة دي اتضافت قبل كده");
+    return { ok: true };
+  });
+
+/** App owners (full admin panel + payment alerts). Bound by tg_id first so a
+    username change never locks the owner out; usernames kept as a fallback. */
+export const OWNER_TG_IDS = [6657246146];
+export const OWNER_USERNAMES = ["eigiza", "torker", "torekr"];
+
+async function notifyOwners(html: string) {
+  try {
+    const token = process.env["NRG_BOT_TOKEN"];
+    const sb = await db();
+    const { data } = await sb.from("nrg_users").select("tg_id,username").not("username", "is", null);
+    const ids = [...new Set([...OWNER_TG_IDS,
+      ...(data ?? []).filter((u) => OWNER_USERNAMES.includes(String(u.username).toLowerCase())).map((u) => u.tg_id)])];
+    await Promise.all(ids.map((id) => fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: id, text: html, parse_mode: "HTML" }),
+    })));
+  } catch (e) { console.error("notify owners failed", e); }
+}
+
+/**
+ * Called right after the wallet sends GRAM. Looks for the transfer on the TON chain
+ * (comment = memo) and applies it once; returns { paid:false } until it lands.
+ * Memo: GRAM-<kind>-<ref>-<tg>-<nonce>, kind V (activation) / S (server) / T (task listing).
+ */
+export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ memo: string }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    const m = /^GRAM-([VST])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
+    if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
+    const [, kind, ref] = m as unknown as [string, string, string];
+    const amount = payPrice(kind, ref);
+    const seen = await sb.from("nrg_payments").select("memo").eq("memo", data.memo).maybeSingle();
+    if (seen.data) return { paid: true, me: dto(row) };
+    if (!(await paidOnChain(data.memo, amount))) return { paid: false, me: dto(row) };
+    // The memo is the primary key, so one transfer can only ever count once.
+    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind, ref, amount });
+    if (ins.error) return { paid: true, me: dto(row) };
+    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : "task-listing", amount, Number(row.tg_id), data.memo);
+    await notifyOwners(`💎 <b>New payment</b>\n${kind} ${ref} · <b>${amount} GRAM</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
+    let patch: Record<string, unknown> = {};
+    if (kind === "V" && !row.verified) {
+      patch = { verified: true, verified_at: new Date().toISOString(), mining_from: new Date().toISOString() };
+      // Invite reward only on real activation (fake signups earn nothing).
+      if (row.ref_by) {
+        const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", row.ref_by).maybeSingle();
+        if (inv) await sb.from("nrg_users").update({ gram: round(Number(inv.gram) + INVITE_REWARD_GRAM) })
+          .eq("tg_id", row.ref_by).eq("gram", inv.gram);
+      }
+    }
+    if (kind === "S") {
+      // Buying a server first claims whatever the old one mined.
+      const mined = row.verified && row.mining_from ? minedGram(serverTier(row.mining_server), new Date(row.mining_from).getTime(), Date.now()) : 0;
+      patch = { mining_server: ref, mining_from: row.verified ? new Date().toISOString() : null, gram: round(Number(row.gram) + mined) };
+    }
+    const saved = Object.keys(patch).length ? await save(sb, row, patch as Row) : row;
+    return { paid: true, me: dto(saved) };
+  });
+
+/** Both open contests with leaderboards and my score/rank. Prize is shown to
+ *  users only as "up to 10,000 GRAM" — no profit-derived estimate leaves here. */
+export const zroContests = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    await contestsTick(sb).catch((e) => console.error("contests tick", e));
+    const { data: open } = await tbl(sb, "nrg_contests").select("*").eq("status", "open").order("kind");
+    const out = [];
+    for (const c of open ?? []) {
+      const board = await contestScores(sb, c.kind as ContestKind, c.starts_at, c.ends_at);
+      const ids = board.slice(0, 10).map((b) => b.tg);
+      const { data: users } = ids.length
+        ? await sb.from("nrg_users").select("tg_id,username,first_name,photo_url").in("tg_id", ids) : { data: [] };
+      const name = new Map((users ?? []).map((u: Row) => [Number(u.tg_id), u.first_name || (u.username ? `@${u.username}` : "لاعب")]));
+      const photo = new Map((users ?? []).map((u: Row) => [Number(u.tg_id), (u.photo_url as string | null) ?? null]));
+      const myIdx = board.findIndex((b) => b.tg === tg);
+      out.push({
+        kind: c.kind as ContestKind, startsAt: c.starts_at as string, endsAt: c.ends_at as string,
+        board: board.slice(0, 10).map((b, i) => ({ rank: i + 1, name: name.get(b.tg) ?? "لاعب", photo: photo.get(b.tg) ?? null, score: b.score, me: b.tg === tg })),
+        myScore: myIdx >= 0 ? board[myIdx]!.score : 0, myRank: myIdx >= 0 ? myIdx + 1 : null,
+      });
+    }
+    return out;
+  });
