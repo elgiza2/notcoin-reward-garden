@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { Wordmark } from "@/components/zro/ZroPage";
 import { ALL_IMAGES, GIFT, GRAM_ICON, WALLET_ICON } from "@/lib/zro-assets";
 
@@ -72,7 +71,7 @@ function WelcomePage() {
       <button type="button" onClick={next} disabled={last && progress < 1}
         className="btn-glossy btn-invite pressable mb-6 flex h-14 items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold disabled:opacity-70">
         {last ? (progress < 1 ? `بنجهز التطبيق ${Math.round(progress * 100)}%` : "يلا نبدأ") : "التالي"}
-        {!(last && progress < 1) && <ArrowLeft className="h-5 w-5" />}
+        {!(last && progress < 1) && <span className="font-display text-xl font-extrabold">←</span>}
       </button>
     </div>
   );

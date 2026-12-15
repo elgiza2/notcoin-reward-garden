@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as R101RouteImport } from './routes/101'
 import { Route as BoxesRouteImport } from './routes/boxes'
 import { Route as ContestsRouteImport } from './routes/contests'
+import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as GamesRouteImport } from './routes/games'
 import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as SeasonRouteImport } from './routes/season'
@@ -20,6 +21,7 @@ import { Route as ServersRouteImport } from './routes/servers'
 import { Route as SetsRouteImport } from './routes/sets'
 import { Route as SpinRouteImport } from './routes/spin'
 import { Route as StoreRouteImport } from './routes/store'
+import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public/community/first'
@@ -44,6 +46,11 @@ const BoxesRoute = BoxesRouteImport.update({
 const ContestsRoute = ContestsRouteImport.update({
   id: '/contests',
   path: '/contests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FriendsRoute = FriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamesRoute = GamesRouteImport.update({
@@ -81,6 +88,11 @@ const StoreRoute = StoreRouteImport.update({
   path: '/store',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TasksRoute = TasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
@@ -112,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/101': typeof R101Route
   '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
+  '/friends': typeof FriendsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
   '/season': typeof SeasonRoute
@@ -119,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/sets': typeof SetsRoute
   '/spin': typeof SpinRoute
   '/store': typeof StoreRoute
+  '/tasks': typeof TasksRoute
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
@@ -130,6 +144,7 @@ export interface FileRoutesByTo {
   '/101': typeof R101Route
   '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
+  '/friends': typeof FriendsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
   '/season': typeof SeasonRoute
@@ -137,6 +152,7 @@ export interface FileRoutesByTo {
   '/sets': typeof SetsRoute
   '/spin': typeof SpinRoute
   '/store': typeof StoreRoute
+  '/tasks': typeof TasksRoute
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
@@ -149,6 +165,7 @@ export interface FileRoutesById {
   '/101': typeof R101Route
   '/boxes': typeof BoxesRoute
   '/contests': typeof ContestsRoute
+  '/friends': typeof FriendsRoute
   '/games': typeof GamesRoute
   '/rewards': typeof RewardsRoute
   '/season': typeof SeasonRoute
@@ -156,6 +173,7 @@ export interface FileRoutesById {
   '/sets': typeof SetsRoute
   '/spin': typeof SpinRoute
   '/store': typeof StoreRoute
+  '/tasks': typeof TasksRoute
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
@@ -169,6 +187,7 @@ export interface FileRouteTypes {
     | '/101'
     | '/boxes'
     | '/contests'
+    | '/friends'
     | '/games'
     | '/rewards'
     | '/season'
@@ -176,6 +195,7 @@ export interface FileRouteTypes {
     | '/sets'
     | '/spin'
     | '/store'
+    | '/tasks'
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
@@ -187,6 +207,7 @@ export interface FileRouteTypes {
     | '/101'
     | '/boxes'
     | '/contests'
+    | '/friends'
     | '/games'
     | '/rewards'
     | '/season'
@@ -194,6 +215,7 @@ export interface FileRouteTypes {
     | '/sets'
     | '/spin'
     | '/store'
+    | '/tasks'
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
@@ -205,6 +227,7 @@ export interface FileRouteTypes {
     | '/101'
     | '/boxes'
     | '/contests'
+    | '/friends'
     | '/games'
     | '/rewards'
     | '/season'
@@ -212,6 +235,7 @@ export interface FileRouteTypes {
     | '/sets'
     | '/spin'
     | '/store'
+    | '/tasks'
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
@@ -224,6 +248,7 @@ export interface RootRouteChildren {
   R101Route: typeof R101Route
   BoxesRoute: typeof BoxesRoute
   ContestsRoute: typeof ContestsRoute
+  FriendsRoute: typeof FriendsRoute
   GamesRoute: typeof GamesRoute
   RewardsRoute: typeof RewardsRoute
   SeasonRoute: typeof SeasonRoute
@@ -231,6 +256,7 @@ export interface RootRouteChildren {
   SetsRoute: typeof SetsRoute
   SpinRoute: typeof SpinRoute
   StoreRoute: typeof StoreRoute
+  TasksRoute: typeof TasksRoute
   WalletRoute: typeof WalletRoute
   WelcomeRoute: typeof WelcomeRoute
   ApiPublicCommunityFirstRoute: typeof ApiPublicCommunityFirstRoute
@@ -266,6 +292,13 @@ declare module '@tanstack/react-router' {
       path: '/contests'
       fullPath: '/contests'
       preLoaderRoute: typeof ContestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/friends': {
+      id: '/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof FriendsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/games': {
@@ -317,6 +350,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tasks': {
+      id: '/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof TasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wallet': {
       id: '/wallet'
       path: '/wallet'
@@ -360,6 +400,7 @@ const rootRouteChildren: RootRouteChildren = {
   R101Route: R101Route,
   BoxesRoute: BoxesRoute,
   ContestsRoute: ContestsRoute,
+  FriendsRoute: FriendsRoute,
   GamesRoute: GamesRoute,
   RewardsRoute: RewardsRoute,
   SeasonRoute: SeasonRoute,
@@ -367,6 +408,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetsRoute: SetsRoute,
   SpinRoute: SpinRoute,
   StoreRoute: StoreRoute,
+  TasksRoute: TasksRoute,
   WalletRoute: WalletRoute,
   WelcomeRoute: WelcomeRoute,
   ApiPublicCommunityFirstRoute: ApiPublicCommunityFirstRoute,

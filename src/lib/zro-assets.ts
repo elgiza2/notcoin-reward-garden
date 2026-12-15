@@ -1,5 +1,4 @@
 // Every picture the Gram Garden app uses, in one place.
-import bolt from "@/assets/zro/bolt.png";
 import energyBox from "@/assets/zro/energy-box.png";
 import gift from "@/assets/zro/gift.png";
 import gramCoin from "@/assets/zro/gram-coin.png";
@@ -18,12 +17,24 @@ import figOniX from "@/assets/figures/oni-x.png";
 import figDripGold from "@/assets/figures/drip-gold.png";
 import figCrowd from "@/assets/figures/crowd.jpg";
 import figFar from "@/assets/figures/far.png";
+import iconCollection from "@/assets/icons/collection.png";
+import iconBoxes from "@/assets/icons/boxes.png";
+import iconTasks from "@/assets/icons/tasks.png";
+import iconFriends from "@/assets/icons/friends.png";
+import iconSets from "@/assets/icons/sets.png";
+import iconWallet from "@/assets/icons/wallet.png";
+import iconTv from "@/assets/icons/tv.png";
+import iconGift from "@/assets/icons/gift.png";
+import iconCheck from "@/assets/icons/check.png";
+import iconShare from "@/assets/icons/share.png";
+
 
 export const GRAM_ICON = gramCoin;
 /** Gram Garden logo: white B-swirl mark. */
 export const BO_LOGO = boLogo;
-export const WALLET_ICON = wallet;
-export const GIFT = gift;
+export const WALLET_ICON = iconWallet;
+export const ICONS = { collection: iconCollection, boxes: iconBoxes, tasks: iconTasks, friends: iconFriends, sets: iconSets, wallet: iconWallet, tv: iconTv, gift: iconGift, check: iconCheck, share: iconShare };
+export const GIFT = iconGift;
 /** FIGGO figures ARE the mining tiers: one chunky vinyl figure per tier,
  *  flood colour per figure, black base (original art generated locally). */
 export const SERVER_IMAGES: Record<string, string> = {
@@ -36,11 +47,13 @@ export const FAR_CROWD = figFar;
 
 /** Bottom-nav icons: the original glossy 3D pictures. */
 export const NAV_ITEMS = [
-  { to: "/", label: "Collection", icon: bolt },
-  { to: "/boxes", label: "Boxes", icon: gift },
-  { to: "/sets", label: "Sets", icon: energyBox },
-  { to: "/wallet", label: "Wallet", icon: wallet },
+  { to: "/", label: "Figures", icon: iconCollection },
+  { to: "/boxes", label: "Boxes", icon: iconBoxes },
+  { to: "/tasks", label: "Tasks", icon: iconTasks },
+  { to: "/friends", label: "Friends", icon: iconFriends },
+  { to: "/sets", label: "Sets", icon: iconSets },
+  { to: "/wallet", label: "Wallet", icon: iconWallet },
 ] as const;
 
 /** Every app image, so the welcome screen can download and cache them up front. */
-export const ALL_IMAGES: string[] = [boLogo, gramCoin, wallet, gift, bolt, energyBox, season, figCrowd, ...Object.values(SERVER_IMAGES)];
+export const ALL_IMAGES: string[] = [boLogo, gramCoin, iconWallet, iconGift, iconCollection, iconBoxes, iconTasks, iconFriends, iconSets, season, figCrowd, ...Object.values(SERVER_IMAGES)];

@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownToLine, ArrowUpFromLine, X } from "lucide-react";
 import { toast } from "@/lib/notify";
 import { dateLocale } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import ActivationCard from "@/components/zro/ActivationCard";
 import { act, initData, useZro } from "@/hooks/use-zro";
-import { GRAM_ICON, WALLET_ICON } from "@/lib/zro-assets";
+import { GRAM_ICON, ICONS, WALLET_ICON } from "@/lib/zro-assets";
 import { formatGram } from "@/lib/zro-format";
 import { zroRetryWithdrawals, zroSetWallet, zroWithdraw, zroWithdrawals } from "@/lib/zro.functions";
 import { shortAddress, useTonWallet } from "@/hooks/use-ton-wallet";
@@ -81,10 +80,10 @@ function WalletPage() {
 
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
-          <ArrowUpFromLine className="h-5 w-5" /> سحب
+          <img src={ICONS.share} alt="" className="h-7 w-7 object-contain" /> سحب
         </button>
         <button type="button" onClick={wallet.address ? () => toast("المحفظة مربوطة، أي دفع بيتم منها على طول") : wallet.connect} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
-          <ArrowDownToLine className="h-5 w-5" /> إيداع
+          <img src={ICONS.wallet} alt="" className="h-7 w-7 object-contain" /> إيداع
         </button>
       </div>
 
@@ -139,7 +138,7 @@ function WalletPage() {
           <div className="pb-tg-safe mx-auto flex w-full max-w-[430px] flex-col gap-3 rounded-t-[30px] border-t border-border bg-background p-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <p className="font-display text-xl font-extrabold">سحب GRAM</p>
-              <button type="button" aria-label="إغلاق" onClick={() => setSheet(false)} className="surface pressable grid h-9 w-9 place-items-center rounded-full"><X className="h-5 w-5" /></button>
+              <button type="button" aria-label="إغلاق" onClick={() => setSheet(false)} className="surface pressable grid h-9 w-9 place-items-center rounded-full"><span className="font-display text-lg font-extrabold">×</span></button>
             </div>
             <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.0" className="surface h-12 rounded-2xl px-4 text-right font-display text-lg font-bold outline-none" />
             <p className="text-xs text-muted-foreground">السحب بلا حد أدنى، وبيتبعت تلقائيًا على محفظتك المربوطة.</p>

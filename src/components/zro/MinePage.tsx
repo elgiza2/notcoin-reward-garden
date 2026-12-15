@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { PackageOpen } from "lucide-react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "./ZroPage";
 import { act, initData, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
-import { FAR_CROWD, SERVER_IMAGES } from "@/lib/zro-assets";
+import { FAR_CROWD, SERVER_IMAGES, ICONS } from "@/lib/zro-assets";
 import { formatGram } from "@/lib/zro-format";
 import { MERGE_COST, RARITY, SERVERS } from "@/lib/nrg-economy";
 import { zroMerge, zroMiningClaim } from "@/lib/zro.functions";
@@ -52,7 +51,7 @@ export default function MinePage() {
           Collect GRAM
         </button>
         <Link to="/boxes" className="pressable flex items-center justify-center gap-2 rounded-full border border-border py-3 font-display text-sm font-bold">
-          <PackageOpen className="h-5 w-5" /> Open a blind box{me?.dailyBox ? " — daily box ready!" : ""}
+          <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a blind box{me?.dailyBox ? " — daily box ready!" : ""}
         </Link>
       </div>
       <Section title="Figures">

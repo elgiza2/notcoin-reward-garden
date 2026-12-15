@@ -1,0 +1,77 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "@/lib/notify";
+import ZroPage, { Section } from "@/components/zro/ZroPage";
+import { act, initData, showAd, useZro } from "@/hooks/use-zro";
+import { GRAM_ICON, ICONS } from "@/lib/zro-assets";
+import { zroAd, zroClaimTask, zroTasks } from "@/lib/zro.functions";
+
+export const Route = createFileRoute("/tasks")({
+  component: TasksPage,
+  head: () => ({ meta: [{ title: "Tasks — FIGGO Mine" }, { name: "description", content: "Complete tasks, earn GRAM." }] }),
+});
+type Task = { id: string; title: string; url: string | null; rewardGram: number; done: boolean };
+
+function TasksPage() {
+  const { set } = useZro();
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () => act(() => zroTasks({ data: { initData: initData() } })).then((t) => t && setTasks(t as Task[]));
+  useEffect(() => { load(); }, []);
+  const claim = async (t: Task) => {
+    if (t.url) window.open(t.url, "_blank");
+    setBusy(t.id);
+    const me = await act(() => zroClaimTask({ data: { initData: initData(), taskId: t.id } }));
+    if (me) { set(me); toast(`+${t.rewardGram} GRAM`); load(); }
+    setBusy(null);
+  };
+  const sponsored = async (i: number) => {
+    setBusy(`ad-${i}`);
+    const ad = await showAd();
+    if (ad) {
+      const me = await act(() => zroAd({ data: { initData: initData(), purpose: "task", clicked: ad.clicked } }));
+      if (me) { set(me as never); toast("+0.001 GRAM"); }
+    }
+    setBusy(null);
+  };
+  return (
+    <ZroPage>
+      <div className="figgo-card rounded-[24px] bg-[#0E9F5A] p-5 text-center">
+        <img src={ICONS.tasks} alt="" className="mx-auto h-20 w-20 object-contain" />
+        <p dir="ltr" className="figgo-word text-[44px] leading-none">TASKS</p>
+        <p className="figgo-chip mt-2 text-xs">Finish a task, grab the GRAM. No fees, ever.</p>
+      </div>
+      <Section title="Sponsored">
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="surface flex items-center gap-3 rounded-[20px] p-3">
+              <img src={ICONS.tv} alt="" className="h-11 w-11 object-contain" />
+              <p className="flex-1 truncate font-display text-sm font-bold">Watch a sponsored ad</p>
+              <span className="figgo-chip flex items-center gap-1 text-xs">+0.001 <img src={GRAM_ICON} alt="" className="h-4 w-4" /></span>
+              <button type="button" disabled={busy !== null} onClick={() => sponsored(i)}
+                className="btn-glossy btn-accent pressable rounded-full px-4 py-2 font-display text-sm font-extrabold disabled:opacity-60">
+                {busy === `ad-${i}` ? "…" : "Start"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section title="Quests">
+        <div className="flex flex-col gap-2">
+          {tasks.length === 0 && <p className="surface rounded-[20px] p-4 text-center text-sm text-muted-foreground">No quests right now — sponsored tasks above always pay.</p>}
+          {tasks.map((t) => (
+            <div key={t.id} className="surface flex items-center gap-3 rounded-[20px] p-3">
+              <img src={t.done ? ICONS.check : ICONS.tasks} alt="" className="h-11 w-11 object-contain" />
+              <p className="flex-1 truncate font-display text-sm font-bold">{t.title}</p>
+              <span className="figgo-chip flex items-center gap-1 text-xs">+{t.rewardGram} <img src={GRAM_ICON} alt="" className="h-4 w-4" /></span>
+              <button type="button" disabled={t.done || busy !== null} onClick={() => claim(t)}
+                className="btn-glossy btn-accent pressable rounded-full px-4 py-2 font-display text-sm font-extrabold disabled:opacity-50">
+                {t.done ? "Done" : busy === t.id ? "…" : "Verify"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </Section>
+    </ZroPage>
+  );
+}

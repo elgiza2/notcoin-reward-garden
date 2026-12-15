@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- FIGGO Mine: blind-box figure collection game, fundamentally different from Bo (Hamza 2026-12-16 «فيه تشابه كبير»): free daily box + ad boxes pull random figures by rarity (BOX_WEIGHTS), duplicates merge 3->1 next tier, complete sets multiply mining (+20/+50/+100%), collection mines GRAM. Nav Collection/Boxes/Sets/Wallet. No contests, no tasks page, no referral offer, no activation fee, no withdrawal fee. Collection stored in nrg_payments kind B (box drop) / M (merge), no new tables. FIGGO street-poster design, art in src/assets/figures/.
+- FIGGO Mine: blind-box figure collection game, fundamentally different from Bo (Hamza 2026-12-16 «فيه تشابه كبير»): free daily box + ad boxes pull random figures by rarity (BOX_WEIGHTS), duplicates merge 3->1 next tier, complete sets multiply mining (+20/+50/+100%), collection mines GRAM. Nav Figures/Boxes/Tasks/Friends/Sets/Wallet (tasks + referral added Dec 16, reward on join, glossy 3D icons in src/assets/icons/). No contests, no referral offer, no activation fee, no withdrawal fee. Collection stored in nrg_payments kind B (box drop) / M (merge), no new tables. FIGGO street-poster design, art in src/assets/figures/.
 - Tables are `nrg_*` in Supabase Apps 1 (`nrg-schema.sql`); server reads `NRG_SUPABASE_*` env first. RLS on, service-role only; never trust client-sent user id (Telegram initData auth).
 - Payout pool/profit data is internal only (admin /101); users never see pool numbers. Withdrawals: no minimum, automatic after anti-scam review, owner bypasses pool.
 - English is the default language everywhere; Arabic/ru/fa only from explicit saved `nrg_lang`.

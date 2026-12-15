@@ -70,7 +70,15 @@ async function loadUser(initData: string) {
       const again = await sb.from("nrg_users").select("*").eq("tg_id", user.id).maybeSingle();
       if (!again.data) throw new Error(ins.error.message);
       row = again.data;
-    } else row = ins.data;
+    } else {
+      row = ins.data;
+      // Referral reward on join (no activation fee anymore): pay inviter instantly.
+      if (ref) {
+        const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", ref).maybeSingle();
+        if (inv) await sb.from("nrg_users").update({ gram: round(Number(inv.gram) + INVITE_REWARD_GRAM) })
+          .eq("tg_id", ref).eq("gram", inv.gram);
+      }
+    }
   }
   // No activation fee: everyone is verified automatically, mining free from start.
   if (!row.verified) {

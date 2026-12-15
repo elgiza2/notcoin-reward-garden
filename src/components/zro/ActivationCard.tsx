@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { ICONS } from "@/lib/zro-assets";
 import { toast } from "@/lib/notify";
 import { usePay } from "@/hooks/use-pay";
 import { GRAM_ICON } from "@/lib/zro-assets";
@@ -11,7 +11,7 @@ export default function ActivationCard() {
   return (
     <div className="bg-hero flex flex-col gap-3 rounded-[26px] p-5">
       <div className="flex items-center gap-3">
-        <ShieldCheck className="h-10 w-10 shrink-0" />
+        <img src={ICONS.check} alt="" className="h-12 w-12 shrink-0 object-contain" />
         <div>
           <p className="font-display text-lg font-extrabold">فعّل حسابك عشان تعدّن</p>
           <p className="text-xs">مرة واحدة بس، وبعدها شخصيتك تبدأ تعدّن GRAM.</p>

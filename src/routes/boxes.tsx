@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Gift, Tv } from "lucide-react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData, showAd, useZro } from "@/hooks/use-zro";
-import { GIFT, SERVER_IMAGES } from "@/lib/zro-assets";
+import { GIFT, ICONS, SERVER_IMAGES } from "@/lib/zro-assets";
 import { BOX_WEIGHTS, RARITY, SERVERS } from "@/lib/nrg-economy";
 import { zroOpenBox } from "@/lib/zro.functions";
 
@@ -51,11 +50,11 @@ function BoxesPage() {
       </div>
       <button type="button" disabled={busy || !me?.dailyBox} onClick={() => open("daily")}
         className="btn-glossy btn-accent pressable flex h-14 items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold disabled:opacity-60">
-        <Gift className="h-6 w-6" /> {me?.dailyBox ? "Open free daily box" : "Daily box opened — back tomorrow"}
+        <img src={ICONS.gift} alt="" className="h-8 w-8 object-contain" /> {me?.dailyBox ? "Open free daily box" : "Daily box opened — back tomorrow"}
       </button>
       <button type="button" disabled={busy} onClick={() => open("ad")}
         className="surface pressable flex items-center gap-3 rounded-[24px] p-4 disabled:opacity-60">
-        <Tv className="h-8 w-8 shrink-0 text-accent" />
+        <img src={ICONS.tv} alt="" className="h-11 w-11 shrink-0 object-contain" />
         <span className="flex-1 text-start">
           <span className="block font-display text-sm font-bold">Watch an ad, open another box</span>
           <span className="block text-xs text-muted-foreground">Tap the ad itself. Unlimited boxes.</span>
