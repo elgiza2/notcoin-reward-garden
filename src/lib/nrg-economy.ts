@@ -176,3 +176,61 @@ export function setMultiplier(counts: number[]): number {
 export const collectionRate = (counts: number[]): number =>
   round(SERVERS.reduce((a, s, i) => a + s.ratePerHour * (counts[i] ?? 0), 0) * setMultiplier(counts));
 export const MERGE_COST = 3;
+
+/** Luck features (Hamza 2026-12-16): spin wheel, lucky boxes, daily streak,
+ *  ad milestones. Amounts are deliberately tiny/sustainable: ad CPM is
+ *  ~$0.5-1.5/1000 and GRAM ~$0.72, so one ad earns roughly 0.0007-0.002
+ *  GRAM; every ad-gated prize below has expected value well under that. */
+export const SPIN_PRIZES = [0, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01] as const;
+export const SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const; // per 1000, EV=0.000345
+export function rollWeighted(weights: readonly number[], rand = Math.random()): number {
+  let x = rand * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < weights.length; i++) { x -= weights[i]!; if (x < 0) return i; }
+  return 0;
+}
+export const rollSpin = (rand = Math.random()): number => rollWeighted(SPIN_WEIGHTS, rand);
+export const spinEv = (): number =>
+  round(SPIN_PRIZES.reduce<number>((a, p, i) => a + p * SPIN_WEIGHTS[i]!, 0) / 1000);
+
+/** Lucky box (ad-opened): mostly small GRAM, sometimes a low-tier figure. */
+export type LuckyPrize = { gram: number; figure: number | null };
+export const LUCKY_TABLE: { gram: number; figure: number | null; weight: number }[] = [
+  { gram: 0.0002, figure: null, weight: 300 },
+  { gram: 0.0005, figure: null, weight: 220 },
+  { gram: 0.001, figure: null, weight: 120 },
+  { gram: 0.002, figure: null, weight: 45 },
+  { gram: 0.005, figure: null, weight: 15 },
+  { gram: 0, figure: 0, weight: 200 },
+  { gram: 0, figure: 1, weight: 70 },
+  { gram: 0, figure: 2, weight: 30 },
+]; // per 1000; GRAM EV = 0.000455
+export function rollLucky(rand = Math.random()): LuckyPrize {
+  const t = LUCKY_TABLE[rollWeighted(LUCKY_TABLE.map((x) => x.weight), rand)]!;
+  return { gram: t.gram, figure: t.figure };
+}
+
+/** Daily streak: 7-day cycle, claim once per UTC day, miss a day = restart. */
+export const STREAK_REWARDS = [0.0002, 0.0003, 0.0005, 0.0007, 0.001, 0.0015, 0.003] as const;
+/** Given last claim date (YYYY-MM-DD UTC) and current streak length, the
+ *  streak length a claim today would reach; 0 = already claimed today. */
+export function streakNext(lastClaimDay: string | null, streak: number, today: string): number {
+  if (lastClaimDay === today) return 0;
+  const yesterday = new Date(Date.parse(today + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
+  if (lastClaimDay === yesterday && streak >= 1) return streak >= 7 ? 1 : streak + 1;
+  return 1;
+}
+export const streakReward = (day: number): number => STREAK_REWARDS[Math.min(Math.max(day, 1), 7) - 1]!;
+
+/** Small ad milestone on top of the 1000-ad one: every 100 click-verified
+ *  ads pay 0.005 GRAM (0.00005/ad — sustainable), repeatable. */
+export const AD_MILESTONE100_ADS = 100;
+export const AD_MILESTONE100_GRAM = 0.005;
+export const milestone100Progress = (clickedAds: number): number =>
+  ((Math.trunc(clickedAds) % AD_MILESTONE100_ADS) + AD_MILESTONE100_ADS) % AD_MILESTONE100_ADS;
+/** Extra GRAM due when the lifetime clicked-ad counter reaches `total`. */
+export function adMilestoneReward(total: number): number {
+  let r = 0;
+  if (total > 0 && total % AD_MILESTONE_ADS === 0) r += AD_MILESTONE_GRAM;
+  if (total > 0 && total % AD_MILESTONE100_ADS === 0) r += AD_MILESTONE100_GRAM;
+  return round(r);
+}

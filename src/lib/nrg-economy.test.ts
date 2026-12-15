@@ -90,3 +90,33 @@ describe("liabilities guardrail", () => {
     expect(liabilitiesState(50, 5, 10, 2)).toMatchObject({ liabilities: 55, uncovered: 47, alert: true });
   });
 });
+
+import { SPIN_PRIZES, SPIN_WEIGHTS, spinEv, rollSpin, rollLucky, LUCKY_TABLE, streakNext, streakReward, adMilestoneReward } from "./nrg-economy";
+describe("luck features", () => {
+  it("spin EV is sustainable (< ad revenue)", () => {
+    expect(SPIN_WEIGHTS.reduce((a, b) => a + b, 0)).toBe(1000);
+    expect(spinEv()).toBeLessThan(0.0005);
+    expect(rollSpin(0)).toBe(0);
+    expect(SPIN_PRIZES[rollSpin(0.9999)]).toBe(0.01);
+  });
+  it("lucky box weights sum to 1000, gram EV small", () => {
+    expect(LUCKY_TABLE.reduce((a, x) => a + x.weight, 0)).toBe(1000);
+    const ev = LUCKY_TABLE.reduce((a, x) => a + x.gram * x.weight, 0) / 1000;
+    expect(ev).toBeLessThan(0.0005);
+    expect(rollLucky(0).gram).toBe(0.0002);
+    expect(rollLucky(0.999).figure).toBe(2);
+  });
+  it("streak logic", () => {
+    expect(streakNext(null, 0, "2026-12-16")).toBe(1);
+    expect(streakNext("2026-12-16", 3, "2026-12-16")).toBe(0);
+    expect(streakNext("2026-12-15", 3, "2026-12-16")).toBe(4);
+    expect(streakNext("2026-12-15", 7, "2026-12-16")).toBe(1);
+    expect(streakNext("2026-12-10", 5, "2026-12-16")).toBe(1);
+    expect(streakReward(7)).toBe(0.003);
+  });
+  it("ad milestones", () => {
+    expect(adMilestoneReward(99)).toBe(0);
+    expect(adMilestoneReward(100)).toBe(0.005);
+    expect(adMilestoneReward(1000)).toBe(0.305);
+  });
+});

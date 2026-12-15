@@ -1,5 +1,8 @@
 // Translations keyed by the Arabic source text.
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
+ "السبين المجاني خلص، ارجع بكرة أو شوف إعلان": { "en": "Free spin used, come back tomorrow or watch an ad", "ru": "Free spin used, come back tomorrow or watch an ad", "fa": "Free spin used, come back tomorrow or watch an ad" },
+ "سبين غير معروف": { "en": "Unknown spin", "ru": "Unknown spin", "fa": "Unknown spin" },
+ "خدت مكافأة النهاردة، ارجع بكرة": { "en": "Already claimed today, come back tomorrow", "ru": "Already claimed today, come back tomorrow", "fa": "Already claimed today, come back tomorrow" },
  "محتاج 3 نسخ عشان تدمج": { "en": "You need 3 copies to merge", "ru": "You need 3 copies to merge", "fa": "You need 3 copies to merge" },
  "FIGGO Mine — عدّن GRAM": { "en": "FIGGO Mine \u2014 Mine GRAM", "ru": "FIGGO Mine \u2014 Mine GRAM", "fa": "FIGGO Mine \u2014 Mine GRAM" },
  "أهلاً بيك في FIGGO Mine": { "en": "Welcome to FIGGO Mine", "ru": "Welcome to FIGGO Mine", "fa": "Welcome to FIGGO Mine" },

@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_GRAM, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_GRAM, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_GRAM, TASK_LISTING_GRAM, TASK_REWARD_GRAM, VERIFY_FEE_GRAM, contestPrize, contestShare,
-  isStuckProcessing, minedGram, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollFigure, MERGE_COST, SERVERS as FIGURES, type PoolState,
+  isStuckProcessing, minedGram, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollFigure, MERGE_COST, SPIN_PRIZES, rollSpin, rollLucky, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -124,8 +124,28 @@ export async function loadCollection(sb: Sb, tg: number) {
 }
 
 /** What the client sees: blind-box collection + GRAM. */
+const utcDay = () => new Date().toISOString().slice(0, 10);
+/** Luck state from nrg_payments: W = spin, L = lucky box, D = streak claim
+ *  (ref = streak length reached). Deterministic memos make daily claims
+ *  idempotent even under parallel taps. */
+export async function loadLuck(sb: Sb, tg: number) {
+  const { data } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
+    .eq("tg_id", tg).in("kind", ["W", "D"]).order("created_at", { ascending: false }).limit(60);
+  const today = utcDay();
+  let dailySpin = true, lastStreakDay: string | null = null, streak = 0;
+  for (const r of data ?? []) {
+    const day = String(r.created_at).slice(0, 10);
+    if (r.kind === "W" && String(r.memo).startsWith("SPIN-D-") && day === today) dailySpin = false;
+    if (r.kind === "D" && !lastStreakDay) { lastStreakDay = day; streak = Number(r.ref) || 0; }
+  }
+  const next = streakNext(lastStreakDay, streak, today);
+  return { dailySpin, streak, streakClaimedToday: next === 0, streakNextDay: next || streak,
+    streakReward: next ? streakReward(next) : 0 };
+}
+
 async function dto(sb: Sb, r: Row) {
   const col = await loadCollection(sb, Number(r.tg_id));
+  const luck = await loadLuck(sb, Number(r.tg_id));
   const rate = collectionRate(col.counts);
   const hours = r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
   return {
@@ -142,6 +162,8 @@ async function dto(sb: Sb, r: Row) {
     boxesOpened: col.boxes,
     mined: round(rate * hours),
     adMilestone: milestoneProgress(Number(r.ads_watched ?? 0)),
+    adMilestone100: milestone100Progress(Number(r.ads_watched ?? 0)),
+    ...luck,
   };
 }
 export type ZroMe = Awaited<ReturnType<typeof dto>>;
@@ -269,32 +291,47 @@ export const zroAd = createServerFn({ method: "POST" }).inputValidator((i: unkno
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
     if (data.purpose !== "credit" && data.purpose !== "task") throw new Error("إعلان غير معروف");
-    // Click condition: no tap on the ad itself, no reward (client detects the tap).
-    if (!data.clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
-    // Server-side human pace: credited ads need a real gap and hourly cap,
-    // whatever the client claims. UI watching stays unlimited.
-    if (row.last_ad_at && Date.now() - new Date(row.last_ad_at).getTime() < AD_MIN_GAP_SEC * 1000)
-      throw new Error("استنى ثواني بين كل إعلان والتاني");
-    const { count: adsHour } = await tbl(sb, "nrg_ad_views")
-      .select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true)
-      .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
-    if ((adsHour ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
-    // Milestone: ads_watched is the lifetime click-verified counter (both
-    // purposes); every AD_MILESTONE_ADS-th ad pays once, cycle repeats.
-    // Sponsored ad tasks pay like normal tasks: flat TASK_REWARD_GRAM each.
-    // (The every-10-ads chest was cancelled 2026-12-15; nrg_ad_views below
-    // still counts click-verified ads for the contest.)
-    const totalClicked = Number(row.ads_watched ?? 0) + 1;
-    const milestone = totalClicked % AD_MILESTONE_ADS === 0;
-    const reward = (data.purpose === "task" ? TASK_REWARD_GRAM : 0) + (milestone ? AD_MILESTONE_GRAM : 0);
-    const saved = await save(sb, row, {
-      gram: reward ? round(Number(row.gram) + reward) : Number(row.gram),
-      last_ad_at: new Date().toISOString(),
-      ads_watched: totalClicked,
-    } as Row);
-    await tbl(sb, "nrg_ad_views").insert({ tg_id: row.tg_id, purpose: data.purpose, clicked: true });
-    return { ...(await dto(sb, saved)), milestone };
+    const { saved, milestoneGram } = await creditAd(sb, row, data.purpose, data.clicked,
+      data.purpose === "task" ? TASK_REWARD_GRAM : 0);
+    return { ...(await dto(sb, saved)), milestone: milestoneGram > 0, milestoneGram };
   });
+
+
+/** Shared click-verified ad gate + credit: human pace (gap + hourly cap),
+ *  lifetime counter, milestone rewards (100/1000). Every ad-gated feature
+ *  (tasks, boxes, spin, lucky) goes through here so none can be farmed
+ *  faster than the others. Returns the saved row and milestone GRAM paid. */
+async function creditAd(sb: Sb, row: Row, purpose: string, clicked?: boolean, extraGram = 0) {
+  if (!clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
+  if (row.last_ad_at && Date.now() - new Date(row.last_ad_at).getTime() < AD_MIN_GAP_SEC * 1000)
+    throw new Error("استنى ثواني بين كل إعلان والتاني");
+  const { count } = await tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true })
+    .eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+  if ((count ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
+  const total = Number(row.ads_watched ?? 0) + 1;
+  const milestoneGram = adMilestoneReward(total);
+  const reward = round(extraGram + milestoneGram);
+  const saved = await save(sb, row, {
+    gram: reward ? round(Number(row.gram) + reward) : Number(row.gram),
+    last_ad_at: new Date().toISOString(), ads_watched: total,
+  } as Row);
+  await tbl(sb, "nrg_ad_views").insert({ tg_id: row.tg_id, purpose, clicked: true });
+  return { saved, milestoneGram, total };
+}
+
+/** Credit GRAM with optimistic-concurrency retries (parallel taps). */
+async function creditGram(sb: Sb, row: Row, amount: number): Promise<Row> {
+  let cur = row;
+  for (let i = 0; i < 4; i++) {
+    try { return await save(sb, cur, { gram: round(Number(cur.gram) + amount) } as Row); }
+    catch {
+      const { data } = await sb.from("nrg_users").select("*").eq("tg_id", row.tg_id).single();
+      if (!data) throw new Error("حاول تاني");
+      cur = data as Row;
+    }
+  }
+  throw new Error("حاول تاني");
+}
 
 export const zroSetWallet = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ wallet: string | null }>(i))
   .handler(async ({ data }) => {
@@ -743,14 +780,7 @@ export const zroOpenBox = createServerFn({ method: "POST" })
     if (data.source === "daily") {
       if (!col.dailyBox) throw new Error("الصندوق اليومي اتفتح، ارجع بكرة");
     } else if (data.source === "ad") {
-      if (!data.clicked) throw new Error("اضغط على الإعلان نفسه عشان تفتح الصندوق");
-      if (row.last_ad_at && Date.now() - new Date(row.last_ad_at).getTime() < AD_MIN_GAP_SEC * 1000)
-        throw new Error("استنى ثواني بين كل إعلان والتاني");
-      const { count } = await tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true })
-        .eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
-      if ((count ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
-      await save(sb, row, { last_ad_at: new Date().toISOString(), ads_watched: Number(row.ads_watched ?? 0) + 1 } as Row);
-      await tbl(sb, "nrg_ad_views").insert({ tg_id: row.tg_id, purpose: "box", clicked: true });
+      await creditAd(sb, row, "box", data.clicked);
     } else throw new Error("صندوق غير معروف");
     const tier = rollFigure();
     const memo = `BOX-${data.source === "daily" ? "D" : "A"}-${row.tg_id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -775,4 +805,72 @@ export const zroMerge = createServerFn({ method: "POST" })
     });
     if (ins.error) throw new Error("حاول تاني");
     return { me: await dto(sb, row), evolved: tier + 1 };
+  });
+
+/** Spin wheel: one free spin per UTC day + ad spins. Prize is rolled
+ *  server-side (SPIN_WEIGHTS, EV 0.000345 GRAM); client only animates to
+ *  the segment index returned here. */
+export const zroSpin = createServerFn({ method: "POST" })
+  .inputValidator((i: unknown) => v<{ source: "daily" | "ad"; clicked?: boolean }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    const seg = rollSpin();
+    const prize = SPIN_PRIZES[seg]!;
+    let cur = row;
+    if (data.source === "daily") {
+      const ins = await sb.from("nrg_payments").insert({
+        memo: `SPIN-D-${row.tg_id}-${utcDay()}`, tg_id: row.tg_id, kind: "W", ref: String(seg), amount: -prize,
+      });
+      if (ins.error) throw new Error("السبين المجاني خلص، ارجع بكرة أو شوف إعلان");
+    } else if (data.source === "ad") {
+      cur = (await creditAd(sb, row, "spin", data.clicked)).saved;
+      await sb.from("nrg_payments").insert({
+        memo: `SPIN-A-${row.tg_id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        tg_id: row.tg_id, kind: "W", ref: String(seg), amount: -prize,
+      });
+    } else throw new Error("سبين غير معروف");
+    if (prize > 0) cur = await creditGram(sb, cur, prize);
+    return { me: await dto(sb, cur), segment: seg, prize };
+  });
+
+/** Lucky box: watch a click-verified ad, get small GRAM or a low-tier
+ *  figure (kind B drop, same as blind boxes). Server-side roll. */
+export const zroLuckyBox = createServerFn({ method: "POST" })
+  .inputValidator((i: unknown) => v<{ clicked?: boolean }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    const { saved } = await creditAd(sb, row, "lucky", data.clicked);
+    const prize = rollLucky();
+    const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    await sb.from("nrg_payments").insert({
+      memo: `LUCKY-${row.tg_id}-${nonce}`, tg_id: row.tg_id, kind: "L",
+      ref: prize.figure !== null ? String(prize.figure) : "gram", amount: -prize.gram,
+    });
+    let cur = saved;
+    if (prize.figure !== null) {
+      await sb.from("nrg_payments").insert({
+        memo: `BOX-L-${row.tg_id}-${nonce}`, tg_id: row.tg_id, kind: "B", ref: String(prize.figure), amount: 0,
+      });
+    } else if (prize.gram > 0) cur = await creditGram(sb, cur, prize.gram);
+    return { me: await dto(sb, cur), gram: prize.gram, figure: prize.figure };
+  });
+
+/** Daily streak claim: once per UTC day, 7-day cycle (STREAK_REWARDS),
+ *  missing a day restarts at day 1. Deterministic memo = no double claim. */
+export const zroClaimStreak = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    const luck = await loadLuck(sb, Number(row.tg_id));
+    if (luck.streakClaimedToday) throw new Error("خدت مكافأة النهاردة، ارجع بكرة");
+    const day = luck.streakNextDay;
+    const reward = streakReward(day);
+    const ins = await sb.from("nrg_payments").insert({
+      memo: `STREAK-${row.tg_id}-${utcDay()}`, tg_id: row.tg_id, kind: "D", ref: String(day), amount: -reward,
+    });
+    if (ins.error) throw new Error("خدت مكافأة النهاردة، ارجع بكرة");
+    const cur = await creditGram(sb, row, reward);
+    return { me: await dto(sb, cur), day, reward };
   });

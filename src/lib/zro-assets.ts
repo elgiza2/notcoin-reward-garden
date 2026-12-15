@@ -27,13 +27,16 @@ import iconTv from "@/assets/icons/tv.png";
 import iconGift from "@/assets/icons/gift.png";
 import iconCheck from "@/assets/icons/check.png";
 import iconShare from "@/assets/icons/share.png";
+import iconSpin from "@/assets/icons/spin.png";
+import iconLucky from "@/assets/icons/lucky.png";
+import iconStreak from "@/assets/icons/streak.png";
 
 
 export const GRAM_ICON = gramCoin;
 /** Gram Garden logo: white B-swirl mark. */
 export const BO_LOGO = boLogo;
 export const WALLET_ICON = iconWallet;
-export const ICONS = { collection: iconCollection, boxes: iconBoxes, tasks: iconTasks, friends: iconFriends, sets: iconSets, wallet: iconWallet, tv: iconTv, gift: iconGift, check: iconCheck, share: iconShare };
+export const ICONS = { collection: iconCollection, boxes: iconBoxes, tasks: iconTasks, friends: iconFriends, sets: iconSets, wallet: iconWallet, tv: iconTv, gift: iconGift, check: iconCheck, share: iconShare, spin: iconSpin, lucky: iconLucky, streak: iconStreak };
 export const GIFT = iconGift;
 /** FIGGO figures ARE the mining tiers: one chunky vinyl figure per tier,
  *  flood colour per figure, black base (original art generated locally). */
@@ -51,6 +54,7 @@ export const NAV_ITEMS = [
   { to: "/boxes", label: "Boxes", icon: iconBoxes },
   { to: "/tasks", label: "Tasks", icon: iconTasks },
   { to: "/friends", label: "Friends", icon: iconFriends },
+  { to: "/spin", label: "Luck", icon: iconSpin },
   { to: "/sets", label: "Sets", icon: iconSets },
   { to: "/wallet", label: "Wallet", icon: iconWallet },
 ] as const;
