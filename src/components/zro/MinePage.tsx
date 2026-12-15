@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Server, Trophy, Tv } from "lucide-react";
+import { Trophy, Tv } from "lucide-react";
 import { toast } from "@/lib/notify";
 import ZroPage from "./ZroPage";
 import ActivationCard from "./ActivationCard";
 import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
-import { GRAM_ICON } from "@/lib/zro-assets";
+import { CROWD_IMAGE, GRAM_ICON, SERVER_IMAGES } from "@/lib/zro-assets";
 import { formatGram } from "@/lib/zro-format";
 import { AD_MILESTONE_ADS, AD_MILESTONE_GRAM, serverTier } from "@/lib/nrg-economy";
 import { zroAd, zroMiningClaim } from "@/lib/zro.functions";
@@ -36,23 +36,24 @@ export default function MinePage() {
 
   return (
     <ZroPage>
-      <div className="flex flex-col items-center gap-1 py-6 text-center">
-        <img src={GRAM_ICON} alt="GRAM" className="h-20 w-20 rounded-full" />
-        <p className="mt-2 text-xs text-muted-foreground">رصيدك</p>
-        <p dir="ltr" className="font-display text-5xl font-extrabold tabular-nums">
-          {formatGram(me?.gram ?? 0)} <span className="text-2xl text-accent">GRAM</span>
-        </p>
+      <div className="figgo-card overflow-hidden rounded-[24px] bg-[#FF2E88]">
+        <div className="px-4 pt-4 text-center">
+          <p dir="ltr" className="figgo-word text-[44px]">Mine GRAM!</p>
+          <p className="mt-1 text-xs font-bold text-white">رصيدك</p>
+          <p dir="ltr" className="font-display text-5xl font-black italic tabular-nums text-white [text-shadow:3px_3px_0_#0A0A0A]">
+            {formatGram(me?.gram ?? 0)} <span className="text-2xl">GRAM</span>
+          </p>
+        </div>
+        <img src={CROWD_IMAGE} alt="BUBBLE KAI VOLT PIXEL RIN ORBIT ONI DRIP" className="mt-3 block h-[104px] w-full border-t-[3px] border-black object-cover" />
       </div>
 
       {me && !me.verified && <ActivationCard />}
 
       <div className="surface flex flex-col gap-4 rounded-[28px] p-5">
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-foreground/5">
-            <Server className="h-5 w-5 text-accent" />
-          </span>
+          <img src={SERVER_IMAGES[tier.id]} alt={tier.name} className="h-16 w-[52px] shrink-0 rounded-xl border-2 border-black object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="font-display text-base font-extrabold">{tier.name}</p>
+            <p dir="ltr" className="figgo-word text-[26px] [text-shadow:2.5px_2.5px_0_#0A0A0A]" style={{ color: tier.color }}>{tier.name}</p>
             <p className="text-xs text-muted-foreground">
               بيعدّن <span dir="ltr">{tier.ratePerHour}</span> GRAM في الساعة · تخزين {tier.storageHours} ساعة
             </p>

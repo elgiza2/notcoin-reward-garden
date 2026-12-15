@@ -3,7 +3,10 @@
 Second GRAM mining Telegram app: same mechanics as Bo (mining servers,
 contests, click-verified ads, tasks, referrals + 7-day offer, 0.05 GRAM
 verification, automatic withdrawals with anti-scam review and internal
-profit pool, English default), different emerald/gold design.
+profit pool, English default), FIGGO street-poster design: loud flat flood
+colours, giant white italic words, and chunky vinyl figures on black bases
+that ARE the mining tiers (BUBBLE pink, KAI red, VOLT green, PIXEL purple,
+RIN olive, ORBIT blue, ONI red, DRIP yellow, plus ONI X / DRIP GOLD).
 
 Lovable: https://lovable.dev/projects/07e8e344-ad62-4a6e-8584-69af3907c27a
 Site (expected): https://notcoin-reward-garden.lovable.app

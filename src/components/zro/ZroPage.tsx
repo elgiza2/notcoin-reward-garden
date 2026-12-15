@@ -3,14 +3,12 @@ import ProfileHeader from "./ProfileHeader";
 import { useZro } from "@/hooks/use-zro";
 import { getTelegramUserSync, type TelegramUserInfo } from "@/lib/telegram-user";
 import { APP_NAME } from "@/lib/zro-brand";
-import { BO_LOGO } from "@/lib/zro-assets";
 
-/** The Gram Garden logo (white B-swirl mark) + name at the top of every page. */
+/** FIGGO poster wordmark: giant white italic word on a black strip. */
 export function Wordmark() {
   return (
-    <h1 dir="ltr" className="flex items-center justify-center gap-2 font-display text-[18px] font-extrabold uppercase leading-none tracking-[0.08em]">
-      <img src={BO_LOGO} alt="" className="h-7 w-7 object-contain" />
-      {APP_NAME}
+    <h1 dir="ltr" className="figgo-card -rotate-1 bg-black px-4 py-2.5 text-center">
+      <span className="figgo-word text-[34px]">{APP_NAME}</span>
     </h1>
   );
 }
@@ -33,7 +31,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <section className="flex flex-col gap-2.5">
       <div className="flex items-end justify-between">
-        <h2 className="font-display text-xl font-extrabold">{title}</h2>
+        <h2 className="inline-block -rotate-1 bg-black px-3 py-1 font-display text-xl font-extrabold italic text-white shadow-[4px_4px_0_#FF2E88]">{title}</h2>
         {action}
       </div>
       {children}

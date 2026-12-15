@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Gram Garden: same mechanics as Bo (hidden-ore-rivalry), different emerald/gold design. Economy constants live in `src/lib/nrg-economy.ts` (verification 0.05 GRAM, task/referral 0.001, ad milestone 1000 clicked = 0.3, server tiers s0-s9, contests, 7-day referral offer tiers 10/20/50/100 = 0.10/0.25/0.6/1.5 no stacking).
+- Gram Garden: same mechanics as Bo (hidden-ore-rivalry), FIGGO street-poster design (loud flat flood colours, giant white italic words, chunky vinyl figures on black bases; figures ARE the mining tiers: BUBBLE/KAI/VOLT/PIXEL/RIN/ORBIT/ONI/DRIP + ONI X/DRIP GOLD, art in src/assets/figures/). Economy constants live in `src/lib/nrg-economy.ts` (verification 0.05 GRAM, task/referral 0.001, ad milestone 1000 clicked = 0.3, server tiers s0-s9, contests, 7-day referral offer tiers 10/20/50/100 = 0.10/0.25/0.6/1.5 no stacking).
 - Tables are `nrg_*` in Supabase Apps 1 (`nrg-schema.sql`); server reads `NRG_SUPABASE_*` env first. RLS on, service-role only; never trust client-sent user id (Telegram initData auth).
 - Payout pool/profit data is internal only (admin /101); users never see pool numbers. Withdrawals: no minimum, automatic after anti-scam review, owner bypasses pool.
 - English is the default language everywhere; Arabic/ru/fa only from explicit saved `nrg_lang`.

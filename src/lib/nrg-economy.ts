@@ -57,23 +57,26 @@ export const AD_MILESTONE_GRAM = 0.3;
 export const milestoneProgress = (clickedAds: number): number =>
   ((Math.trunc(clickedAds) % AD_MILESTONE_ADS) + AD_MILESTONE_ADS) % AD_MILESTONE_ADS;
 
-export type ServerTier = { id: string; name: string; priceGram: number; ratePerHour: number; storageHours: number };
-/** Mining servers. Tier 0 is free once the 0.05 GRAM activation is paid.
+export type ServerTier = { id: string; name: string; figure: string; color: string; priceGram: number; ratePerHour: number; storageHours: number };
+/** Mining figures ARE the power tiers (FIGGO street-poster style, Hamza
+ *  2026-12-16): BUBBLE pink, KAI red, VOLT green, PIXEL purple, RIN olive,
+ *  ORBIT blue, ONI red, DRIP yellow (+ ONI X / DRIP GOLD top variants).
+ *  Tier 0 is free once the 0.05 GRAM activation is paid.
  *  Rates rebalanced 2026-12-15 (economics recalculation): every paid tier
  *  pays back in ~21 days of mining (was 4.7-17 days — the big tiers mined
  *  600 GRAM/day against a 10%-of-profit payout pool, pure loss). Actual
  *  payouts remain hard-capped by the pool gate regardless of balances. */
 export const SERVERS: ServerTier[] = [
-  { id: "s0", name: "سيرفر البداية", priceGram: 0, ratePerHour: 0.0001, storageHours: 24 },
-  { id: "s1", name: "سيرفر سبارك", priceGram: 0.5, ratePerHour: 0.001, storageHours: 24 },
-  { id: "s2", name: "سيرفر نوفا", priceGram: 2, ratePerHour: 0.004, storageHours: 36 },
-  { id: "s3", name: "سيرفر كوانتم", priceGram: 8, ratePerHour: 0.016, storageHours: 48 },
-  { id: "s4", name: "سيرفر أوميجا", priceGram: 30, ratePerHour: 0.06, storageHours: 72 },
-  { id: "s5", name: "سيرفر فورتكس", priceGram: 75, ratePerHour: 0.15, storageHours: 72 },
-  { id: "s6", name: "سيرفر تيتان", priceGram: 180, ratePerHour: 0.36, storageHours: 96 },
-  { id: "s7", name: "سيرفر إكليبس", priceGram: 450, ratePerHour: 0.89, storageHours: 120 },
-  { id: "s8", name: "سيرفر إنفينيتي", priceGram: 1100, ratePerHour: 2.18, storageHours: 144 },
-  { id: "s9", name: "سيرفر جينيسيس", priceGram: 2800, ratePerHour: 5.56, storageHours: 168 },
+  { id: "s0", name: "BUBBLE", figure: "bubble", color: "#FF5CA8", priceGram: 0, ratePerHour: 0.0001, storageHours: 24 },
+  { id: "s1", name: "KAI", figure: "kai", color: "#FF3B30", priceGram: 0.5, ratePerHour: 0.001, storageHours: 24 },
+  { id: "s2", name: "VOLT", figure: "volt", color: "#00C853", priceGram: 2, ratePerHour: 0.004, storageHours: 36 },
+  { id: "s3", name: "PIXEL", figure: "pixel", color: "#7C3AED", priceGram: 8, ratePerHour: 0.016, storageHours: 48 },
+  { id: "s4", name: "RIN", figure: "rin", color: "#9AA33C", priceGram: 30, ratePerHour: 0.06, storageHours: 72 },
+  { id: "s5", name: "ORBIT", figure: "orbit", color: "#2563EB", priceGram: 75, ratePerHour: 0.15, storageHours: 72 },
+  { id: "s6", name: "ONI", figure: "oni", color: "#D90429", priceGram: 180, ratePerHour: 0.36, storageHours: 96 },
+  { id: "s7", name: "DRIP", figure: "drip", color: "#FFD60A", priceGram: 450, ratePerHour: 0.89, storageHours: 120 },
+  { id: "s8", name: "ONI X", figure: "oni-x", color: "#111111", priceGram: 1100, ratePerHour: 2.18, storageHours: 144 },
+  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", color: "#D4A020", priceGram: 2800, ratePerHour: 5.56, storageHours: 168 },
 ];
 /** Real power spec, tied to the mining rate: 0.0001 GRAM/h = 0.5 GH/s. */
 export const serverPowerGh = (t: ServerTier): number => t.ratePerHour * 5000;

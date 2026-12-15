@@ -3,41 +3,42 @@
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 
-/* Gram Garden — deep emerald garden, gold accents, dark glass controls. */
+/* Gram Garden — FIGGO street poster: loud flat flood colours, black borders,
+   hard shadows, giant white italic words, chunky vinyl figures on black bases. */
 :root {
-  --background: oklch(0.13 0.035 168);
-  --foreground: oklch(0.98 0.005 164);
-  --card: oklch(0.2 0.02 166);
-  --card-foreground: oklch(0.98 0.005 164);
-  --popover: oklch(0.2 0.02 166);
-  --popover-foreground: oklch(0.98 0.005 164);
-  --primary: oklch(0.63 0.27 155);
-  --primary-foreground: oklch(0.16 0.04 160);
-  --primary-glow: oklch(0.74 0.22 150);
-  --secondary: oklch(0.24 0.03 166);
-  --secondary-foreground: oklch(0.98 0.005 164);
-  --muted: oklch(0.24 0.03 166);
-  --muted-foreground: oklch(0.78 0.02 164);
-  --accent: oklch(0.82 0.16 88);
-  --accent-foreground: oklch(0.2 0.02 166);
-  --destructive: oklch(0.64 0.23 25);
+  --background: #FFC800;
+  --foreground: #0A0A0A;
+  --card: #FFFFFF;
+  --card-foreground: #0A0A0A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0A0A0A;
+  --primary: #FF2E88;
+  --primary-foreground: #FFFFFF;
+  --primary-glow: #FF5CA8;
+  --secondary: #FFF3C4;
+  --secondary-foreground: #0A0A0A;
+  --muted: #FFF3C4;
+  --muted-foreground: #3D3D3D;
+  --accent: #0057FF;
+  --accent-foreground: #FFFFFF;
+  --destructive: #D90429;
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(1 0 0 / 0.12);
-  --input: oklch(1 0 0 / 0.14);
-  --ring: oklch(0.63 0.27 155);
-  --radius: 1.25rem;
+  --border: #0A0A0A;
+  --input: #0A0A0A;
+  --ring: #FF2E88;
+  --radius: 1.1rem;
 
   /* Game-specific */
-  --energy: oklch(0.86 0.23 136);
-  --success: oklch(0.72 0.2 150);
-  --invite: oklch(0.5 0.27 158);
-  --gradient-hero: linear-gradient(160deg, oklch(0.72 0.25 150) 0%, oklch(0.55 0.26 145) 100%);
-  --gradient-premium: linear-gradient(160deg, oklch(0.72 0.25 150) 0%, oklch(0.55 0.26 145) 100%);
-  --gradient-success: linear-gradient(180deg, oklch(0.76 0.21 148) 0%, oklch(0.6 0.2 150) 100%);
-  --gradient-invite: linear-gradient(180deg, oklch(0.56 0.27 158) 0%, oklch(0.44 0.28 158) 100%);
-  --gradient-claimed: linear-gradient(160deg, oklch(0.36 0.07 175 / 0.9) 0%, oklch(0.24 0.04 220 / 0.9) 100%);
-  --ring-avatar: oklch(0.62 0.2 150);
-  --online: oklch(0.58 0.22 170);
+  --energy: #00C853;
+  --success: #00A651;
+  --invite: #0057FF;
+  --gradient-hero: linear-gradient(160deg,#FF2E88 0%,#D90429 100%);
+  --gradient-premium: linear-gradient(160deg,#7C3AED 0%,#FF2E88 100%);
+  --gradient-success: linear-gradient(180deg,#00C853,#00913F);
+  --gradient-invite: linear-gradient(180deg,#2563EB,#003DB3);
+  --gradient-claimed: linear-gradient(160deg,#111111,#333333);
+  --ring-avatar: #FF2E88;
+  --online: #00C853;
   --tile-top: oklch(0.43 0.28 158);
   --tile-top-hi: oklch(0.5 0.27 158);
   --tile-edge: oklch(0.6 0.22 158 / 0.85);
@@ -46,16 +47,15 @@
   --tile-special-hi: oklch(0.72 0.18 148);
   --tile-special-edge: oklch(0.8 0.15 148 / 0.9);
   --tile-special-side: oklch(0.45 0.15 152);
-  --surface: oklch(0.17 0.012 166 / 0.78);
-  --surface-strong: oklch(0.12 0.01 166 / 0.88);
-  --surface-border: oklch(1 0 0 / 0.14);
-  --surface-sheen: oklch(1 0 0 / 0.1);
+  --surface: #FFFFFF;
+  --surface-strong: #FFFFFF;
+  --surface-border: #0A0A0A;
+  --surface-sheen: transparent;
 
-  --gradient-sky: radial-gradient(120% 60% at 50% 0%, oklch(0.1 0.02 168) 0%, transparent 60%),
-    linear-gradient(180deg, oklch(0.09 0.02 168) 0%, oklch(0.2 0.14 164) 38%, oklch(0.24 0.2 160) 70%, oklch(0.2 0.17 162) 100%);
-  --gradient-roll: linear-gradient(180deg, oklch(0.72 0.25 150) 0%, oklch(0.6 0.28 155) 55%, oklch(0.52 0.27 158) 100%);
-  --shadow-roll: 0 10px 30px -8px oklch(0.63 0.27 155 / 0.65), inset 0 2px 0 oklch(1 0 0 / 0.35), inset 0 -3px 0 oklch(0.4 0.2 158 / 0.6);
-  --shadow-surface: 0 12px 30px -14px oklch(0 0 0 / 0.8), inset 0 1px 0 var(--surface-sheen);
+  --gradient-sky: radial-gradient(circle, rgb(0 0 0 / 0.14) 2.2px, transparent 2.6px) 0 0 / 26px 26px, linear-gradient(180deg,#FFD60A 0%,#FFC800 55%,#FFB300 100%);
+  --gradient-roll: linear-gradient(180deg,#FF2E88,#E0116B);
+  --shadow-roll: 5px 5px 0 #0A0A0A;
+  --shadow-surface: 6px 6px 0 #0A0A0A;
   --shadow-tile: drop-shadow(0 10px 10px oklch(0.08 0.08 164 / 0.55));
 
   --font-display: "Baloo Bhaijaan 2", "Rubik", system-ui, sans-serif;
@@ -133,14 +133,12 @@
 /* ---------- Surfaces ---------- */
 @utility surface {
   background: var(--surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid var(--surface-border);
+  border: 2.5px solid var(--surface-border);
   box-shadow: var(--shadow-surface);
 }
 @utility surface-strong {
   background: var(--surface-strong);
-  backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid var(--surface-border);
+  border: 2.5px solid var(--surface-border);
   box-shadow: var(--shadow-surface);
 }
 /* Little curved highlight in the top-left corner of the quick-action tiles. */
@@ -169,7 +167,7 @@
   background: var(--gradient-roll);
   color: var(--primary-foreground);
   box-shadow: var(--shadow-roll);
-  border: 2px solid oklch(0.82 0.18 150 / 0.9);
+  border: 2.5px solid #0A0A0A;
   transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s ease;
   &:active { transform: scale(0.95); }
   &:disabled {
@@ -263,14 +261,15 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
 }
 
-@utility bg-premium { background: var(--gradient-premium); }
-@utility bg-hero { background: var(--gradient-hero); }
+@utility bg-premium { background: var(--gradient-premium); color: #FFFFFF; border: 2.5px solid #0A0A0A; box-shadow: 6px 6px 0 #0A0A0A; }
+@utility bg-hero { background: var(--gradient-hero); color: #FFFFFF; border: 2.5px solid #0A0A0A; box-shadow: 6px 6px 0 #0A0A0A; }
 @utility bg-claimed { background: var(--gradient-claimed); }
 @utility btn-glossy {
   position: relative;
-  border: 2px solid oklch(1 0 0 / 0.35);
-  box-shadow: inset 0 2px 0 oklch(1 0 0 / 0.3), 0 8px 20px -10px oklch(0 0 0 / 0.7);
-  &:disabled { opacity: 0.5; }
+  border: 2.5px solid #0A0A0A;
+  box-shadow: 4px 4px 0 #0A0A0A;
+  &:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #0A0A0A; }
+  &:disabled { opacity: 0.5; box-shadow: none; }
 }
 @utility btn-premium { background: var(--gradient-roll); }
 @utility btn-accent { background: var(--gradient-roll); color: var(--primary-foreground); }
@@ -286,4 +285,32 @@
 /* Full-screen game: only leave room for Telegram's own top controls. */
 @utility pt-tg-game {
   padding-top: max(calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)), env(safe-area-inset-top, 0px));
+}
+
+/* ---------- FIGGO poster ---------- */
+/* Giant white italic poster word with hard black offset. */
+@utility figgo-word {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  text-shadow: 4px 4px 0 #0A0A0A;
+  line-height: 0.95;
+}
+@utility figgo-card {
+  border: 3px solid #0A0A0A;
+  box-shadow: 7px 7px 0 #0A0A0A;
+}
+@utility figgo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #FFFFFF;
+  color: #0A0A0A;
+  border: 2px solid #0A0A0A;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-weight: 800;
 }
