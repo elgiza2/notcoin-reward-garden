@@ -1,4 +1,4 @@
-// Telegram webhook for @GramGardenBot: answers /start with the Gram Garden welcome and records invites.
+// Telegram webhook for @tuoisbot: answers /start with the Gram Garden welcome and records invites.
 import { APP_NAME, APP_VERSION } from "@/lib/zro-brand";
 import { plainButton, tgButton, type TgButton } from "@/lib/tg-buttons";
 
@@ -28,7 +28,7 @@ function welcome(name: string, fancy: boolean, tg: number) {
     `<b>${c.l1}</b> ${e("rocket", "🚀")}\n\n` +
     `${e("star", "⭐️")} <b>${c.l2}</b>\n` +
     `${e("wallet", "👛")} <b>${c.l3}</b>`;
-  const share = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/GramGardenBot?startapp=ref_${tg}`)}`;
+  const share = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/tuoisbot?startapp=ref_${tg}`)}`;
   const defs: TgButton[][] = [
     [tgButton(`[${c.play} #g]`, { web_app: { url: APP_URL } }, E.rocket)],
     [tgButton(`[${c.invite} #p]`, { url: share }, E.gem)],

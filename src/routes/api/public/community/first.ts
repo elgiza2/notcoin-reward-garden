@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/public/community/first")({
         const token = process.env["NRG_BOT_TOKEN"];
         if (!token) return Response.json({ ok: false, error: "NRG_BOT_TOKEN secret missing" }, { status: 500 });
         const origin = new URL(request.url).origin;
-        const button = tgButton("[Start mining #p]", { url: "https://t.me/GramGardenBot?startapp=home" });
+        const button = tgButton("[Start mining #p]", { url: "https://t.me/tuoisbot?startapp=home" });
         const send = async (markup: unknown) => {
           const r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
             method: "POST", headers: { "Content-Type": "application/json" },

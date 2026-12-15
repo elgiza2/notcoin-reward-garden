@@ -32,7 +32,7 @@ export const OFFER_TEXT = [
 ].join("\n");
 
 export const OFFER_BUTTON = "[Invite friends #g]";
-export const OFFER_URL = "https://t.me/GramGardenBot?startapp=home";
+export const OFFER_URL = "https://t.me/tuoisbot?startapp=home";
 
 export function offerKeyOk(request: Request): boolean {
   const envKey = process.env["PAYOUT_RETRY_KEY"];

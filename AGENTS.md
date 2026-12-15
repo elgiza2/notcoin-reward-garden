@@ -34,5 +34,5 @@ use the editor.
 - Tables are `nrg_*` in Supabase Apps 1 (`nrg-schema.sql`); server reads `NRG_SUPABASE_*` env first. RLS on, service-role only; never trust client-sent user id (Telegram initData auth).
 - Payout pool/profit data is internal only (admin /101); users never see pool numbers. Withdrawals: no minimum, automatic after anti-scam review, owner bypasses pool.
 - English is the default language everywhere; Arabic/ru/fa only from explicit saved `nrg_lang`.
-- Bot token secret is `NRG_BOT_TOKEN`; placeholder bot username `GramGardenBot` must be replaced with the real BotFather username before launch. Channels come from `WITHDRAWALS_CHANNEL_ID` / `COMMUNITY_CHANNEL_ID` secrets (bot must be admin); no channel is hardcoded.
+- Bot token secret is `NRG_BOT_TOKEN`; bot username is `tuoisbot` (@tuoisbot). Channels come from `WITHDRAWALS_CHANNEL_ID` / `COMMUNITY_CHANNEL_ID` secrets (bot must be admin); no channel is hardcoded.
 - Secrets live in Lovable only, never in the repo. See README.md setup checklist.

@@ -58,7 +58,7 @@ function FriendsPage() {
   return (
     <ZroPage>
       {inv.data?.offerActive && <OfferBanner verified={inv.data.offerVerified ?? 0} endsAt={inv.data.offerEndsAt} />}
-      <InviteCard link={`https://t.me/GramGardenBot?startapp=ref_${inv.data?.tg ?? (typeof window !== "undefined" ? (window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id ?? "" : "")}`} count={inv.data?.count ?? 0} />
+      <InviteCard link={`https://t.me/tuoisbot?startapp=ref_${inv.data?.tg ?? (typeof window !== "undefined" ? (window as any).Telegram?.WebApp?.initDataUnsafe?.user?.id ?? "" : "")}`} count={inv.data?.count ?? 0} />
 
       <Link to="/contests" className="bg-hero pressable flex items-center gap-3 rounded-[24px] p-4">
         <Trophy className="h-9 w-9 shrink-0" />

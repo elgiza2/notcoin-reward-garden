@@ -12,9 +12,8 @@ Site (expected): https://notcoin-reward-garden.lovable.app
 
 1. Run `nrg-schema.sql` once in Supabase project **Apps 1** (fresh `nrg_`
    tables; RLS on, service-role only). Do not touch other apps' tables.
-2. Create a new Telegram bot in BotFather, then replace the placeholder
-   username `GramGardenBot` (in `src/lib/zro-brand.ts` and links), set
-   webhook to `https://notcoin-reward-garden.lovable.app/api/public/zro/bot`
+2. Telegram bot is @tuoisbot (username `tuoisbot` in
+   `src/lib/zro-brand.ts` and links); set its webhook to `https://notcoin-reward-garden.lovable.app/api/public/zro/bot`
    (secret = sha256 of `nrg-webhook:` + bot token), menu button to the site.
 3. Lovable secrets:
    - `NRG_SUPABASE_URL`, `NRG_SUPABASE_PUBLISHABLE_KEY`,
