@@ -23,7 +23,7 @@ const makeWallet = makePayoutWallet;
 /** Build the signed external message cell exactly as TonClient's provider
     does: external({to, init only when undeployed, body: createTransfer}).
     NOT is a jetton: internal message to the sender's NOT jetton wallet
-    with a TEP-74 transfer body (op 0xf8a7ea5), 0.04 native TON attached
+    with a TEP-74 transfer body (op 0xf8a7ea5), 0.02 native TON attached
     for gas (excess returns to the payout wallet). Exported for tests. */
 export function buildPayoutExternal(args: {
   version: Version; publicKey: Buffer; secretKey: Buffer;
@@ -38,7 +38,7 @@ export function buildPayoutExternal(args: {
     .storeBit(false).storeCoins(1n)
     .storeBit(true).storeRef(beginCell().storeUint(0, 32).storeStringTail("FIGGO Mine payout").endCell())
     .endCell();
-  const message = internal({ to: args.jettonWallet ?? args.address, value: "0.04", bounce: true, body });
+  const message = internal({ to: args.jettonWallet ?? args.address, value: "0.02", bounce: true, body });
   const transfer = args.version === "v5"
     ? (wallet as WalletContractV5R1).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, sendMode: SendMode.PAY_GAS_SEPARATELY, messages: [message] })
     : (wallet as WalletContractV4).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, messages: [message] });
@@ -82,7 +82,7 @@ export async function payoutWalletInfo() {
 export async function sendNotPayout(address: string, amountNot: number): Promise<string> {
   const words = (process.env["PAYOUT_WALLET_MNEMONIC"] ?? "").trim().split(/\s+/).filter(Boolean);
   const key = await derivePayoutKey(words);
-  const neededNot = BigInt(Math.round(amountNot * 1e9)); const neededGas = toNano("0.045");
+  const neededNot = BigInt(Math.round(amountNot * 1e9)); const neededGas = toNano("0.025");
   const envVersion = process.env["PAYOUT_WALLET_VERSION"];
   const order: Version[] = cachedVersion ? [cachedVersion]
     : envVersion === "v4" || envVersion === "v5" ? [envVersion]
@@ -111,7 +111,7 @@ export async function sendNotPayout(address: string, amountNot: number): Promise
   if (!readable) throw new Error(`cannot read payout wallet balances (providers rate-limited?): ${seen.join("; ")}`);
   if (!chosen || chosen.notBal < neededNot || chosen.balance < neededGas) {
     cachedVersion = null; // re-detect next time; funding may land on the other version
-    throw new Error(`payout wallet underfunded (${key.scheme}): ${seen.join("; ")}; needs ${amountNot} NOT + 0.045 native gas`);
+    throw new Error(`payout wallet underfunded (${key.scheme}): ${seen.join("; ")}; needs ${amountNot} NOT + 0.025 native gas`);
   }
   cachedVersion = chosen.version;
   const from = chosen.wallet.address.toString();

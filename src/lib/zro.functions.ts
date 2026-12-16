@@ -551,8 +551,21 @@ async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amoun
 /** Post a public proof of a paid withdrawal to the withdrawals channel
     (the withdrawals channel; bot must be channel admin). Failure is written to the
     row's payout_error (admin-visible) — never silent, never fails payout. */
-export async function postWithdrawalProof(sb: Sb, id: string, tg: number | null, amount: number, txHash: string) {
+export async function postWithdrawalProof(
+  sb: Sb, id: string, tg: number | null, amount: number, txHash: string,
+  when = new Date(), opts: { skipClaim?: boolean } = {},
+): Promise<{ ok: boolean; messageId?: number; error?: string }> {
   try {
+    // Claim once (unique ledger memo) so live post + backfill never duplicate.
+    if (!opts.skipClaim) {
+      const claim = await tbl(sb, "nrg_profit_ledger").insert({
+        source: "proof-posted", amount_gram: 0, tg_id: tg ?? null, memo: `proof-posted:${id}`,
+      });
+      if (claim.error) {
+        if (/duplicate|unique/i.test(claim.error.message)) return { ok: true, error: "already posted" };
+        console.error("proof claim failed", claim.error.message);
+      }
+    }
     let username: string | null = null;
     let firstName: string | null = null;
     if (tg) {
@@ -561,14 +574,21 @@ export async function postWithdrawalProof(sb: Sb, id: string, tg: number | null,
       firstName = u?.first_name ?? null;
     }
     const { postToWithdrawalsChannel } = await import("./withdrawal-channel.server");
-    const r = await postToWithdrawalsChannel(withdrawalProofText(amount, proofUser(username, firstName), txHash));
+    const r = await postToWithdrawalsChannel(withdrawalProofText(amount, proofUser(username, firstName), txHash, when));
     if (!r.ok) {
       console.error("withdrawal proof post failed", r.error);
+      if (!opts.skipClaim) await tbl(sb, "nrg_profit_ledger").delete().eq("memo", `proof-posted:${id}`);
       await sb.from("nrg_withdrawals")
         .update({ payout_error: `proof post failed: ${r.error}`.slice(0, 500) } as any).eq("id", id);
+      return { ok: false, error: r.error };
     }
+    await sb.from("nrg_withdrawals")
+      .update({ payout_error: `proof posted:${r.messageId ?? ""}` } as any).eq("id", id);
+    return { ok: true, messageId: r.messageId };
   } catch (e) {
-    console.error("withdrawal proof post failed", e instanceof Error ? e.message : e);
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("withdrawal proof post failed", msg);
+    return { ok: false, error: msg };
   }
 }
 
