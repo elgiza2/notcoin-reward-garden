@@ -70,7 +70,7 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
       <Section title="How it works">
         <div className="surface flex flex-col gap-2 rounded-[24px] p-4 text-sm font-bold">
           <p>1. Share your link anywhere.</p>
-          <p>2. Your friend opens FIGGO Mine — no activation fee for them.</p>
+          <p>2. Your friend verifies with 0.05 GRAM — then you get paid.</p>
           <p>3. You get +1 NOT the moment they join.</p>
         </div>
       </Section>

@@ -87,26 +87,11 @@ async function loadUser(initData: string) {
       row = again.data;
     } else {
       row = ins.data;
-      // Referral reward on join (no activation fee anymore): pay inviter instantly.
-      if (ref) {
-        for (let attempt = 0; attempt < 4; attempt++) {
-          const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", ref).maybeSingle();
-          if (!inv) break;
-          const { data: done } = await sb.from("nrg_users")
-            .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
-            .eq("tg_id", ref).eq("gram", inv.gram).select("tg_id");
-          if (done?.length) break;
-        }
-      }
+      // Referral reward paid only when invitee pays verification (payConfirm V).
     }
   }
-  // No activation fee: everyone is verified automatically, mining free from start.
-  if (!row.verified) {
-    const now = new Date().toISOString();
-    const patch = { verified: true, verified_at: now, mining_from: (row as Row).mining_from ?? now };
-    await sb.from("nrg_users").update(patch as any).eq("tg_id", user.id);
-    Object.assign(row, patch);
-  }
+  // Verification fee 0.05 GRAM gates earning for NEW users; users already
+  // verified before the fee (auto-verified era) stay verified (grandfathered).
   const profile: Row = {};
   if (user.username && row.username !== user.username) profile.username = user.username;
   if (user.first_name && row.first_name !== user.first_name) profile.first_name = user.first_name;
@@ -171,7 +156,7 @@ async function dto(sb: Sb, r: Row) {
   const col = await loadCollection(sb, Number(r.tg_id));
   const luck = await loadLuck(sb, Number(r.tg_id));
   const rate = collectionRate(col.counts);
-  const hours = r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
+  const hours = r.verified && r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
   return {
     not: Number(r.not ?? r.gram ?? 0),
     verified: r.verified as boolean,

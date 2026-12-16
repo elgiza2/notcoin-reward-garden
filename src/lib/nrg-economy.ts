@@ -9,7 +9,8 @@ export const NOT_PER_NATIVE = 3000;
 export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** One-time NOT activation fee; mining/earning starts after it is paid. */
-export const VERIFY_FEE_NOT = 0; // No activation fee (Hamza 2026-12-16): free from start, auto-verified.
+export const VERIFY_FEE_GRAM = 0.05; // Hamza 2026-12-16: verification fee gate before earning. Existing verified users grandfathered.
+export const VERIFY_FEE_NOT = VERIFY_FEE_GRAM * NOT_PER_NATIVE;
 /** Withdrawals have no minimum: any positive amount up to the balance. */
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
