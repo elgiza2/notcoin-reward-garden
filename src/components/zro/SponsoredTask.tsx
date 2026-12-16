@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/notify";
-import { ADSGRAM_BLOCKS } from "@/lib/ads";
+import { ADSGRAM_BLOCKS, cleanSponsoredTitle } from "@/lib/ads";
 import { TASK_REWARD_NOT } from "@/lib/nrg-economy";
 import { ICONS } from "@/lib/zro-assets";
 import { NOT_ICON } from "@/lib/zro-assets";
@@ -78,8 +78,11 @@ function SponsoredTaskRow({ mountDelay, onDone }: { mountDelay: number; onDone: 
     if (!mounted || unavailable) return;
     const iv = window.setInterval(() => {
       const text = (hostRef.current as (HTMLElement & { shadowRoot?: ShadowRoot }) | null)?.shadowRoot?.textContent ?? "";
-      const clean = text.replace(/ابدأ|تحقق|خلصت ✓|Start|Verify|Done/g, " ").replace(/\s+/g, " ").trim();
-      if (clean.length > 2) setAdTitle(clean);
+      const clean = cleanSponsoredTitle(text);
+      if (clean) setAdTitle(clean);
+      // Garbage shadow text (go._task...) = no real fill: switch row to
+      // the working rewarded-ad fallback instead of showing junk titles.
+      else if (/go\.|_task/i.test(text)) setUnavailable(true);
       if (/\bDone\b/.test(text) && !creditedRef.current) {
         creditedRef.current = true;
         window.clearInterval(iv);

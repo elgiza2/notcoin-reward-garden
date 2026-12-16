@@ -44,7 +44,7 @@ async function showAdsgram(block: string): Promise<boolean> {
     try {
       const result = await Promise.race([
         c.show(),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 45_000)),
       ]);
       if (result?.error) throw new Error(result.description || "Ad was not completed");
     } finally { try { c.destroy?.(); } catch { /* ignore */ } }
@@ -124,7 +124,7 @@ export async function showRewardedAd(
     if (!fn) throw new Error("no-fill");
     clicked = await withClickDetection(() => Promise.race([
       fn(),
-      new Promise<void>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
+      new Promise<void>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 45_000)),
     ]));
    } catch {
     // Networks couldn't fill: direct ad link placement (rewarded actions
@@ -135,4 +135,14 @@ export async function showRewardedAd(
   }
   if (requireClick && !clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
   return { clicked };
+}
+
+/** Clean a sponsored-task title scraped from AdsGram shadow DOM.
+    Garbage like "go._task..." / URLs / long tokens = no title. */
+export function cleanSponsoredTitle(raw: string): string {
+  const clean = raw.replace(/ابدأ|تحقق|خلصت ✓|Start|Verify|Done/g, " ").replace(/\s+/g, " ").trim();
+  if (clean.length < 3 || clean.length > 80) return "";
+  if (/go\.|_task|https?:|www\.|[A-Za-z0-9_-]{24,}|[{}<>]|adsgram/i.test(clean)) return "";
+  if (!/[A-Za-z\u0600-\u06FF]{3,}/.test(clean)) return "";
+  return clean;
 }
