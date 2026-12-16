@@ -1,9 +1,9 @@
-/* AdsGram first (same blocks as Bo, Hamza order 2026-12-16), Monetag
-   second, direct ad link last. Click condition on every placement: tap
+/* AdsGram first (FIGGO blocks, Hamza 2026-12-16), Monetag second,
+   direct ad link last. Click condition on every placement: tap
    detected by visibility/focus loss; no tap = no credit. */
 export const ADSGRAM_BLOCKS = {
-  interstitial: "int-65378",
-  reward: "65380",
+  interstitial: "int-64014",
+  reward: "64995",
   task: "task-65381",
 } as const;
 interface AdsgramController { show: () => Promise<{ error?: boolean; description?: string }>; destroy?: () => void }
