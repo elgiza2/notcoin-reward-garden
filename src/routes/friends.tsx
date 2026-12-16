@@ -12,12 +12,12 @@ import { useZro } from "@/hooks/use-zro";
 
 export const Route = createFileRoute("/friends")({
   component: () => (<ZroPage><FriendsSection embedded /><ContestsSection embedded /></ZroPage>),
-  head: () => ({ meta: [{ title: "Friends & Contests — FIGGO Mine" }, { name: "description", content: "Invite friends, referral offer and 14-day contests — win NOT, no fees." }] }),
+  head: () => ({ meta: [{ title: "Friends & Contests — FIGGO Mine" }, { name: "description", content: "Invite friends, referral offer and 14-day contests — win NOT." }] }),
 });
 
 export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
   const { set } = useZro();
-  const [info, setInfo] = useState<{ count: number; tg: number; offerVerified: number; offerEndsAt: string; offerActive: boolean } | null>(null);
+  const [info, setInfo] = useState<{ count: number; verifiedCount: number; tg: number; offerVerified: number; offerEndsAt: string; offerActive: boolean } | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const load = () => { setLoadFailed(false); act(() => zroInvites({ data: { initData: initData() } })).then((r) => { if (r) setInfo(r); else setLoadFailed(true); }); };
@@ -35,14 +35,14 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
       <div className="figgo-card rounded-[24px] bg-[#1F64E0] p-5 text-center">
         <img src={ICONS.friends} alt="" className="mx-auto h-20 w-20 object-contain" />
         <p dir="ltr" className="figgo-word text-[44px] leading-none">FRIENDS</p>
-        <p className="figgo-chip mt-2 text-xs">Every friend who joins pays you instantly. No fees.</p>
+        <p className="figgo-chip mt-2 text-xs">You get paid when your friend verifies with 0.05 GRAM.</p>
         <p className="mt-3 flex items-center justify-center gap-2 font-display text-2xl font-extrabold text-white">
-          +1 <img src={NOT_ICON} alt="" className="h-7 w-7 rounded-full object-cover" /> <span className="text-sm font-bold">per friend</span>
+          +1 <img src={NOT_ICON} alt="" className="h-7 w-7 rounded-full object-cover" /> <span className="text-sm font-bold">per verified friend</span>
         </p>
       </div>
       <div className="surface rounded-[24px] p-4 text-center">
         <p className="font-display text-4xl font-extrabold">{info ? info.count : "…"}</p>
-        <p className="text-xs text-muted-foreground">friends joined with your link</p>
+        <p className="text-xs text-muted-foreground">friends joined · {info?.verifiedCount ?? 0} verified (paid 0.05 GRAM)</p>
         <p dir="ltr" className="mt-3 truncate rounded-full bg-black/5 px-4 py-2 text-xs font-bold">{link}</p>
       </div>
       {loadFailed && !info && <button type="button" onClick={load} className="surface pressable h-12 rounded-full font-display text-sm font-extrabold">Could not load your invite link — tap to retry</button>}
@@ -71,7 +71,7 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
         <div className="surface flex flex-col gap-2 rounded-[24px] p-4 text-sm font-bold">
           <p>1. Share your link anywhere.</p>
           <p>2. Your friend verifies with 0.05 GRAM — then you get paid.</p>
-          <p>3. You get +1 NOT the moment they join.</p>
+          <p>3. You get +1 NOT the moment they verify.</p>
         </div>
       </Section>
     </ZroPage>

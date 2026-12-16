@@ -90,8 +90,22 @@ async function loadUser(initData: string) {
       // Referral reward paid only when invitee pays verification (payConfirm V).
     }
   }
-  // Verification fee 0.05 GRAM gates earning for NEW users; users already
-  // verified before the fee (auto-verified era) stay verified (grandfathered).
+  // Verification = paid 0.05 GRAM fee ONLY, for everyone incl. old users
+  // (Hamza 2026-12-16: old unpaid users must see the verify card too).
+  // Auto-verified era rows have verified=true but no kind-V payment:
+  // reconcile on every load so the card shows and earning stays gated.
+  {
+    const { data: vpay } = await sb.from("nrg_payments").select("created_at")
+      .eq("tg_id", user.id).eq("kind", "V").order("created_at").limit(1).maybeSingle();
+    if (row.verified && !vpay) {
+      await sb.from("nrg_users").update({ verified: false, verified_at: null, mining_from: null } as any).eq("tg_id", user.id);
+      row.verified = false; (row as Row).verified_at = null; (row as Row).mining_from = null;
+    } else if (!row.verified && vpay) {
+      const at = (vpay as any).created_at ?? new Date().toISOString();
+      await sb.from("nrg_users").update({ verified: true, verified_at: at, mining_from: (row as Row).mining_from ?? at } as any).eq("tg_id", user.id);
+      row.verified = true; (row as Row).verified_at = at; (row as Row).mining_from = (row as Row).mining_from ?? at;
+    }
+  }
   const profile: Row = {};
   if (user.username && row.username !== user.username) profile.username = user.username;
   if (user.first_name && row.first_name !== user.first_name) profile.first_name = user.first_name;
@@ -210,14 +224,22 @@ export async function loadPool(sb: Sb): Promise<PoolState> {
 }
 
 export type ContestKind = "invites" | "ads";
-/** Scores in a window: invites = invitees who joined (auto-verified); ads = click-verified views. */
+/** Scores in a window: invites = invitees who PAID verification (kind V)
+ *  in window; ads = click-verified views. */
 async function contestScores(sb: Sb, kind: ContestKind, starts: string, ends: string) {
-  const rows = kind === "invites"
-    ? (await sb.from("nrg_users").select("ref_by").not("ref_by", "is", null).gte("verified_at" as any, starts).lt("verified_at" as any, ends)).data
-    : (await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true).gte("created_at", starts).lt("created_at", ends)).data;
   const score = new Map<number, number>();
+  if (kind === "invites") {
+    const { data: pays } = await sb.from("nrg_payments").select("tg_id")
+      .eq("kind", "V").gte("created_at", starts).lt("created_at", ends);
+    const ids = [...new Set((pays ?? []).map((r: Row) => Number(r.tg_id)))];
+    const { data: users } = ids.length
+      ? await sb.from("nrg_users").select("tg_id,ref_by").in("tg_id", ids).not("ref_by", "is", null) : { data: [] };
+    for (const u of users ?? []) { const id = Number(u.ref_by); if (id) score.set(id, (score.get(id) ?? 0) + 1); }
+    return [...score.entries()].map(([tg, n]) => ({ tg, score: n })).sort((a, b) => b.score - a.score);
+  }
+  const rows = (await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true).gte("created_at", starts).lt("created_at", ends)).data;
   for (const r of rows ?? []) {
-    const id = Number(kind === "invites" ? r.ref_by : r.tg_id);
+    const id = Number(r.tg_id);
     if (id) score.set(id, (score.get(id) ?? 0) + 1);
   }
   return [...score.entries()].map(([tg, n]) => ({ tg, score: n })).sort((a, b) => b.score - a.score);
@@ -369,12 +391,14 @@ async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
   const now = Date.now();
   const since = (ms: number) => new Date(now - ms).toISOString();
   const count = async (q: any) => (await q).count ?? 0;
+  const { data: invRows } = await sb.from("nrg_users").select("tg_id").eq("ref_by", row.tg_id);
+  const invIds = (invRows ?? []).map((r: Row) => Number(r.tg_id));
   const [adsHour, adsDay, sameWallet, invitees, verifiedInvitees, taskClaims, winners, outs, referrer] = await Promise.all([
     count(tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", since(3_600_000))),
     count(tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", since(86_400_000))),
     count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("wallet_address", row.wallet_address)),
     count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", row.tg_id)),
-    count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", row.tg_id).eq("verified", true)),
+    invIds.length ? count(sb.from("nrg_payments").select("tg_id", { count: "exact", head: true }).eq("kind", "V").in("tg_id", invIds)) : Promise.resolve(0),
     count(sb.from("nrg_task_claims").select("task_id", { count: "exact", head: true }).eq("tg_id", row.tg_id)),
     tbl(sb, "nrg_contest_winners").select("amount_gram").eq("tg_id", row.tg_id),
     sb.from("nrg_withdrawals").select("amount,status,created_at").eq("tg_id", row.tg_id),
@@ -713,8 +737,12 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
 /** Offer progress: verified referrals in window minus counts already claimed
  *  (claim rows in nrg_payments kind 'O', ref = count reset by that claim). */
 async function offerProgress(sb: Sb, tg: number): Promise<number> {
-  const { count } = await sb.from("nrg_users").select("tg_id", { count: "exact", head: true })
-    .eq("ref_by", tg).gte("verified_at" as any, OFFER_START).lt("verified_at" as any, OFFER_END);
+  // Verified referral = invitee PAID the 0.05 GRAM fee (kind V) in window.
+  const { data: invitees } = await sb.from("nrg_users").select("tg_id").eq("ref_by", tg);
+  const ids = (invitees ?? []).map((r: Row) => Number(r.tg_id));
+  const { count } = ids.length ? await sb.from("nrg_payments").select("tg_id", { count: "exact", head: true })
+    .eq("kind", "V").in("tg_id", ids).gte("created_at", OFFER_START).lt("created_at", OFFER_END)
+    : { count: 0 };
   const { data: claims } = await sb.from("nrg_payments").select("ref")
     .eq("tg_id", tg).eq("kind", "O").gte("created_at", OFFER_START);
   const claimed = (claims ?? []).reduce((a: number, c: any) => a + (Number(c.ref) || 0), 0);
@@ -726,6 +754,7 @@ async function offerProgress(sb: Sb, tg: number): Promise<number> {
 export const zroClaimOffer = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, row, tg } = await loadUser(data.initData);
+    needVerified(row);
     if (!offerActive()) throw new Error("العرض خلص");
     const progress = await offerProgress(sb, tg);
     const tier = offerClaimTier(progress);
@@ -744,7 +773,10 @@ export const zroInvites = createServerFn({ method: "POST" }).inputValidator((i: 
     const { sb, tg } = await loadUser(data.initData);
     const { count, error } = await sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", tg);
     if (error) throw new Error(error.message);
-    return { count: count ?? 0, tg, offerVerified: await offerProgress(sb, tg), offerEndsAt: OFFER_END, offerActive: offerActive() };
+    const { data: invRows } = await sb.from("nrg_users").select("tg_id").eq("ref_by", tg);
+    const invIds = (invRows ?? []).map((r: Row) => Number(r.tg_id));
+    const verifiedCount = invIds.length ? ((await sb.from("nrg_payments").select("tg_id", { count: "exact", head: true }).eq("kind", "V").in("tg_id", invIds)).count ?? 0) : 0;
+    return { count: count ?? 0, verifiedCount, tg, offerVerified: await offerProgress(sb, tg), offerEndsAt: OFFER_END, offerActive: offerActive() };
   });
 
 /** Receiving wallet for activation/server/task-listing payments. */
