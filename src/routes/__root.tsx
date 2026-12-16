@@ -131,7 +131,7 @@ function TelegramChrome() {
     const d = { data: { initData: initData() } };
     const pre = [["zro-me", () => zroMe(d)]] as const;
     for (const [k, fn] of pre) qc.prefetchQuery({ queryKey: [k], queryFn: fn as () => Promise<unknown> });
-    for (const r of ["/", "/earn", "/friends", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
+    for (const r of ["/", "/tasks", "/boxes", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
   }, [qc, router]);
   // Start after hydration settles so translated text never clashes with server HTML.
   useEffect(() => { const id = setTimeout(startI18n, 400); return () => clearTimeout(id); }, []);

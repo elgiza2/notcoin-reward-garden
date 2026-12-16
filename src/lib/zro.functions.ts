@@ -107,16 +107,16 @@ async function save(sb: Awaited<ReturnType<typeof db>>, r: Row, patch: Row) {
 }
 
 type Sb = Awaited<ReturnType<typeof db>>;
-/** Collection derived from nrg_payments: kind B = box drop (ref=tier idx),
- *  kind M = merge (ref=from tier idx, consumes 3, adds 1 next). No new tables. */
+/** Collection derived from nrg_payments: kind B = box drop, kind P = figure
+ *  shop purchase (ref=tier idx), kind M = merge (consumes 3, adds 1 next). */
 export async function loadCollection(sb: Sb, tg: number) {
   const { data } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
-    .eq("tg_id", tg).in("kind", ["B", "M"]);
+    .eq("tg_id", tg).in("kind", ["B", "M", "P"]);
   const counts = FIGURES.map(() => 0);
   let dailyBox = true; const today = new Date().toISOString().slice(0, 10);
   for (const r of data ?? []) {
     const i = Number(r.ref);
-    if (r.kind === "B" && counts[i] !== undefined) counts[i]++;
+    if ((r.kind === "B" || r.kind === "P") && counts[i] !== undefined) counts[i]++;
     if (r.kind === "M" && counts[i] !== undefined && counts[i + 1] !== undefined) { counts[i] -= MERGE_COST; counts[i + 1]++; }
     if (String(r.memo).startsWith("BOX-D-") && String(r.created_at).slice(0, 10) === today) dailyBox = false;
   }
@@ -873,4 +873,32 @@ export const zroClaimStreak = createServerFn({ method: "POST" }).inputValidator(
     if (ins.error) throw new Error("خدت مكافأة النهاردة، ارجع بكرة");
     const cur = await creditNot(sb, row, reward);
     return { me: await dto(sb, cur), day, reward };
+  });
+
+/** Buy a figure from the home shop with NOT balance. Price is server-side
+ *  (FIGURES[tier].priceNot); free starter BUBBLE only once (no merge farm).
+ *  Debit uses optimistic concurrency (save) so parallel taps can't double-spend. */
+export const zroBuyFigure = createServerFn({ method: "POST" })
+  .inputValidator((i: unknown) => v<{ tier: number }>(i))
+  .handler(async ({ data }) => {
+    const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    const tier = Math.trunc(Number(data.tier));
+    const fig = FIGURES[tier];
+    if (!fig) throw new Error("شخصية غير معروفة");
+    const col = await loadCollection(sb, Number(row.tg_id));
+    if (fig.priceNot === 0 && (col.counts[tier] ?? 0) > 0) throw new Error("عندك الشخصية المجانية دي خلاص");
+    const balance = Number(row.not);
+    if (balance < fig.priceNot) throw new Error("رصيدك مش كفاية");
+    const saved = fig.priceNot > 0 ? await save(sb, row, { not: round(balance - fig.priceNot) } as Row) : row;
+    const ins = await sb.from("nrg_payments").insert({
+      memo: `BUY-${row.tg_id}-${fig.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      tg_id: row.tg_id, kind: "P", ref: String(tier), amount: fig.priceNot,
+    });
+    if (ins.error) {
+      if (fig.priceNot > 0) await creditNot(sb, saved, fig.priceNot).catch(() => {});
+      throw new Error("حاول تاني");
+    }
+    if (fig.priceNot > 0) await recordProfit(sb, "figure-shop", fig.priceNot, Number(row.tg_id));
+    return { me: await dto(sb, saved), figure: tier, price: fig.priceNot };
   });

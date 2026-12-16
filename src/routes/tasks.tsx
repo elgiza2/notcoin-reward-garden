@@ -1,12 +1,19 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { NOT_ICON, ICONS } from "@/lib/zro-assets";
 import { zroAd, zroClaimTask, zroTasks } from "@/lib/zro.functions";
+import { FriendsSection } from "./friends";
 
-export const Route = createFileRoute("/tasks")({ beforeLoad: () => { throw redirect({ to: "/earn" }); } });
+export const Route = createFileRoute("/tasks")({
+  component: TasksPage,
+  head: () => ({ meta: [{ title: "Tasks & Friends — FIGGO Mine" }, { name: "description", content: "Tasks and referral: earn NOT, invite friends, no fees." }] }),
+});
+function TasksPage() {
+  return (<><TasksSection /><FriendsSection embedded /></>);
+}
 type Task = { id: string; title: string; url: string | null; rewardNot: number; done: boolean };
 
 export function TasksSection({ embedded = false }: { embedded?: boolean }) {

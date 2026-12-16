@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
@@ -7,12 +7,9 @@ import { NOT_ICON, ICONS } from "@/lib/zro-assets";
 import { BOT_USERNAME } from "@/lib/zro-brand";
 import { zroInvites } from "@/lib/zro.functions";
 
-export const Route = createFileRoute("/friends")({
-  component: FriendsPage,
-  head: () => ({ meta: [{ title: "Friends — FIGGO Mine" }, { name: "description", content: "Invite friends, earn NOT for every join." }] }),
-});
+export const Route = createFileRoute("/friends")({ beforeLoad: () => { throw redirect({ to: "/tasks" }); } });
 
-function FriendsPage() {
+export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
   const [info, setInfo] = useState<{ count: number; tg: number } | null>(null);
   useEffect(() => { act(() => zroInvites({ data: { initData: initData() } })).then((r) => r && setInfo(r)); }, []);
   const link = `https://t.me/${BOT_USERNAME}?startapp=ref_${info?.tg ?? ""}`;
@@ -23,7 +20,7 @@ function FriendsPage() {
   };
   const copy = async () => { await navigator.clipboard?.writeText(link); toast("Invite link copied"); };
   return (
-    <ZroPage>
+    <ZroPage embedded={embedded}>
       <div className="figgo-card rounded-[24px] bg-[#1F64E0] p-5 text-center">
         <img src={ICONS.friends} alt="" className="mx-auto h-20 w-20 object-contain" />
         <p dir="ltr" className="figgo-word text-[44px] leading-none">FRIENDS</p>

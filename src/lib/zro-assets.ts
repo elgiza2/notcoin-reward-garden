@@ -51,8 +51,8 @@ export const FAR_CROWD = figFar;
 /** Bottom-nav icons: the original glossy 3D pictures. */
 export const NAV_ITEMS = [
   { to: "/", label: "Figures", icon: iconCollection },
-  { to: "/earn", label: "Earn", icon: iconTasks },
-  { to: "/friends", label: "Friends", icon: iconFriends },
+  { to: "/tasks", label: "Tasks", icon: iconTasks },
+  { to: "/boxes", label: "Boxes", icon: iconBoxes },
   { to: "/wallet", label: "Wallet", icon: iconWallet },
 ] as const;
 

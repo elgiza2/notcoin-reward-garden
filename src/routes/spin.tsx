@@ -10,7 +10,7 @@ import {
 } from "@/lib/nrg-economy";
 import { zroClaimStreak, zroLuckyBox, zroSpin } from "@/lib/zro.functions";
 
-export const Route = createFileRoute("/spin")({ beforeLoad: () => { throw redirect({ to: "/earn" }); } });
+export const Route = createFileRoute("/spin")({ beforeLoad: () => { throw redirect({ to: "/boxes" }); } });
 
 const SEG_COLORS = ["#111111", "#FFD60A", "#F2479B", "#1F64E0", "#4FB81C", "#7A35E0", "#F03700"];
 const fmt = (n: number) => (n === 0 ? "0" : n.toFixed(4).replace(/0+$/, "").replace(/\.$/, ""));

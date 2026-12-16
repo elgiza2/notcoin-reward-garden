@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
@@ -6,8 +6,15 @@ import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { GIFT, ICONS, SERVER_IMAGES } from "@/lib/zro-assets";
 import { BOX_WEIGHTS, RARITY, SERVERS } from "@/lib/nrg-economy";
 import { zroOpenBox } from "@/lib/zro.functions";
+import { LuckSection } from "./spin";
 
-export const Route = createFileRoute("/boxes")({ beforeLoad: () => { throw redirect({ to: "/" }); } });
+export const Route = createFileRoute("/boxes")({
+  component: BoxesPage,
+  head: () => ({ meta: [{ title: "Boxes & Spin — FIGGO Mine" }, { name: "description", content: "Blind boxes, lucky boxes, spin wheel and daily streak — win NOT, no fees." }] }),
+});
+function BoxesPage() {
+  return (<><BoxesSection /><LuckSection embedded /></>);
+}
 
 export function BoxesSection({ embedded = false }: { embedded?: boolean }) {
   const { me, set } = useZro();

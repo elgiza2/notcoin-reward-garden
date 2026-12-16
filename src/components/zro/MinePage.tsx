@@ -7,11 +7,9 @@ import { usePendingMined } from "@/hooks/use-pending-mined";
 import { FAR_CROWD, SERVER_IMAGES, ICONS } from "@/lib/zro-assets";
 import { formatNot } from "@/lib/zro-format";
 import { MERGE_COST, RARITY, SERVERS } from "@/lib/nrg-economy";
-import { zroMerge, zroMiningClaim } from "@/lib/zro.functions";
-import { BoxesSection } from "@/routes/boxes";
-import { SetsSection } from "@/routes/sets";
+import { zroBuyFigure, zroMerge, zroMiningClaim } from "@/lib/zro.functions";
 
-/** Collection: your figures mine NOT together. Merge 3 copies to evolve. */
+/** Home = collection + figure shop only. Buy figures with NOT, merge 3 to evolve. */
 export default function MinePage() {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
@@ -24,6 +22,12 @@ export default function MinePage() {
     setBusy(true);
     const r = await act(() => zroMiningClaim({ data: { initData: initData() } }));
     if (r) { set(r.me); toast(`Collected ${r.mined} NOT from your figures`); }
+    setBusy(false);
+  };
+  const buy = async (tier: number) => {
+    setBusy(true);
+    const r = await act(() => zroBuyFigure({ data: { initData: initData(), tier } }));
+    if (r) { set(r.me); toast(r.price > 0 ? `Bought ${SERVERS[r.figure]!.name} for ${formatNot(r.price)} NOT` : `${SERVERS[r.figure]!.name} is yours — free!`); }
     setBusy(false);
   };
   const merge = async (tier: number) => {
@@ -52,11 +56,11 @@ export default function MinePage() {
           className="btn-glossy btn-accent pressable flex h-14 items-center justify-center rounded-full font-display text-lg font-extrabold disabled:opacity-60">
           Collect NOT
         </button>
-        <a href="#boxes" className="pressable flex items-center justify-center gap-2 rounded-full border border-border py-3 font-display text-sm font-bold">
+        <Link to="/boxes" className="pressable flex items-center justify-center gap-2 rounded-full border border-border py-3 font-display text-sm font-bold">
           <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a blind box{me?.dailyBox ? " — daily box ready!" : ""}
-        </a>
+        </Link>
       </div>
-      <Section title="Figures">
+      <Section title="Buy figures">
         <div className="grid grid-cols-2 gap-3">
           {SERVERS.map((sv, i) => {
             const n = counts[i] ?? 0;
@@ -65,6 +69,10 @@ export default function MinePage() {
                 <img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="mx-auto h-28 object-contain drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" />
                 <p dir="ltr" className="figgo-word text-center text-[22px]">{sv.name}</p>
                 <p className="figgo-chip text-center text-[11px]">{RARITY[i]} · {sv.ratePerHour} NOT/h · ×{n}</p>
+                <button type="button" disabled={busy || (sv.priceNot === 0 && n > 0) || (me?.not ?? 0) < sv.priceNot} onClick={() => buy(i)}
+                  className="pressable mt-2 w-full rounded-full bg-black py-2.5 font-display text-sm font-extrabold text-white disabled:opacity-50">
+                  {sv.priceNot === 0 ? (n > 0 ? "Owned" : "Get free") : `Buy · ${formatNot(sv.priceNot)} NOT`}
+                </button>
                 {n >= MERGE_COST && i < SERVERS.length - 1 && (
                   <button type="button" disabled={busy} onClick={() => merge(i)}
                     className="pressable mt-2 w-full rounded-full bg-black py-2 font-display text-xs font-extrabold text-[#FFD60A] disabled:opacity-60">
@@ -76,8 +84,6 @@ export default function MinePage() {
           })}
         </div>
       </Section>
-      <BoxesSection embedded />
-      <SetsSection embedded />
     </ZroPage>
   );
 }
