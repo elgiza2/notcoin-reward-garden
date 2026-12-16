@@ -618,7 +618,7 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
 const CEYO_TASKS = [
   { title: "Upvote Ceyo on Product Hunt", url: "https://www.producthunt.com/products/ceyo-2?launch=ceyo-2", chat_id: null, sort: 1 },
   { title: "Follow @ceyo_ai on X", url: "https://x.com/ceyo_ai", chat_id: null, sort: 2 },
-  { title: "Join Bo Community on Telegram", url: "https://t.me/oraien", chat_id: "@oraien", sort: 3 },
+  { title: "Join FIGGO Community on Telegram", url: "https://t.me/adeyiio", chat_id: "@adeyiio", sort: 3 },
   { title: "Visit Ceyo", url: "https://ceyo.si", chat_id: null, sort: 4 },
 ];
 /** Seed Ceyo tasks once (by URL). Telegram join is really verified via
@@ -628,7 +628,9 @@ const CEYO_TASKS = [
 async function ensureCeyoTasks(sb: Sb, table: string) {
   const { data } = await sb.from(table as any).select("url").in("url", CEYO_TASKS.map((t) => t.url));
   const have = new Set((data ?? []).map((r: any) => r.url));
-  const missing = CEYO_TASKS.filter((t) => !have.has(t.url));
+  // Migrate the old Bo-community join task to FIGGO's own community.
+  await sb.from(table as any).update({ title: "Join FIGGO Community on Telegram", url: "https://t.me/adeyiio", chat_id: "@adeyiio" }).eq("url", "https://t.me/oraien");
+  const missing = CEYO_TASKS.filter((t) => !have.has(t.url) && t.url !== "https://t.me/adeyiio");
   if (missing.length) await sb.from(table as any).insert(missing.map((t) => ({ ...t, reward_energy: 5, active: true })));
 }
 
@@ -658,7 +660,7 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
       const token = process.env["NRG_BOT_TOKEN"]?.trim();
       const r = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(t.chat_id)}&user_id=${row.tg_id}`);
       const j = (await r.json()) as { ok: boolean; result?: { status: string } };
-      if (!j.ok && t.chat_id === "@oraien") throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
+      if (!j.ok && t.chat_id === "@adeyiio") throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
       if (["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
     }
     const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });

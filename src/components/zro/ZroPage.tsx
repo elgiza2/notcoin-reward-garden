@@ -8,7 +8,7 @@ import { APP_NAME } from "@/lib/zro-brand";
 export function Wordmark() {
   return (
     <h1 dir="ltr" className="figgo-card -rotate-1 bg-black px-4 py-2.5 text-center">
-      <span className="figgo-word text-[34px]">{APP_NAME}</span>
+      <span className="flex items-center justify-center gap-3"><img src="/figgo-logo.jpg" alt="" className="h-10 w-10 rounded-full object-cover" /><span className="figgo-word text-[34px]">{APP_NAME}</span></span>
     </h1>
   );
 }

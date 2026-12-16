@@ -6,7 +6,7 @@
 import { plainButton } from "./tg-buttons";
 import { withdrawalProofMarkup } from "./withdrawal-proof";
 
-export const withdrawalsChannel = () => process.env["WITHDRAWALS_CHANNEL_ID"]?.trim() || "";
+export const withdrawalsChannel = () => process.env["WITHDRAWALS_CHANNEL_ID"]?.trim() || "@teslaiio";
 
 /** "the withdrawals channel" / "channel" / "-100123…" / "https://t.me/channel" ->
     chat_id Telegram accepts (username string or numeric id). */

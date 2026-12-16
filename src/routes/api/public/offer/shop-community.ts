@@ -7,7 +7,7 @@ export const Route = createFileRoute("/api/public/offer/shop-community")({
     const envKey = process.env["PAYOUT_RETRY_KEY"];
     if (!envKey || request.headers.get("x-retry-key") !== envKey) return new Response("Unauthorized", { status: 401 });
     const token = process.env["NRG_BOT_TOKEN"]?.trim();
-    const chat = process.env["COMMUNITY_CHANNEL_ID"] || "";
+    const chat = process.env["COMMUNITY_CHANNEL_ID"] || "@adeyiio";
     if (!token || !chat) return Response.json({ ok: false, error: "bot token or COMMUNITY_CHANNEL_ID missing" });
     const origin = new URL(request.url).origin;
     const button = tgButton("[Open FIGGO Mine #g]", { url: "https://t.me/micaxabot?startapp=home" });

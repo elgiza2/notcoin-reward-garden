@@ -1,5 +1,7 @@
 // Translations keyed by the Arabic source text.
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
+ "<b>أهلًا بيك في FIGGO Mine</b>": { "en": "<b>Welcome to FIGGO Mine</b>", "ru": "<b>Welcome to FIGGO Mine</b>", "fa": "<b>Welcome to FIGGO Mine</b>" },
+ "عدّن NOT من داخل تليجرام، واجمع الشخصيات وافتح الصناديق وشارك في مسابقات الـ14 يوم.": { "en": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests.", "ru": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests.", "fa": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests." },
  "مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية": { "en": "Could not verify your join right now, try again in a bit", "ru": "Could not verify your join right now, try again in a bit", "fa": "Could not verify your join right now, try again in a bit" },
  "مكافأة كل مهمة ثابتة: 0.5 NOT": { "en": "Flat reward per task: 0.5 NOT", "ru": "Flat reward per task: 0.5 NOT", "fa": "Flat reward per task: 0.5 NOT" },
  "صندوق NOT مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل.": { "en": "A free NOT box every day, plus more boxes from ads. No activation fee.", "ru": "A free NOT box every day, plus more boxes from ads. No activation fee.", "fa": "A free NOT box every day, plus more boxes from ads. No activation fee." },

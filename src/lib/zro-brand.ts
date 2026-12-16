@@ -1,6 +1,6 @@
 export const APP_NAME = "FIGGO Mine";
 /** Deploy marker: shown in /101 and returned by the bot webhook GET health check. */
-export const APP_VERSION = "2026-12-16-figgo-contests-v10";
+export const APP_VERSION = "2026-12-16-figgo-community-logo-v11";
 /** Real BotFather bot username (@micaxabot). */
 export const BOT_USERNAME = "micaxabot";
 export const SITE_URL = "https://notcoin-reward-garden.lovable.app";
@@ -11,3 +11,8 @@ export const BOT_DESCRIPTION =
 export const BOT_SHORT_DESCRIPTION =
   "Collect vinyl figures and mine NOT. Free NOT box every day, no fees.";
 export const BOT_MENU_TEXT = "Mine NOT";
+
+/** FIGGO community channel (bot is admin there); secret can override. */
+export const COMMUNITY_CHANNEL = "@adeyiio";
+export const COMMUNITY_URL = "https://t.me/adeyiio";
+export const WITHDRAWALS_CHANNEL = "@teslaiio";

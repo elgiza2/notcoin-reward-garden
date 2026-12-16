@@ -9,7 +9,17 @@ import { plainButton, tgButton } from "@/lib/tg-buttons";
 
 const CAPTION = [
   "<b>Welcome to FIGGO Mine</b>",
-  "Mine NOT right inside Telegram: collect vinyl figures, open NOT boxes and complete sets — free from the start, and withdraw with no fees.",
+  "",
+  "Mine NOT right inside Telegram.",
+  "",
+  "Collect figures, open NOT boxes, watch ads, invite friends and join the 14-day contests.",
+  "",
+  "Free to start. No activation fee. No withdrawal fee.",
+  "",
+  "<b>أهلًا بيك في FIGGO Mine</b>",
+  "",
+  "عدّن NOT من داخل تليجرام، واجمع الشخصيات وافتح الصناديق وشارك في مسابقات الـ14 يوم.",
+  "",
   "Start mining with the button below",
 ].join("\n");
 
@@ -29,8 +39,8 @@ export const Route = createFileRoute("/api/public/community/first")({
           const r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              chat_id: process.env["COMMUNITY_CHANNEL_ID"] || "",
-              photo: `${origin}/figgo-start.jpg`,
+              chat_id: process.env["COMMUNITY_CHANNEL_ID"] || "@adeyiio",
+              photo: `${origin}/community-welcome.jpg`,
               caption: CAPTION, parse_mode: "HTML", reply_markup: markup,
             }),
             signal: AbortSignal.timeout(15_000),
@@ -40,7 +50,7 @@ export const Route = createFileRoute("/api/public/community/first")({
         };
         let r = await send({ inline_keyboard: [[button]] });
         if (!r.ok) r = await send({ inline_keyboard: [[plainButton(button)]] });
-        return Response.json({ ok: r.ok, channel: process.env["COMMUNITY_CHANNEL_ID"] || null, messageId: r.messageId, error: r.error });
+        return Response.json({ ok: r.ok, channel: process.env["COMMUNITY_CHANNEL_ID"] || "@adeyiio", messageId: r.messageId, error: r.error });
       },
     },
   },

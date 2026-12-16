@@ -126,7 +126,7 @@ export const adminPool = createServerFn({ method: "POST" }).inputValidator((i: I
       (balances ?? []).reduce((a: number, r: any) => a + Number(r.gram), 0),
       (outs ?? []).reduce((a: number, r: any) => a + Number(r.amount), 0),
       pool.poolTotal, pool.paidOut);
-    return { pool, pending: pending ?? [], liabilities, withdrawalsChannel: process.env["WITHDRAWALS_CHANNEL_ID"] || "(not set)" };
+    return { pool, pending: pending ?? [], liabilities, withdrawalsChannel: process.env["WITHDRAWALS_CHANNEL_ID"] || "@teslaiio" };
   });
 
 /** Owners log ad-network revenue (or any off-chain profit) into the ledger. */
