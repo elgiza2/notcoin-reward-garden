@@ -18,7 +18,7 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no fees", l4: "Verify once with 0.05 GRAM to start earning.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", admin: "Admin panel" };
+const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no withdrawal fees", l4: "Verify once with 0.05 GRAM to start earning.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;

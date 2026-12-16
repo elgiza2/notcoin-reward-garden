@@ -870,7 +870,8 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     if (kind === "Z") for (const [i, tier] of BUNDLE_TIERS.entries())
       await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
     await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : "task-listing", amount, Number(row.tg_id), data.memo);
-    await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${kind} ${ref} · <b>${kind === "F" ? `${amount / NOT_PER_NATIVE} GRAM` : `${amount} NOT`}</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
+    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing" };
+    await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${LABEL[kind] ?? kind}${ref ? ` ${ref}` : ""} · <b>${+(amount / NOT_PER_NATIVE).toFixed(6)} GRAM (TON)</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {
       patch = { verified: true, verified_at: new Date().toISOString(), mining_from: new Date().toISOString() };

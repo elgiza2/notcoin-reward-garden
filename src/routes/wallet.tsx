@@ -14,9 +14,9 @@ export const Route = createFileRoute("/wallet")({
   head: () => ({
     meta: [
       { title: "Wallet — FIGGO Mine" },
-      { name: "description", content: "Your NOT balance in FIGGO Mine. Withdraw to your wallet with no minimum and no fees." },
+      { name: "description", content: "Your NOT balance in FIGGO Mine. Withdraw to your wallet with no minimum and no withdrawal fees." },
       { property: "og:title", content: "Wallet — FIGGO Mine" },
-      { property: "og:description", content: "Your NOT balance. Withdraw with no minimum and no fees." },
+      { property: "og:description", content: "Your NOT balance. Withdraw with no minimum and no withdrawal fees." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
