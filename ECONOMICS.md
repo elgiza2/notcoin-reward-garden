@@ -83,3 +83,11 @@ Not changed here: it is Hamza's 10% model from Bo.
 ## Strong mining rates (2026-12-16, Hamza order)
 Rates ×10 paid figures, BUBBLE ×5: BUBBLE 0.1/h (2.4/day free ≈ $0.00055/day, covered by 1 low-CPM ad), KAI 0.5/h (12/day), VOLT 1.2/h (28.8/day), PIXEL 3/h (72/day), RIN 7/h (168/day), ORBIT 15/h (360/day), ONI 35/h (840/day), DRIP 80/h (1920/day), ONI X 200/h (4800/day), DRIP GOLD 500/h (12000/day).
 Payback at full price: KAI 1500÷12=125d, VOLT 6000÷28.8=208d, PIXEL 24000÷72=333d, higher tiers 300–700d. At 50% offer KAI payback 62d — still >2 months before buyer recovers price, house keeps margin; set multipliers (max ×2.7 full collection) shorten but require owning all figures (total price huge). No loss in first months; monitor payout wallet.
+
+
+## Figure rebalance (2026-12-17, Hamza: mining <1% of price)
+Real prices checked: NOT $0.000223, TON/GRAM $1.60 => 1 GRAM ≈ 7,200 NOT (was wrongly 3,000 at $0.72). At real price KAI mined 12 NOT/day vs 0.5 GRAM = 3,600 NOT equiv = 0.33%/day; top tiers ~0.14%/day.
+Fix both sides: prices cut ~5-6x AND rates raised, so EVERY paid figure mines exactly **2.5% of its full price per day** (payback 40d full, 20d at 50% offer; set multipliers shorten for full collections).
+KAI 0.1 GRAM, 18/day | VOLT 0.4, 72/day | PIXEL 1.5, 270/day | RIN 5, 900/day | ORBIT 12, 2,160/day | ONI 30, 5,400/day | DRIP 75, 13,500/day | ONI X 180, 32,400/day | DRIP GOLD 450, 81,000/day. BUBBLE free 2.4/day unchanged.
+Bundle KAI+VOLT 0.4 GRAM (90/day, payback 32d). NOT_PER_NATIVE 3000->7200; premium box 0.02 / pack 0.18, mega spin 0.01 / pack 0.08 GRAM keep EV below price (RTP 50-71%).
+Warning: after payback each figure is pure payout liability; fund payout wallet from figure sales + ads, monitor weekly. Existing owners get new rates automatically (collection rate from SERVERS).

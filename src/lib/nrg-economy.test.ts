@@ -49,9 +49,9 @@ describe("mining servers", () => {
       expect(SERVERS[i]!.ratePerHour).toBeGreaterThan(SERVERS[i - 1]!.ratePerHour);
     }
     expect(serverPowerGh(serverTier("s0"))).toBe(2.5);
-    expect(formatPower(serverTier("s4"))).toBe("175 GH/s");
-    expect(formatPower(serverTier("s9"))).toBe("12.5 TH/s");
-    expect(serverDailyNot(serverTier("s9"))).toBe(12000);
+    expect(formatPower(serverTier("s4"))).toBe("937.5 GH/s");
+    expect(formatPower(serverTier("s9"))).toBe("84.375 TH/s");
+    expect(serverDailyNot(serverTier("s9"))).toBe(81000);
   });
 });
 
@@ -118,13 +118,16 @@ describe("paid shop offers", () => {
     expect(premiumBoxEv()).toBeLessThan(PREMIUM_BOX_GRAM * NPN);
     expect(paidSpinEv()).toBeCloseTo(35.8, 6);
     expect(paidSpinEv()).toBeLessThan(PAID_SPIN_GRAM * NPN);
-    expect(premiumBoxEv() * 10).toBeLessThan(0.4 * NPN);
-    expect(paidSpinEv() * 10).toBeLessThan(0.16 * NPN);
+    expect(premiumBoxEv() * 10).toBeLessThan(0.18 * NPN);
+    expect(paidSpinEv() * 10).toBeLessThan(0.08 * NPN);
+  });
+  it("every paid figure mines 2.5% of its price per day", () => {
+    for (const t of SV.slice(1)) expect(t.ratePerHour * 24 / t.priceNot).toBeCloseTo(0.025, 6);
   });
   it("figure discount only in window", () => {
     const inside = Date.parse("2026-12-17T00:00:00Z");
     expect(shopOfferActive(inside)).toBe(true);
-    expect(figureOfferGram(SV[1]!, inside)).toBe(0.25);
-    expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(0.5);
+    expect(figureOfferGram(SV[1]!, inside)).toBe(0.05);
+    expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(0.1);
   });
 });

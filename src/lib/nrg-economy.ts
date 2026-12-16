@@ -2,9 +2,9 @@
 // activation, ads/tasks, the internal payout pool and the two biweekly
 // contests. Shared by UI and server. NOT is the only coin.
 
-/** Approx NOT per 1 native TON coin (NOT ~$0.00023, native ~$0.72, 2026-12-16).
+/** Approx NOT per 1 native TON coin (NOT ~$0.000223, native ~$1.60, 2026-12-17).
  *  Only for converting NOT prices to native-coin wallet payments. */
-export const NOT_PER_NATIVE = 3000;
+export const NOT_PER_NATIVE = 7200;
 /** Round a NOT amount to 6 decimal places (the balance precision). */
 export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
@@ -72,15 +72,15 @@ export type ServerTier = { id: string; name: string; figure: string; series: str
  *  payouts are gated only by the payout wallet balance. */
 export const SERVERS: ServerTier[] = [
   { id: "s0", name: "BUBBLE", figure: "bubble", series: "CANDY", set: "Starter Set", color: "#F2479B", priceNot: 0, priceGram: 0, ratePerHour: 0.1, storageHours: 24 },
-  { id: "s1", name: "KAI", figure: "kai", series: "STREET", set: "Starter Set", color: "#F03700", priceNot: 1500, priceGram: 0.5, ratePerHour: 0.5, storageHours: 24 },
-  { id: "s2", name: "VOLT", figure: "volt", series: "WIRED", set: "Starter Set", color: "#4FB81C", priceNot: 6000, priceGram: 2, ratePerHour: 1.2, storageHours: 36 },
-  { id: "s3", name: "PIXEL", figure: "pixel", series: "GLITCH", set: "Street Set", color: "#7A35E0", priceNot: 24000, priceGram: 8, ratePerHour: 3, storageHours: 48 },
-  { id: "s4", name: "RIN", figure: "rin", series: "RAIN", set: "Street Set", color: "#6E8A2C", priceNot: 90000, priceGram: 30, ratePerHour: 7, storageHours: 72 },
-  { id: "s5", name: "ORBIT", figure: "orbit", series: "ORBIT", set: "Street Set", color: "#1F64E0", priceNot: 225000, priceGram: 75, ratePerHour: 15, storageHours: 72 },
-  { id: "s6", name: "ONI", figure: "oni", series: "SPIRIT", set: "Legend Set", color: "#D61F2C", priceNot: 540000, priceGram: 180, ratePerHour: 35, storageHours: 96 },
-  { id: "s7", name: "DRIP", figure: "drip", series: "SUNNY", set: "Legend Set", color: "#F2A900", priceNot: 1350000, priceGram: 450, ratePerHour: 80, storageHours: 120 },
-  { id: "s8", name: "ONI X", figure: "oni-x", series: "SPIRIT X", set: "Legend Set", color: "#111111", priceNot: 3300000, priceGram: 1100, ratePerHour: 200, storageHours: 144 },
-  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", series: "SUNNY GOLD", set: "Legend Set", color: "#D4A020", priceNot: 8400000, priceGram: 2800, ratePerHour: 500, storageHours: 168 },
+  { id: "s1", name: "KAI", figure: "kai", series: "STREET", set: "Starter Set", color: "#F03700", priceNot: 720, priceGram: 0.1, ratePerHour: 0.75, storageHours: 24 },
+  { id: "s2", name: "VOLT", figure: "volt", series: "WIRED", set: "Starter Set", color: "#4FB81C", priceNot: 2880, priceGram: 0.4, ratePerHour: 3, storageHours: 36 },
+  { id: "s3", name: "PIXEL", figure: "pixel", series: "GLITCH", set: "Street Set", color: "#7A35E0", priceNot: 10800, priceGram: 1.5, ratePerHour: 11.25, storageHours: 48 },
+  { id: "s4", name: "RIN", figure: "rin", series: "RAIN", set: "Street Set", color: "#6E8A2C", priceNot: 36000, priceGram: 5, ratePerHour: 37.5, storageHours: 72 },
+  { id: "s5", name: "ORBIT", figure: "orbit", series: "ORBIT", set: "Street Set", color: "#1F64E0", priceNot: 86400, priceGram: 12, ratePerHour: 90, storageHours: 72 },
+  { id: "s6", name: "ONI", figure: "oni", series: "SPIRIT", set: "Legend Set", color: "#D61F2C", priceNot: 216000, priceGram: 30, ratePerHour: 225, storageHours: 96 },
+  { id: "s7", name: "DRIP", figure: "drip", series: "SUNNY", set: "Legend Set", color: "#F2A900", priceNot: 540000, priceGram: 75, ratePerHour: 562.5, storageHours: 120 },
+  { id: "s8", name: "ONI X", figure: "oni-x", series: "SPIRIT X", set: "Legend Set", color: "#111111", priceNot: 1296000, priceGram: 180, ratePerHour: 1350, storageHours: 144 },
+  { id: "s9", name: "DRIP GOLD", figure: "drip-gold", series: "SUNNY GOLD", set: "Legend Set", color: "#D4A020", priceNot: 3240000, priceGram: 450, ratePerHour: 3375, storageHours: 168 },
 ];
 /** Real power spec, tied to the mining rate: 0.0001 NOT/h = 0.5 GH/s. */
 export const serverPowerGh = (t: ServerTier): number => t.ratePerHour * 25;
@@ -242,14 +242,14 @@ export function adMilestoneReward(total: number): number {
 /** Paid shop offers (Hamza 2026-12-16 «ضيف عروض شخصيات وصناديق»):
  *  7-day window. Every price is in GRAM (native), paid on-chain; prizes
  *  are NOT. EV is kept well below price (house edge ~40%, packs ~25%)
- *  so the app cannot lose on average: 1 GRAM = 3000 NOT equiv.
- *  - Figures 50% OFF: even at half price payback is 600+ days of mining
- *    (KAI 0.25 GRAM vs 1.2 NOT/day = 0.0004 GRAM/day), pure margin.
- *  - Starter bundle KAI+VOLT 1 GRAM (was 2.5): mines 4.08 NOT/day.
- *  - Premium box 0.05 GRAM (=150 NOT), EV 91.5 NOT (61% RTP), max 6000.
- *  - Box pack x10 0.4 GRAM (=1200), EV 915 (76% RTP).
- *  - Paid spin 0.02 GRAM (=60), EV 35.8 (60% RTP), max 2000.
- *  - Spin pack x10 0.16 GRAM (=480), EV 358 (75% RTP). */
+ *  so the app cannot lose on average: 1 GRAM = 7200 NOT equiv.
+ *  - Figures 50% OFF: payback 20 days at offer, 40 days full price
+ *    (daily mining = 2.5% of full price in NOT equiv at 7200 NOT/GRAM).
+ *  - Starter bundle KAI+VOLT 0.4 GRAM (was 0.5): mines 90 NOT/day.
+ *  - Premium box 0.02 GRAM (=144 NOT), EV 91.5 NOT (64% RTP), max 6000.
+ *  - Box pack x10 0.18 GRAM (=1296), EV 915 (71% RTP).
+ *  - Paid spin 0.01 GRAM (=72), EV 35.8 (50% RTP), max 2000.
+ *  - Spin pack x10 0.08 GRAM (=576), EV 358 (62% RTP). */
 export const SHOP_OFFER_START = "2026-12-16T19:24:00.000Z";
 export const SHOP_OFFER_END = "2026-12-23T19:24:00.000Z";
 export const shopOfferActive = (now = Date.now()) =>
@@ -258,17 +258,17 @@ export const shopOfferActive = (now = Date.now()) =>
 export const figureOfferGram = (t: ServerTier, now = Date.now()): number =>
   shopOfferActive(now) && t.priceGram > 0 ? round(t.priceGram / 2) : t.priceGram;
 export const BUNDLE_TIERS = [1, 2] as const; // KAI + VOLT
-export const BUNDLE_GRAM = 1;
-export const PREMIUM_BOX_GRAM = 0.05;
-export const PREMIUM_BOX_PACK_GRAM = 0.4;
+export const BUNDLE_GRAM = 0.4;
+export const PREMIUM_BOX_GRAM = 0.02;
+export const PREMIUM_BOX_PACK_GRAM = 0.18;
 export const PREMIUM_BOX_PRIZES = [20, 50, 100, 200, 500, 1500, 6000] as const;
 export const PREMIUM_BOX_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const;
 export const premiumBoxEv = (): number =>
   round(PREMIUM_BOX_PRIZES.reduce<number>((a, x, i) => a + x * PREMIUM_BOX_WEIGHTS[i]!, 0) / 1000);
 export const rollPremiumBox = (rand = Math.random()): number =>
   PREMIUM_BOX_PRIZES[rollWeighted(PREMIUM_BOX_WEIGHTS, rand)]!;
-export const PAID_SPIN_GRAM = 0.02;
-export const PAID_SPIN_PACK_GRAM = 0.16;
+export const PAID_SPIN_GRAM = 0.01;
+export const PAID_SPIN_PACK_GRAM = 0.08;
 export const PAID_SPIN_PRIZES = [0, 20, 40, 100, 240, 600, 2000] as const;
 export const PAID_SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const;
 export const paidSpinEv = (): number =>
