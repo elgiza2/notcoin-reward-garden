@@ -13,22 +13,41 @@ declare global {
     [k: string]: unknown;
   }
 }
-const controllers = new Map<string, AdsgramController>();
-function controller(block: string): AdsgramController {
-  let c = controllers.get(block);
-  if (!c) { c = window.Adsgram!.init({ blockId: block }); controllers.set(block, c); }
-  return c;
-}
 export const adsReady = () => typeof window !== "undefined" && typeof window.Adsgram?.init === "function";
+let sdkPromise: Promise<boolean> | null = null;
+/** Ensure AdsGram SDK actually loaded (async head script can fail/be late in
+    Telegram webview): inject it ourselves if missing, wait up to 10s. */
+export function ensureAdsgramSdk(): Promise<boolean> {
+  if (adsReady()) return Promise.resolve(true);
+  if (sdkPromise) return sdkPromise;
+  sdkPromise = new Promise<boolean>((resolve) => {
+    const started = Date.now();
+    if (!document.querySelector('script[src*="sad.adsgram.ai"]')) {
+      const el = document.createElement("script");
+      el.src = "https://sad.adsgram.ai/js/sad.min.js";
+      el.async = true;
+      document.head.appendChild(el);
+    }
+    const iv = setInterval(() => {
+      if (adsReady()) { clearInterval(iv); resolve(true); }
+      else if (Date.now() - started > 10_000) { clearInterval(iv); sdkPromise = null; resolve(false); }
+    }, 200);
+  });
+  return sdkPromise;
+}
 async function showAdsgram(block: string): Promise<boolean> {
-  for (let i = 0; i < 12 && !adsReady(); i++) await new Promise((r) => setTimeout(r, 250));
-  if (!adsReady()) throw new Error("no-fill");
+  if (!(await ensureAdsgramSdk())) throw new Error("no-fill");
   return withClickDetection(async () => {
-    const result = await Promise.race([
-      controller(block).show(),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
-    ]);
-    if (result?.error) throw new Error(result.description || "Ad was not completed");
+    // Fresh controller per show: a cached controller is destroyed after
+    // show()/error and reusing it makes every later ad fail.
+    const c = window.Adsgram!.init({ blockId: block });
+    try {
+      const result = await Promise.race([
+        c.show(),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
+      ]);
+      if (result?.error) throw new Error(result.description || "Ad was not completed");
+    } finally { try { c.destroy?.(); } catch { /* ignore */ } }
   });
 }
 /** Existing Monetag rewarded zone, used only when AdsNot can't fill. */
@@ -100,7 +119,7 @@ export async function showRewardedAd(
     clicked = await showAdsgram(block);
   } catch {
    try {
-    for (let i = 0; i < 12 && typeof (window as any)[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
+    for (let i = 0; i < 40 && typeof (window as any)[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
     const fn = (window as any)[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
     if (!fn) throw new Error("no-fill");
     clicked = await withClickDetection(() => Promise.race([

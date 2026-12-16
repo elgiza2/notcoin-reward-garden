@@ -17,6 +17,7 @@ import { InlineNotices } from "@/lib/notify";
 import { startI18n } from "@/lib/i18n";
 import BottomNav from "@/components/zro/BottomNav";
 import AutoAds from "@/components/zro/AutoAds";
+import { ensureAdsgramSdk } from "@/lib/ads";
 
 import { runBackOverride } from "@/lib/tg-back";
 import appCss from "../styles.css?url";
@@ -136,7 +137,7 @@ function TelegramChrome() {
     for (const r of ["/", "/tasks", "/boxes", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
   }, [qc, router]);
   // Start after hydration settles so translated text never clashes with server HTML.
-  useEffect(() => { const id = setTimeout(startI18n, 400); return () => clearTimeout(id); }, []);
+  useEffect(() => { const id = setTimeout(startI18n, 400); ensureAdsgramSdk().catch(() => {}); return () => clearTimeout(id); }, []);
   useEffect(() => {
     const tg = (window as any).Telegram?.WebApp;
     tg?.ready?.();

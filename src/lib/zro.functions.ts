@@ -620,6 +620,8 @@ const CEYO_TASKS = [
   { title: "Follow @ceyo_ai on X", url: "https://x.com/ceyo_ai", chat_id: null, sort: 2 },
   { title: "Join FIGGO Community on Telegram", url: "https://t.me/adeyiio", chat_id: "@adeyiio", sort: 3 },
   { title: "Visit Ceyo", url: "https://ceyo.si", chat_id: null, sort: 4 },
+  { title: "Open Bo — Mine GRAM", url: "https://t.me/Ceyominibot?startapp=home", chat_id: null, sort: 5 },
+  { title: "Join Bo Community on Telegram", url: "https://t.me/oraien", chat_id: "@oraien", sort: 6 },
 ];
 /** Seed Ceyo tasks once (by URL). Telegram join is really verified via
  *  getChatMember in zroClaimTask; Product Hunt/X/site have no public API
@@ -628,9 +630,14 @@ const CEYO_TASKS = [
 async function ensureCeyoTasks(sb: Sb, table: string) {
   const { data } = await sb.from(table as any).select("url").in("url", CEYO_TASKS.map((t) => t.url));
   const have = new Set((data ?? []).map((r: any) => r.url));
-  // Migrate the old Bo-community join task to FIGGO's own community.
-  await sb.from(table as any).update({ title: "Join FIGGO Community on Telegram", url: "https://t.me/adeyiio", chat_id: "@adeyiio" }).eq("url", "https://t.me/oraien");
-  const missing = CEYO_TASKS.filter((t) => !have.has(t.url) && t.url !== "https://t.me/adeyiio");
+  // Migrate the old Bo-community join task to FIGGO's own community only
+  // if the FIGGO one does not exist yet (the Bo one is now a cross task).
+  let migrated = false;
+  if (!have.has("https://t.me/adeyiio") && have.has("https://t.me/oraien")) {
+    await sb.from(table as any).update({ title: "Join FIGGO Community on Telegram", url: "https://t.me/adeyiio", chat_id: "@adeyiio", sort: 3 }).eq("url", "https://t.me/oraien");
+    migrated = true;
+  }
+  const missing = CEYO_TASKS.filter((t) => !have.has(t.url) && !(migrated && t.url === "https://t.me/adeyiio"));
   if (missing.length) await sb.from(table as any).insert(missing.map((t) => ({ ...t, reward_energy: 5, active: true })));
 }
 
@@ -656,11 +663,16 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
     needVerified(row);
     const { data: t } = await sb.from("nrg_tasks").select("*").eq("id", data.taskId).eq("active", true).maybeSingle();
     if (!t || (t.expires_at && new Date(t.expires_at) <= new Date())) throw new Error("المهمة مش موجودة");
+    if (t.url?.includes("t.me/Ceyominibot")) {
+      // Real check: same Supabase project — user exists in Bo (hor_users).
+      const { data: boUser } = await sb.from("hor_users" as any).select("tg_id").eq("tg_id", row.tg_id).maybeSingle();
+      if (!boUser) throw new Error("افتح تطبيق Bo الأول وبعدين اضغط تحقق");
+    }
     if (t.chat_id) {
       const token = process.env["NRG_BOT_TOKEN"]?.trim();
       const r = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(t.chat_id)}&user_id=${row.tg_id}`);
       const j = (await r.json()) as { ok: boolean; result?: { status: string } };
-      if (!j.ok && t.chat_id === "@adeyiio") throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
+      if (!j.ok) throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
       if (["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
     }
     const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });
