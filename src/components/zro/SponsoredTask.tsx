@@ -1,6 +1,6 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/notify";
-import { ADSGRAM_BLOCKS, cleanSponsoredTitle } from "@/lib/ads";
+import { ADSGRAM_BLOCKS, cleanSponsoredTitle, ensureAdsgramSdk } from "@/lib/ads";
 import { TASK_REWARD_NOT } from "@/lib/nrg-economy";
 import { ICONS } from "@/lib/zro-assets";
 import { NOT_ICON } from "@/lib/zro-assets";
@@ -25,29 +25,36 @@ export default function SponsoredTask() {
   return (
     <>
       {rows.map((id, i) => (
-        <SponsoredTaskRow key={id} mountDelay={Math.min(i, 9) * 350} onDone={() => complete(id)} />
+        // AdsGram allows ONE task component per block: mounting 10 copies of
+        // task-65381 caused garbage titles / no-fill on every row (Hamza
+        // 2026-12-17). Only the first row is the real AdsGram task; the rest
+        // are clean click-verified rewarded-ad rows via the fallback chain.
+        <SponsoredTaskRow key={id} adsgram={i === 0} onDone={() => complete(id)} />
       ))}
     </>
   );
 }
 
-function SponsoredTaskRow({ mountDelay, onDone }: { mountDelay: number; onDone: () => void }) {
+function SponsoredTaskRow({ adsgram, onDone }: { adsgram: boolean; onDone: () => void }) {
   const { set } = useZro();
   const hostRef = useRef<HTMLElement | null>(null);
   const creditedRef = useRef(false);
-  const [mounted, setMounted] = useState(mountDelay === 0);
-  const [unavailable, setUnavailable] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [unavailable, setUnavailable] = useState(!adsgram);
   const [cycle, setCycle] = useState(0);
   const [opened, setOpened] = useState(false);
   const [adTitle, setAdTitle] = useState("");
 
-  // Sequential loading: rows mount their AdsGram component one after another
-  // instead of all ten hammering the same block at once.
+  // Mount the AdsGram component only after its SDK is actually loaded
+  // (undefined custom element = dead row); SDK failure -> fallback row.
+  // No clean sponsor title within 7s = no-fill -> fallback row, never junk.
   useEffect(() => {
-    if (mounted) return;
-    const t = window.setTimeout(() => setMounted(true), mountDelay);
-    return () => window.clearTimeout(t);
-  }, [mounted, mountDelay]);
+    if (!adsgram) return;
+    let alive = true;
+    ensureAdsgramSdk().then((ok) => { if (!alive) return; if (ok) setMounted(true); else setUnavailable(true); });
+    const t = window.setTimeout(() => { if (alive) setUnavailable((u) => u || !cleanSponsoredTitle(hostRef.current?.shadowRoot?.textContent ?? "")); }, 7000);
+    return () => { alive = false; window.clearTimeout(t); };
+  }, [adsgram]);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -100,14 +107,15 @@ function SponsoredTaskRow({ mountDelay, onDone }: { mountDelay: number; onDone: 
   const runFallback = async () => {
     if (fallbackBusy || creditedRef.current) return;
     setFallbackBusy(true);
-    const ad = await showAd();
-    if (ad?.clicked) {
-      creditedRef.current = true;
-      const m = await act(() => zroAd({ data: { initData: initData(), purpose: "task", clicked: true } }));
-      if (m) { set(m); toast(`+${TASK_REWARD_NOT} NOT`); }
-      window.setTimeout(onDone, 800);
-    }
-    setFallbackBusy(false);
+    try {
+      const ad = await showAd();
+      if (ad?.clicked) {
+        creditedRef.current = true;
+        const m = await act(() => zroAd({ data: { initData: initData(), purpose: "task", clicked: true } }));
+        if (m) { set(m); toast(`+${TASK_REWARD_NOT} NOT`); window.setTimeout(onDone, 800); }
+        else creditedRef.current = false;
+      }
+    } finally { setFallbackBusy(false); }
   };
 
 
@@ -126,7 +134,7 @@ function SponsoredTaskRow({ mountDelay, onDone }: { mountDelay: number; onDone: 
         <span dir="ltr">+{TASK_REWARD_NOT}</span>
         <img src={NOT_ICON} alt="NOT" className="h-4 w-4 rounded-full object-cover" />
       </span>
-      <span className={`btn-glossy pressable pointer-events-none shrink-0 rounded-full px-4 py-2 font-display text-sm font-extrabold ${opened ? "btn-success" : "btn-accent"} ${!mounted || unavailable ? "opacity-50" : ""}`}>
+      <span className={`btn-glossy pressable pointer-events-none shrink-0 rounded-full px-4 py-2 font-display text-sm font-extrabold ${opened ? "btn-success" : "btn-accent"} ${adsgram && !mounted && !unavailable ? "opacity-50" : ""}`}>
         {fallbackBusy ? "…" : opened ? "Verify" : "Start"}
       </span>
       {unavailable && (
