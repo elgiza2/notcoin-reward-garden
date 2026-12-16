@@ -2,6 +2,7 @@
 import energyBox from "@/assets/zro/energy-box.png";
 import gift from "@/assets/zro/gift.png";
 import notCoin from "@/assets/zro/not-coin.png";
+import gramCoin from "@/assets/zro/gram-coin.png";
 import season from "@/assets/zro/season.png";
 import wallet from "@/assets/zro/wallet.png";
 import boLogo from "@/assets/garden-logo.png";
@@ -33,6 +34,7 @@ import iconStreak from "@/assets/icons/streak.png";
 
 
 export const NOT_ICON = notCoin;
+export const GRAM_ICON = gramCoin;
 /** Not Garden logo: white B-swirl mark. */
 export const BO_LOGO = boLogo;
 export const WALLET_ICON = iconWallet;

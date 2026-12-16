@@ -664,6 +664,7 @@ function payPrice(kind: string, ref: string): number {
   if (kind === "V") return VERIFY_FEE_NOT;
   if (kind === "T") return TASK_LISTING_NOT;
   if (kind === "S") { const t = SERVERS.find((x) => x.id === ref); if (t && t.priceNot > 0) return t.priceNot; }
+  if (kind === "F") { const t = SERVERS[Number(ref)]; if (t && t.priceGram > 0) return t.priceNot; }
   throw new Error("دفع غير معروف");
 }
 
@@ -714,7 +715,7 @@ async function notifyOwners(html: string) {
 export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ memo: string }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
-    const m = /^NOT-([VST])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
+    const m = /^NOT-([VSTF])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
     if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
     const [, kind, ref] = m as unknown as [string, string, string];
     const amount = payPrice(kind, ref);
@@ -722,9 +723,9 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     if (seen.data) return { paid: true, me: await dto(sb, row) };
     if (!(await paidOnChain(data.memo, amount / NOT_PER_NATIVE))) return { paid: false, me: await dto(sb, row) };
     // The memo is the primary key, so one transfer can only ever count once.
-    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind, ref, amount });
+    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref, amount });
     if (ins.error) return { paid: true, me: await dto(sb, row) };
-    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : "task-listing", amount, Number(row.tg_id), data.memo);
+    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" ? "figure-gram" : "task-listing", amount, Number(row.tg_id), data.memo);
     await notifyOwners(`💎 <b>New payment</b>\n${kind} ${ref} · <b>${amount} NOT</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {
