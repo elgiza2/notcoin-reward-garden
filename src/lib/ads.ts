@@ -1,17 +1,4 @@
-/* AdsNot ads (SDK sad.min.js loaded in the root head) with the existing
-   Monetag zone as fallback. Three AdsNot blocks, one per placement:
-   reward (main watch button), interstitial (navigation), task
-   (sponsored-task web component on the friends page — never init/show).
-   Click condition: a reward only counts if the player tapped the ad itself.
-   Neither network exposes a click event, so a tap is detected by the app
-   losing visibility/focus while the ad is showing (the ad link opens). */
-// TODO(HOR): placeholder block ids from the NOT app — Hamza will create this
-// app's own AdsNot blocks (reward/interstitial/task) and replace them.
-export const ADSNOT_BLOCKS = {
-  interstitial: "int-65378",
-  reward: "65380",
-  task: "task-65381",
-} as const;
+/* Monetag + direct ad link only (AdsGram removed 2026-12-16). Click condition: tap detected by visibility/focus loss. */
 /** Existing Monetag rewarded zone, used only when AdsNot can't fill. */
 export const MONETAG_ZONE = "12288175";
 /** Hamza's direct ad link (2026-12-16), final fallback placement for
@@ -48,20 +35,6 @@ async function showAdLink(): Promise<boolean> {
   return left && Date.now() - started >= 4_000;
 }
 
-interface AdsgramController { show: () => Promise<{ error?: boolean; description?: string }>; destroy?: () => void }
-declare global {
-  interface Window {
-    Adsgram?: { init: (opts: { blockId: string }) => AdsgramController };
-    [k: string]: unknown;
-  }
-}
-const controllers = new Map<string, AdsgramController>();
-function controller(block: string): AdsgramController {
-  let c = controllers.get(block);
-  if (!c) { c = window.Adsgram!.init({ blockId: block }); controllers.set(block, c); }
-  return c;
-}
-export const adsReady = () => typeof window !== "undefined" && typeof window.Adsgram?.init === "function";
 
 /** Runs `show` while watching for the tap (visibility/focus loss). */
 async function withClickDetection(show: () => Promise<void>): Promise<boolean> {
@@ -83,24 +56,17 @@ async function withClickDetection(show: () => Promise<void>): Promise<boolean> {
  * Random navigation ads pass requireClick:false and credit nothing.
  */
 export async function showRewardedAd(
-  block: string = ADSNOT_BLOCKS.interstitial,
+  _block?: string,
   opts?: { requireClick?: boolean },
 ): Promise<{ clicked: boolean }> {
   if (typeof window === "undefined") throw new Error("No window");
-  for (let i = 0; i < 12 && !adsReady(); i++) await new Promise((r) => setTimeout(r, 250));
   const requireClick = opts?.requireClick ?? true;
   let clicked = false;
   try {
-    if (adsReady()) {
-      clicked = await withClickDetection(async () => {
-        const result = await controller(block).show();
-        if (result?.error) throw new Error(result.description || "Ad was not completed");
-      });
-    } else {
-      const fn = window[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
-      if (!fn) throw new Error("no-fill");
-      clicked = await withClickDetection(() => fn());
-    }
+    for (let i = 0; i < 12 && typeof window[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
+    const fn = window[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
+    if (!fn) throw new Error("no-fill");
+    clicked = await withClickDetection(() => fn());
   } catch {
     // Networks couldn't fill: direct ad link placement (rewarded actions
     // only — never hijack random navigation ads with an external link).

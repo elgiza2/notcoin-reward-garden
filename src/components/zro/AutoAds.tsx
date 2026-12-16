@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { ADSNOT_BLOCKS, showRewardedAd } from "@/lib/ads";
+import { showRewardedAd } from "@/lib/ads";
 
 /* Light random interstitials on navigation: 25% of page changes, at most one
    every 3 minutes, never on first load, no reward credit, silent errors. */
@@ -27,7 +27,7 @@ export default function AutoAds() {
       if (document.querySelector('[role="dialog"], [data-state="open"]')) return;
       showingRef.current = true;
       try { sessionStorage.setItem(STORAGE_KEY, String(Date.now())); } catch { /* ignore */ }
-      showRewardedAd(ADSNOT_BLOCKS.interstitial, { requireClick: false })
+      showRewardedAd(undefined, { requireClick: false })
         .catch(() => undefined)
         .finally(() => { showingRef.current = false; });
     }, 800);

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { initData } from "@/hooks/use-zro";
+import { waitInitData } from "@/hooks/use-zro";
 import { zroMe } from "@/lib/zro.functions";
 import {
   Outlet,
@@ -85,7 +85,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       { src: "https://telegram.org/js/telegram-web-app.js" },
       { src: "https://libtl.com/sdk.js", "data-zone": "12288175", "data-sdk": "show_12288175", async: true } as any,
-      { src: "https://sad.adsgram.ai/js/sad.min.js", async: true },
     ],
   }),
   shellComponent: RootShell,
@@ -128,8 +127,7 @@ function TelegramChrome() {
   const qc = useQueryClient();
   // Warm every page's data once at app open so switching tabs is instant.
   useEffect(() => {
-    const d = { data: { initData: initData() } };
-    const pre = [["zro-me", () => zroMe(d)]] as const;
+    const pre = [["zro-me", async () => zroMe({ data: { initData: await waitInitData() } })]] as const;
     for (const [k, fn] of pre) qc.prefetchQuery({ queryKey: [k], queryFn: fn as () => Promise<unknown> });
     for (const r of ["/", "/tasks", "/boxes", "/wallet"]) router.preloadRoute({ to: r as any }).catch(() => {});
   }, [qc, router]);

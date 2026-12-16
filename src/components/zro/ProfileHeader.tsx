@@ -29,7 +29,7 @@ export default function ProfileHeader({ user, not }: Props) {
       </div>
 
       <div className="surface-strong flex h-8 shrink-0 items-center gap-1 rounded-full pl-1 pr-2.5">
-        <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full" />
+        <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full object-cover" />
         <span className="font-display text-sm font-bold tabular-nums">{formatNot(not)}</span>
       </div>
     </div>

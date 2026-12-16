@@ -888,7 +888,8 @@ export const zroBuyFigure = createServerFn({ method: "POST" })
     const fig = FIGURES[tier];
     if (!fig) throw new Error("شخصية غير معروفة");
     const col = await loadCollection(sb, Number(row.tg_id));
-    if (fig.priceNot === 0 && (col.counts[tier] ?? 0) > 0) throw new Error("عندك الشخصية المجانية دي خلاص");
+    if (fig.priceNot > 0) throw new Error("الشخصيات بتتشري بـGRAM بس، NOT للسحب بس");
+    if ((col.counts[tier] ?? 0) > 0) throw new Error("عندك الشخصية المجانية دي خلاص");
     const balance = Number(row.not);
     if (balance < fig.priceNot) throw new Error("رصيدك مش كفاية");
     const saved = fig.priceNot > 0 ? await save(sb, row, { not: round(balance - fig.priceNot) } as Row) : row;

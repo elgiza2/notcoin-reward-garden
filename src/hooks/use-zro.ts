@@ -3,16 +3,40 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/notify";
 import { zroMe, type ZroMe } from "@/lib/zro.functions";
 
-/** Telegram's signed launch data; empty in a normal browser. */
-export const initData = (): string =>
-  typeof window === "undefined" ? "" : ((window as any).Telegram?.WebApp?.initData as string) ?? "";
+/** Telegram's signed launch data from every source clients use: SDK,
+    tgWebAppData in hash/query (some clients), then session cache. */
+export const initData = (): string => {
+  if (typeof window === "undefined") return "";
+  const tg = (window as any).Telegram?.WebApp;
+  let data = (tg?.initData as string) || "";
+  if (!data) {
+    for (const src of [window.location.hash.replace(/^#/, ""), window.location.search.replace(/^\?/, "")]) {
+      const d = new URLSearchParams(src).get("tgWebAppData");
+      if (d) { data = d; break; }
+    }
+  }
+  if (data) { try { sessionStorage.setItem("nrg_init_data", data); } catch {} return data; }
+  try { return sessionStorage.getItem("nrg_init_data") ?? ""; } catch { return ""; }
+};
+
+/** Wait for Telegram SDK/initData (script can init after React mounts). */
+export async function waitInitData(timeoutMs = 6000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const tg = (window as any).Telegram?.WebApp;
+    tg?.ready?.(); tg?.expand?.();
+    const d = initData();
+    if (d || Date.now() >= deadline) return d;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
 
 export const ME_KEY = ["zro-me"] as const;
 
 /** The signed-in player's NOT balance, mining server and ad state. */
 export function useZro() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ME_KEY, queryFn: () => zroMe({ data: { initData: initData() } }), staleTime: 30_000 });
+  const q = useQuery({ queryKey: ME_KEY, queryFn: async () => zroMe({ data: { initData: await waitInitData() } }), retry: 3, staleTime: 30_000 });
   const set = useCallback((m: ZroMe) => qc.setQueryData(ME_KEY, m), [qc]);
   return { me: q.data ?? null, set };
 }

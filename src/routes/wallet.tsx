@@ -63,7 +63,7 @@ function WalletPage() {
   return (
     <ZroPage profile={false}>
       <div className="flex flex-col items-center gap-1 py-6 text-center">
-        <img src={NOT_ICON} alt="NOT" className="h-20 w-20 rounded-full" />
+        <img src={NOT_ICON} alt="NOT" className="h-20 w-20 rounded-full object-cover" />
         <p className="mt-2 text-xs text-muted-foreground">رصيدك</p>
         <p dir="ltr" className="font-display text-5xl font-extrabold tabular-nums">
           {formatNot(me?.not ?? 0)} <span className="text-2xl text-accent">NOT</span>

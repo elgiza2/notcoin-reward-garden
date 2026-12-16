@@ -10,7 +10,7 @@ import { MERGE_COST, RARITY, SERVERS } from "@/lib/nrg-economy";
 import { zroBuyFigure, zroMerge, zroMiningClaim } from "@/lib/zro.functions";
 import { usePay } from "@/hooks/use-pay";
 
-/** Home = collection + figure shop only. Buy figures with NOT, merge 3 to evolve. */
+/** Home = collection + figure shop. Figures bought with GRAM only; NOT is withdrawal-only. */
 export default function MinePage() {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,7 @@ export default function MinePage() {
         <div className="relative px-4 pt-4 text-center">
           <p dir="ltr" className="figgo-word text-[44px] leading-none">MY COLLECTION</p>
           <p dir="ltr" className="mt-2 font-display text-5xl font-black italic tabular-nums text-white [text-shadow:3px_3px_0_#0A0A0A]">
-            <span className="inline-flex items-center gap-2"><img src={NOT_ICON} alt="NOT" className="h-10 w-10 rounded-full" />{formatNot(me?.not ?? 0)} <span className="text-2xl">NOT</span></span>
+            <span className="inline-flex items-center gap-2"><img src={NOT_ICON} alt="NOT" className="h-10 w-10 rounded-full object-cover" />{formatNot(me?.not ?? 0)} <span className="text-2xl">NOT</span></span>
           </p>
           <p className="figgo-chip mt-2 text-xs">{owned} figures · mining {me?.ratePerHour ?? 0} NOT/h · set bonus ×{me?.multiplier ?? 1}</p>
         </div>
@@ -67,17 +67,19 @@ export default function MinePage() {
           {SERVERS.map((sv, i) => {
             const n = counts[i] ?? 0;
             return (
-              <div key={sv.id} className={`figgo-card overflow-hidden rounded-[24px] p-3 ${n ? "" : "opacity-45 grayscale"}`} style={{ background: sv.color }}>
-                <img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="mx-auto h-28 object-contain drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" />
+              <div key={sv.id} className="figgo-card overflow-hidden rounded-[24px] p-3 saturate-[1.15]" style={{ background: sv.color }}>
+                <img src={SERVER_IMAGES[sv.id]} alt={sv.name} className="mx-auto h-28 object-contain opacity-100 saturate-[1.2] contrast-[1.05] drop-shadow-[4px_4px_0_rgba(0,0,0,0.35)]" />
                 <p dir="ltr" className="figgo-word text-center text-[22px]">{sv.name}</p>
                 <p className="figgo-chip text-center text-[11px]">{RARITY[i]} · {sv.ratePerHour} NOT/h · ×{n}</p>
-                <button type="button" disabled={busy || (sv.priceNot === 0 && n > 0) || (me?.not ?? 0) < sv.priceNot} onClick={() => buy(i)}
-                  className="pressable mt-2 w-full rounded-full bg-black py-2.5 font-display text-sm font-extrabold text-white disabled:opacity-50">
-                  {sv.priceNot === 0 ? (n > 0 ? "Owned" : "Get free") : <span className="inline-flex items-center gap-1">Buy · {formatNot(sv.priceNot)} <img src={NOT_ICON} alt="NOT" className="h-4 w-4 rounded-full" /></span>}
-                </button>
+                {sv.priceNot === 0 && (
+                  <button type="button" disabled={busy || n > 0} onClick={() => buy(i)}
+                    className="pressable mt-2 w-full rounded-full bg-black py-2.5 font-display text-sm font-extrabold text-[#FFD60A] disabled:opacity-70">
+                    {n > 0 ? "Owned" : "Get free"}
+                  </button>
+                )}
                 {sv.priceGram > 0 && (
                   <button type="button" disabled={busy || payer.busy} onClick={() => payer.pay("F", sv.priceNot, String(i))}
-                    className="pressable mt-2 flex w-full items-center justify-center gap-1 rounded-full bg-white py-2.5 font-display text-sm font-extrabold text-black disabled:opacity-50">
+                    className="pressable mt-2 flex w-full items-center justify-center gap-1 rounded-full bg-black py-3 font-display text-sm font-extrabold text-[#FFD60A] shadow-[0_4px_0_rgba(0,0,0,0.35)] disabled:opacity-70">
                     Pay {sv.priceGram} <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" /> GRAM
                   </button>
                 )}

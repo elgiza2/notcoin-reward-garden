@@ -51,7 +51,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
             <div key={i} className="surface flex items-center gap-3 rounded-[20px] p-3">
               <img src={ICONS.tv} alt="" className="h-11 w-11 object-contain" />
               <p className="flex-1 truncate font-display text-sm font-bold">Watch a sponsored ad</p>
-              <span className="figgo-chip flex items-center gap-1 text-xs">+3 <img src={NOT_ICON} alt="" className="h-4 w-4" /></span>
+              <span className="figgo-chip flex items-center gap-1 text-xs">+3 <img src={NOT_ICON} alt="" className="h-4 w-4 rounded-full object-cover" /></span>
               <button type="button" disabled={busy !== null} onClick={() => sponsored(i)}
                 className="btn-glossy btn-accent pressable rounded-full px-4 py-2 font-display text-sm font-extrabold disabled:opacity-60">
                 {busy === `ad-${i}` ? "…" : "Start"}
@@ -67,7 +67,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
             <div key={t.id} className="surface flex items-center gap-3 rounded-[20px] p-3">
               <img src={t.done ? ICONS.check : ICONS.tasks} alt="" className="h-11 w-11 object-contain" />
               <p className="flex-1 truncate font-display text-sm font-bold">{t.title}</p>
-              <span className="figgo-chip flex items-center gap-1 text-xs">+{t.rewardNot} <img src={NOT_ICON} alt="" className="h-4 w-4" /></span>
+              <span className="figgo-chip flex items-center gap-1 text-xs">+{t.rewardNot} <img src={NOT_ICON} alt="" className="h-4 w-4 rounded-full object-cover" /></span>
               <button type="button" disabled={t.done || busy !== null} onClick={() => claim(t)}
                 className="btn-glossy btn-accent pressable rounded-full px-4 py-2 font-display text-sm font-extrabold disabled:opacity-50">
                 {t.done ? "Done" : busy === t.id ? "…" : "Verify"}

@@ -18,7 +18,7 @@ export default function ActivationCard() {
         </div>
       </div>
       <button type="button" disabled={payer.busy} onClick={activate} className="btn-glossy btn-accent pressable flex h-12 items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold">
-        ادفع <span dir="ltr">{VERIFY_FEE_NOT}</span> <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full" /> NOT
+        ادفع <span dir="ltr">{VERIFY_FEE_NOT}</span> <img src={NOT_ICON} alt="NOT" className="h-6 w-6 rounded-full object-cover" /> NOT
       </button>
     </div>
   );
