@@ -479,22 +479,35 @@ export async function recoverStuckPayout(sb: Sb, w: Row): Promise<boolean> {
 // instance via this promise chain; across instances the DB guard in
 // attemptAutoPayoutInner skips while another fresh send is in flight.
 let payoutQueue: Promise<unknown> = Promise.resolve();
-export function attemptAutoPayout(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<boolean> {
+export function attemptAutoPayout(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<PayoutTry> {
   const run = payoutQueue.then(() => attemptAutoPayoutInner(sb, id, address, amount, tg));
   payoutQueue = run.catch(() => undefined);
   return run;
 }
 
-async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<boolean> {
-  // Cross-instance guard: another withdrawal already sending (<90s marker)
-  // means wait — this row stays pending for the next retry, no parallel
-  // broadcasts competing for the same wallet seqno.
-  const { data: busy } = await (sb.from("nrg_withdrawals") as any)
-    .select("id,payout_error").eq("status", "processing").neq("id", id).limit(1);
-  if (busy?.length) {
-    const m = /sending since (.+)$/.exec(busy[0].payout_error ?? "");
-    const age = m ? Date.now() - new Date(m[1]).getTime() : 0;
-    if (!m || age < 90_000) return false;
+async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<PayoutTry> {
+  // Cross-instance guard: another withdrawal already sending means wait —
+  // no parallel broadcasts competing for the same wallet seqno. This used
+  // to return silently (paid:false, skipped:null, payout_error:null) and a
+  // marker-less/stale processing row blocked every pending withdrawal
+  // forever (2026-12-16). Now: recover stale blockers, wait for a fresh
+  // sender to finish, and ALWAYS return + log the exact skip reason.
+  for (let waited = 0; ; waited += 2_000) {
+    const { data: busy } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,payout_error,created_at").eq("coin", "not").eq("status", "processing").neq("id", id).limit(5);
+    if (!busy?.length) break;
+    let fresh = false;
+    for (const b of busy) {
+      if (isStuckProcessing(b)) await recoverStuckPayout(sb, b);
+      else fresh = true;
+    }
+    if (!fresh) continue; // blockers were stale and recovered; re-check
+    if (waited >= 30_000) {
+      const reason = `skipped: another payout is still sending (processing row ${busy[0].id}); retry shortly`;
+      await logPayoutSkip(sb, id, reason);
+      return { paid: false, skipped: reason };
+    }
+    await new Promise((r) => setTimeout(r, 2_000));
   }
   // Claim carries a timestamp marker so a crashed send can be detected and
   // recovered later instead of sticking in processing forever.
@@ -505,7 +518,13 @@ async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amoun
     claim = await sb.from("nrg_withdrawals").update({ status: "processing" })
       .eq("id", id).eq("status", "pending").select("id");
   }
-  if (!claim.data?.length) return false; // parallel attempt owns it, or already settled
+  if (!claim.data?.length) {
+    const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+      .select("status,payout_error").eq("id", id).maybeSingle();
+    const reason = `skipped: could not claim withdrawal (status=${cur?.status ?? "missing"}${claim.error ? `, claim error: ${claim.error.message}` : ""})`;
+    if (cur?.status === "pending") await logPayoutSkip(sb, id, reason);
+    return { paid: false, skipped: reason };
+  }
   try {
     const { sendNotPayout } = await import("./payout.server");
     const txHash = await sendNotPayout(address, amount);
@@ -518,14 +537,14 @@ async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amoun
     });
     if (fee.error && !/duplicate|unique/i.test(fee.error.message)) console.error("payout fee ledger", fee.error.message);
     await postWithdrawalProof(sb, id, tg ?? null, amount, txHash);
-    return true;
+    return { paid: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("auto payout failed, back to pending", msg);
     const back = await sb.from("nrg_withdrawals")
       .update({ status: "pending", payout_error: msg.slice(0, 500) } as any).eq("id", id).eq("status", "processing");
     if (back.error) await sb.from("nrg_withdrawals").update({ status: "pending" }).eq("id", id).eq("status", "processing");
-    return false;
+    return { paid: false, skipped: msg };
   }
 }
 
@@ -576,7 +595,7 @@ export async function tryAutoPayout(
   // sendNotPayout throws "underfunded" and the row stays pending with the
   // exact reason if the wallet cannot cover it. Fraud hold above still
   // applies; pool numbers remain admin-only accounting in /101.
-  return { paid: await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null) };
+  return attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null);
 }
 
 /** Retry own pending approved withdrawals (wallet page load). No pool

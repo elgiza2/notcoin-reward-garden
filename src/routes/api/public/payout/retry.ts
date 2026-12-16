@@ -40,10 +40,13 @@ export const Route = createFileRoute("/api/public/payout/retry")({
         // people were stuck pending while each trigger paid a single row.
         const results = [];
         for (const w of rows) {
-          const result = await tryAutoPayout(sb, w);
+          // Keyed endpoint = owner-triggered: override fraud hold like the
+          // admin /101 retry, otherwise held rows can never send from here.
+          const result = await tryAutoPayout(sb, w, { ownerOverride: true });
           const { data: after } = await (sb.from("nrg_withdrawals") as any)
             .select("id,amount,status,tx_hash,payout_error").eq("id", w.id).maybeSingle();
           results.push({ id: w.id, amount: Number(w.amount), paid: result.paid,
+            review_verdict: w.review_verdict ?? null, risk_score: w.risk_score ?? null,
             skipped: result.skipped ?? null, status: after?.status ?? null,
             tx_hash: after?.tx_hash ?? null, payout_error: after?.payout_error ?? null });
         }
