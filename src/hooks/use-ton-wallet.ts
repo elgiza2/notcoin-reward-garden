@@ -14,7 +14,7 @@ function getUi() {
   ui ??= import("@tonconnect/ui").then(
     ({ TonConnectUI }) => new TonConnectUI({
       manifestUrl: MANIFEST_URL,
-      actionsConfiguration: { twaReturnUrl: "https://t.me/tuoisbot" },
+      actionsConfiguration: { twaReturnUrl: "https://t.me/micaxabot" },
     }),
   );
   return ui;

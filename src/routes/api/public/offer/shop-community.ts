@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/public/offer/shop-community")({
     const chat = process.env["COMMUNITY_CHANNEL_ID"] || "";
     if (!token || !chat) return Response.json({ ok: false, error: "bot token or COMMUNITY_CHANNEL_ID missing" });
     const origin = new URL(request.url).origin;
-    const button = tgButton("[Open FIGGO Mine #g]", { url: "https://t.me/tuoisbot?startapp=home" });
+    const button = tgButton("[Open FIGGO Mine #g]", { url: "https://t.me/micaxabot?startapp=home" });
     // Upload bytes ourselves (Telegram URL fetch failed right after publish in Bo).
     const img = await fetch(`${origin}/shop-offer.jpg?v=${Date.now()}`).catch(() => null);
     const send = async (markup: unknown) => {

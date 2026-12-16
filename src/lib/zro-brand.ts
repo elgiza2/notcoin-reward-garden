@@ -1,8 +1,8 @@
 export const APP_NAME = "FIGGO Mine";
 /** Deploy marker: shown in /101 and returned by the bot webhook GET health check. */
-export const APP_VERSION = "2026-12-16-figgo-payout-v7";
-/** Real BotFather bot username (@tuoisbot). */
-export const BOT_USERNAME = "tuoisbot";
+export const APP_VERSION = "2026-12-16-figgo-micaxa-adsgram-v8";
+/** Real BotFather bot username (@micaxabot). */
+export const BOT_USERNAME = "micaxabot";
 export const SITE_URL = "https://notcoin-reward-garden.lovable.app";
 /** Telegram bot profile, applied by POST /api/public/zro/setup. */
 export const BOT_NAME = "FIGGO Mine";

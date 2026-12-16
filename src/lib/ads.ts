@@ -1,4 +1,36 @@
-/* Monetag + direct ad link only (AdsGram removed 2026-12-16). Click condition: tap detected by visibility/focus loss. */
+/* AdsGram first (same blocks as Bo, Hamza order 2026-12-16), Monetag
+   second, direct ad link last. Click condition on every placement: tap
+   detected by visibility/focus loss; no tap = no credit. */
+export const ADSGRAM_BLOCKS = {
+  interstitial: "int-65378",
+  reward: "65380",
+  task: "task-65381",
+} as const;
+interface AdsgramController { show: () => Promise<{ error?: boolean; description?: string }>; destroy?: () => void }
+declare global {
+  interface Window {
+    Adsgram?: { init: (opts: { blockId: string }) => AdsgramController };
+    [k: string]: unknown;
+  }
+}
+const controllers = new Map<string, AdsgramController>();
+function controller(block: string): AdsgramController {
+  let c = controllers.get(block);
+  if (!c) { c = window.Adsgram!.init({ blockId: block }); controllers.set(block, c); }
+  return c;
+}
+export const adsReady = () => typeof window !== "undefined" && typeof window.Adsgram?.init === "function";
+async function showAdsgram(block: string): Promise<boolean> {
+  for (let i = 0; i < 12 && !adsReady(); i++) await new Promise((r) => setTimeout(r, 250));
+  if (!adsReady()) throw new Error("no-fill");
+  return withClickDetection(async () => {
+    const result = await Promise.race([
+      controller(block).show(),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
+    ]);
+    if (result?.error) throw new Error(result.description || "Ad was not completed");
+  });
+}
 /** Existing Monetag rewarded zone, used only when AdsNot can't fill. */
 export const MONETAG_ZONE = "12288175";
 /** Hamza's direct ad link (2026-12-16), final fallback placement for
@@ -58,13 +90,16 @@ async function withClickDetection(show: () => Promise<void>): Promise<boolean> {
  * Random navigation ads pass requireClick:false and credit nothing.
  */
 export async function showRewardedAd(
-  _block?: string,
+  block: string = ADSGRAM_BLOCKS.reward,
   opts?: { requireClick?: boolean },
 ): Promise<{ clicked: boolean }> {
   if (typeof window === "undefined") throw new Error("No window");
   const requireClick = opts?.requireClick ?? true;
   let clicked = false;
   try {
+    clicked = await showAdsgram(block);
+  } catch {
+   try {
     for (let i = 0; i < 12 && typeof (window as any)[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
     const fn = (window as any)[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
     if (!fn) throw new Error("no-fill");
@@ -72,11 +107,12 @@ export async function showRewardedAd(
       fn(),
       new Promise<void>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
     ]));
-  } catch {
+   } catch {
     // Networks couldn't fill: direct ad link placement (rewarded actions
     // only — never hijack random navigation ads with an external link).
     if (!requireClick) throw new Error("Ad was not completed");
     clicked = await showAdLink();
+   }
   }
   if (requireClick && !clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
   return { clicked };

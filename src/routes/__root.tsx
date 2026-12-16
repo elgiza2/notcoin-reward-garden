@@ -87,6 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       { src: "https://telegram.org/js/telegram-web-app.js" },
+      { src: "https://sad.adsgram.ai/js/sad.min.js", async: true },
       { src: "https://libtl.com/sdk.js", "data-zone": "12288175", "data-sdk": "show_12288175", async: true } as any,
     ],
   }),

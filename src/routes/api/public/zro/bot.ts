@@ -1,4 +1,4 @@
-// Telegram webhook for @tuoisbot: answers /start with the FIGGO Mine welcome and records invites.
+// Telegram webhook for @micaxabot: answers /start with the FIGGO Mine welcome and records invites.
 import { APP_NAME, APP_VERSION, BOT_USERNAME, SITE_URL } from "@/lib/zro-brand";
 import { plainButton, tgButton, type TgButton } from "@/lib/tg-buttons";
 
@@ -67,7 +67,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           dbCheck = error ? { ok: false, error: error.message } : { ok: true, users: count };
         } catch (e) { dbCheck = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
         // Diagnostic: which bot does the configured token actually belong to?
-        // id/username only, never the token. Expected @tuoisbot = 9164636878;
+        // id/username only, never the token. Expected @micaxabot = 9154363751;
         // a mismatch means NRG_BOT_TOKEN is another bot's token, which makes
         // every initData hash check fail with "invalid telegram data".
         let botId: number | null = null;

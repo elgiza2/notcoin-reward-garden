@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/offer/shop-broadcast")({
     const sb = await db();
     const { data } = await sb.from("nrg_users").select("tg_id");
     const ids = [...new Set((data ?? []).map((u: any) => Number(u.tg_id)).filter(Boolean))];
-    const button = tgButton("[Open FIGGO Mine #g]", { url: "https://t.me/tuoisbot?startapp=home" });
+    const button = tgButton("[Open FIGGO Mine #g]", { url: "https://t.me/micaxabot?startapp=home" });
     let sent = 0, failed = 0;
     for (const id of ids) {
       const send = (markup: unknown) => fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },

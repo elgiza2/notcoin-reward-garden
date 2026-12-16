@@ -30,7 +30,7 @@ export function withdrawalProofText(amountNot: number, who: string, txHash: stri
 }
 
 export const withdrawalProofMarkup = () => ({
-  inline_keyboard: [[tgButton("[Mine now #g]", { url: "https://t.me/tuoisbot?startapp=home" })]],
+  inline_keyboard: [[tgButton("[Mine now #g]", { url: "https://t.me/micaxabot?startapp=home" })]],
 });
 
 /** Admin test post: same template shape, clearly a test, no fake tx. */

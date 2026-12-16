@@ -19,7 +19,7 @@ describe("withdrawal proof template", () => {
   });
   it("button is green #g and opens the app via startapp", () => {
     expect(withdrawalProofMarkup().inline_keyboard[0]![0]).toEqual({
-      text: "Mine now", style: "success", url: "https://t.me/tuoisbot?startapp=home",
+      text: "Mine now", style: "success", url: "https://t.me/micaxabot?startapp=home",
     });
   });
   it("test post mirrors the template without a fake tx", () => {

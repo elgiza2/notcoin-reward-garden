@@ -2,10 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
-import { act, initData, showAd, useZro } from "@/hooks/use-zro";
+import { act, initData, useZro } from "@/hooks/use-zro";
 import { NOT_ICON, ICONS } from "@/lib/zro-assets";
-import { zroAd, zroClaimTask, zroTasks } from "@/lib/zro.functions";
+import { zroClaimTask, zroTasks } from "@/lib/zro.functions";
 import { FriendsSection } from "./friends";
+import SponsoredTask from "@/components/zro/SponsoredTask";
 
 export const Route = createFileRoute("/tasks")({
   component: TasksPage,
@@ -23,7 +24,6 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [opened, setOpened] = useState<Map<string, number>>(new Map());
-  const [adDone, setAdDone] = useState(0);
   const load = () => { setLoading(true); setLoadFailed(false); act(() => zroTasks({ data: { initData: initData() } })).then((t) => { if (t) setTasks(t as Task[]); else setLoadFailed(true); setLoading(false); }); };
   useEffect(() => { load(); }, []);
   const claim = async (t: Task) => {
@@ -40,15 +40,6 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
     if (me) { set(me); toast(`+${t.rewardNot} NOT`); load(); }
     setBusy(null);
   };
-  const sponsored = async (i: number) => {
-    setBusy(`ad-${i}`);
-    const ad = await showAd();
-    if (ad) {
-      const me = await act(() => zroAd({ data: { initData: initData(), purpose: "task", clicked: ad.clicked } }));
-      if (me) { set(me as never); toast("+0.5 NOT"); setAdDone(adDone + 1); }
-    }
-    setBusy(null);
-  };
   return (
     <ZroPage embedded={embedded}>
       <div className="figgo-card rounded-[24px] bg-[#0E9F5A] p-5 text-center">
@@ -58,19 +49,8 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
       </div>
       <Section title="Sponsored">
         <div className="flex flex-col gap-2">
-          {Array.from({ length: 10 }, (_, k) => { const i = adDone + k; return (
-            <div key={i} className="surface flex items-center gap-3 rounded-[20px] p-3">
-              <img src={ICONS.tv} alt="" className="h-11 w-11 object-contain" />
-              <p className="flex-1 truncate font-display text-sm font-bold">Watch a sponsored ad</p>
-              <span className="figgo-chip flex items-center gap-1 text-xs">+0.5 <img src={NOT_ICON} alt="" className="h-4 w-4 rounded-full object-cover" /></span>
-              <button type="button" disabled={busy !== null} onClick={() => sponsored(i)}
-                className="btn-glossy btn-accent pressable rounded-full px-4 py-2 font-display text-sm font-extrabold disabled:opacity-60">
-                {busy === `ad-${i}` ? "…" : "Start"}
-              </button>
-            </div>
-          ); })}
+          <SponsoredTask />
         </div>
-        {adDone > 0 && <p className="text-center text-xs font-bold text-muted-foreground">{adDone} sponsored tasks done — a fresh one appears each time</p>}
       </Section>
       <Section title="Quests">
         <div className="flex flex-col gap-2">

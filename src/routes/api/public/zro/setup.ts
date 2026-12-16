@@ -1,4 +1,4 @@
-// Keyed one-shot Telegram bot setup for FIGGO Mine (@tuoisbot): applies the
+// Keyed one-shot Telegram bot setup for FIGGO Mine (@micaxabot): applies the
 // bot name, description, short description, menu button, commands and the
 // webhook (with its secret) through the Bot API, so the profile always
 // matches the app branding without manual BotFather steps.
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/public/zro/setup")({
         results["setWebhook"] = await call("setWebhook", {
           url: `${origin}/api/public/zro/bot`,
           secret_token: await sha256(`nrg-webhook:${token}`),
-          allowed_updates: ["message"],
+          allowed_updates: ["message", "callback_query"],
           drop_pending_updates: false,
         });
         const bot = me.result as { username?: string; first_name?: string } | null;

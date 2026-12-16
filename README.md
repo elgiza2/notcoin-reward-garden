@@ -11,7 +11,7 @@ Figures are bought with GRAM only; NOT is withdrawal-only.
 
 Lovable: https://lovable.dev/projects/07e8e344-ad62-4a6e-8584-69af3907c27a
 Site: https://notcoin-reward-garden.lovable.app
-Bot: @tuoisbot
+Bot: @micaxabot
 
 ## Setup checklist
 

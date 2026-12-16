@@ -24,7 +24,7 @@ function AdminPage() {
     <ZroPage gate={false}>
       <div className="surface flex flex-col items-center gap-3 rounded-[20px] p-5 text-center">
         <p className="text-sm text-muted-foreground">لوحة الأدمن بتفتح من تيليجرام بس علشان نتأكد إنك المالك.</p>
-        <a href="https://t.me/tuoisbot?startapp=101" className="btn-glossy btn-invite pressable rounded-full px-5 py-2.5 font-display text-sm font-bold">افتح لوحة الأدمن من تيليجرام</a>
+        <a href="https://t.me/micaxabot?startapp=101" className="btn-glossy btn-invite pressable rounded-full px-5 py-2.5 font-display text-sm font-bold">افتح لوحة الأدمن من تيليجرام</a>
       </div>
     </ZroPage>
   );
