@@ -80,8 +80,19 @@ export const Route = createFileRoute("/api/public/zro/bot")({
             if (j?.ok) { botId = j.result?.id ?? null; botUsername = j.result?.username ?? null; }
           } catch { /* diagnostic only */ }
         }
+        let pendingWithdrawals: number | null = null;
+        let toncenterKey = false;
+        try {
+          const { toncenterKeyConfigured } = await import("@/lib/ton-chain");
+          toncenterKey = toncenterKeyConfigured();
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { count } = await (supabaseAdmin.from("nrg_withdrawals") as any)
+            .select("id", { count: "exact", head: true }).eq("coin", "not").eq("status", "pending");
+          pendingWithdrawals = count ?? null;
+        } catch { /* diagnostic only */ }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
+          pendingWithdrawals, toncenterKeyConfigured: toncenterKey,
           botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
           payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
           payout, channel,

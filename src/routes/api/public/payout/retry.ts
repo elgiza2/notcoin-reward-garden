@@ -34,18 +34,21 @@ export const Route = createFileRoute("/api/public/payout/retry")({
         const { data: rows } = await (sb.from("nrg_withdrawals") as any)
           .select("id,tg_id,amount,address,review_verdict,risk_score")
           .eq("coin", "not").eq("status", "pending")
-          .order("created_at").limit(1);
-        const w = rows?.[0];
-        if (!w) return Response.json({ ok: true, pending: 0, note: "no pending withdrawals" });
-        const result = await tryAutoPayout(sb, w);
-        const { data: after } = await (sb.from("nrg_withdrawals") as any)
-          .select("id,amount,status,tx_hash,payout_error").eq("id", w.id).maybeSingle();
-        return Response.json({
-          ok: true, id: w.id, amount: Number(w.amount), paid: result.paid,
-          skipped: result.skipped ?? null,
-          status: after?.status ?? null, tx_hash: after?.tx_hash ?? null,
-          payout_error: after?.payout_error ?? null,
-        });
+          .order("created_at").limit(10);
+        if (!rows?.length) return Response.json({ ok: true, pending: 0, paid: 0, note: "no pending withdrawals" });
+        // Drain the queue (sequential inside tryAutoPayout), not just one:
+        // people were stuck pending while each trigger paid a single row.
+        const results = [];
+        for (const w of rows) {
+          const result = await tryAutoPayout(sb, w);
+          const { data: after } = await (sb.from("nrg_withdrawals") as any)
+            .select("id,amount,status,tx_hash,payout_error").eq("id", w.id).maybeSingle();
+          results.push({ id: w.id, amount: Number(w.amount), paid: result.paid,
+            skipped: result.skipped ?? null, status: after?.status ?? null,
+            tx_hash: after?.tx_hash ?? null, payout_error: after?.payout_error ?? null });
+        }
+        return Response.json({ ok: true, pending: rows.length,
+          paid: results.filter((r) => r.paid).length, results });
       },
     },
   },

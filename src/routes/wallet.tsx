@@ -28,6 +28,7 @@ function WalletPage() {
   const wallet = useTonWallet();
   const [sheet, setSheet] = useState(false);
   const [amount, setAmount] = useState("");
+  const [manualAddr, setManualAddr] = useState("");
   const [busy, setBusy] = useState(false);
   const [histLoading, setHistLoading] = useState(true);
   const [histFailed, setHistFailed] = useState(false);
@@ -152,9 +153,13 @@ function WalletPage() {
               <button type="button" onClick={() => setAmount(String(me?.not ?? 0))} className="font-display font-extrabold text-accent underline">الكل ({formatNot(me?.not ?? 0)})</button>
             </div>
             {amtError && <p className="text-xs font-bold text-destructive">{amtError}</p>}
-            {!wallet.address && !me?.wallet && (
+            {!wallet.address && !me?.wallet && (<>
               <button type="button" onClick={wallet.connect} className="btn-glossy btn-invite pressable h-12 rounded-full font-display text-base font-extrabold">Connect wallet first</button>
-            )}
+              <div className="flex gap-2">
+                <input dir="ltr" value={manualAddr} onChange={(e) => setManualAddr(e.target.value.trim())} placeholder="Or paste your TON wallet address (UQ…/EQ…)" className="surface h-12 min-w-0 flex-1 rounded-2xl px-4 font-display text-sm font-bold outline-none" />
+                <button type="button" disabled={!manualAddr} onClick={async () => { const m = await act(() => zroSetWallet({ data: { initData: initData(), wallet: manualAddr } })); if (m) { set(m); toast("Wallet saved"); } }} className="btn-glossy btn-accent pressable h-12 shrink-0 rounded-full px-5 font-display font-extrabold disabled:opacity-50">Save</button>
+              </div>
+            </>)}
             <button type="button" disabled={busy || !(amt > 0) || !!amtError} onClick={withdraw} className="btn-glossy btn-accent pressable mb-2 h-12 rounded-full font-display text-lg font-extrabold">اسحب</button>
           </div>
         </div>

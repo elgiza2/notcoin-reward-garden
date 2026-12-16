@@ -16,7 +16,17 @@ export const initData = (): string => {
     }
   }
   if (data) { try { sessionStorage.setItem("nrg_init_data", data); } catch {} return data; }
-  try { return sessionStorage.getItem("nrg_init_data") ?? ""; } catch { return ""; }
+  try {
+    const cached = sessionStorage.getItem("nrg_init_data") ?? "";
+    // Stale cache (old bot / >12h auth_date) caused permanent
+    // "invalid telegram data": discard instead of replaying it forever.
+    const authDate = Number(new URLSearchParams(cached).get("auth_date") ?? 0);
+    if (!cached || !authDate || Date.now() / 1000 - authDate > 43_200) {
+      sessionStorage.removeItem("nrg_init_data");
+      return "";
+    }
+    return cached;
+  } catch { return ""; }
 };
 
 /** Wait for Telegram SDK/initData (script can init after React mounts).
@@ -59,7 +69,11 @@ export async function act<T>(fn: () => Promise<T>): Promise<T | null> {
   try {
     return await fn();
   } catch (e) {
-    toast(e instanceof Error ? e.message : "حصلت مشكلة");
+    const msg = e instanceof Error ? e.message : "حصلت مشكلة";
+    if (/invalid telegram|session expired/i.test(msg)) {
+      try { sessionStorage.removeItem("nrg_init_data"); } catch {}
+    }
+    toast(msg);
     return null;
   }
 }

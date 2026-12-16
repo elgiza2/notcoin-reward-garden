@@ -4,7 +4,7 @@ import { ADSGRAM_BLOCKS } from "@/lib/ads";
 import { TASK_REWARD_NOT } from "@/lib/nrg-economy";
 import { ICONS } from "@/lib/zro-assets";
 import { NOT_ICON } from "@/lib/zro-assets";
-import { act, initData, useZro } from "@/hooks/use-zro";
+import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { zroAd } from "@/lib/zro.functions";
 
 /** How many sponsored-ad task rows sit in the tasks list at once. */
@@ -90,12 +90,22 @@ function SponsoredTaskRow({ mountDelay, onDone }: { mountDelay: number; onDone: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, unavailable, cycle]);
 
-  // No refresh button: an unavailable row quietly retries on its own.
-  useEffect(() => {
-    if (!unavailable) return;
-    const t = window.setTimeout(() => { creditedRef.current = false; setOpened(false); setAdTitle(""); setUnavailable(false); setCycle((c) => c + 1); }, 60_000);
-    return () => window.clearTimeout(t);
-  }, [unavailable]);
+  // Task block unavailable (wrong-account block / no fill): the row stays
+  // a WORKING sponsored task via the rewarded-ad chain instead of sitting
+  // dead for 60s. Click condition + server gate unchanged.
+  const [fallbackBusy, setFallbackBusy] = useState(false);
+  const runFallback = async () => {
+    if (fallbackBusy || creditedRef.current) return;
+    setFallbackBusy(true);
+    const ad = await showAd();
+    if (ad?.clicked) {
+      creditedRef.current = true;
+      const m = await act(() => zroAd({ data: { initData: initData(), purpose: "task", clicked: true } }));
+      if (m) { set(m); toast(`+${TASK_REWARD_NOT} NOT`); }
+      window.setTimeout(onDone, 800);
+    }
+    setFallbackBusy(false);
+  };
 
 
   // EXACTLY a normal task row (rewards.tsx) rendered underneath, with the
@@ -114,8 +124,12 @@ function SponsoredTaskRow({ mountDelay, onDone }: { mountDelay: number; onDone: 
         <img src={NOT_ICON} alt="NOT" className="h-4 w-4 rounded-full object-cover" />
       </span>
       <span className={`btn-glossy pressable pointer-events-none shrink-0 rounded-full px-4 py-2 font-display text-sm font-extrabold ${opened ? "btn-success" : "btn-accent"} ${!mounted || unavailable ? "opacity-50" : ""}`}>
-        {opened ? "Verify" : "Start"}
+        {fallbackBusy ? "…" : opened ? "Verify" : "Start"}
       </span>
+      {unavailable && (
+        <button type="button" aria-label="Watch sponsored ad" disabled={fallbackBusy}
+          onClick={runFallback} className="absolute inset-0 z-10 cursor-pointer opacity-0" />
+      )}
       {mounted && !unavailable && (
         <div className="absolute inset-0 z-10 opacity-[0.01]" onClick={() => setOpened(true)}>
           {createElement("adsgram-task", {

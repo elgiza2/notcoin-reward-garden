@@ -282,8 +282,8 @@ export async function contestsTick(sb: Sb) {
       cur = null;
     }
     if (!cur) {
-      const { data: again } = await tbl(sb, "nrg_contests").select("id").eq("kind", kind).eq("status", "open").maybeSingle();
-      if (!again) {
+      const { data: again } = await tbl(sb, "nrg_contests").select("id").eq("kind", kind).eq("status", "open").limit(1);
+      if (!again?.length) {
         const ends = new Date(now.getTime() + CONTEST_DAYS * 86_400_000);
         await tbl(sb, "nrg_contests").insert({ kind, starts_at: now.toISOString(), ends_at: ends.toISOString(), status: "open" });
       }
@@ -333,13 +333,25 @@ async function creditAd(sb: Sb, row: Row, purpose: string, clicked?: boolean, ex
   const { count } = await tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true })
     .eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
   if ((count ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
-  const total = Number(row.ads_watched ?? 0) + 1;
-  const milestoneNot = adMilestoneReward(total);
-  const reward = round(extraNot + milestoneNot);
-  const saved = await save(sb, row, {
-    not: reward ? round(Number(row.not) + reward) : Number(row.not),
-    last_ad_at: new Date().toISOString(), ads_watched: total,
-  } as Row);
+  // Optimistic-concurrency retry: a parallel tap must not eat a watched
+  // ad's reward (save throws "try again" and the ad is already consumed).
+  let cur = row; let saved: Row | null = null; let total = 0; let milestoneNot = 0;
+  for (let attempt = 0; attempt < 4 && !saved; attempt++) {
+    total = Number(cur.ads_watched ?? 0) + 1;
+    milestoneNot = adMilestoneReward(total);
+    const reward = round(extraNot + milestoneNot);
+    try {
+      saved = await save(sb, cur, {
+        not: reward ? round(Number(cur.not) + reward) : Number(cur.not),
+        last_ad_at: new Date().toISOString(), ads_watched: total,
+      } as Row);
+    } catch {
+      const { data } = await sb.from("nrg_users").select("*").eq("tg_id", row.tg_id).single();
+      if (!data) throw new Error("حاول تاني");
+      cur = norm(data as Row);
+    }
+  }
+  if (!saved) throw new Error("حاول تاني");
   await tbl(sb, "nrg_ad_views").insert({ tg_id: row.tg_id, purpose, clicked: true });
   return { saved, milestoneNot, total };
 }
@@ -561,15 +573,14 @@ export async function tryAutoPayout(
     await logPayoutSkip(sb, w.id, reason);
     return { paid: false, skipped: reason };
   }
-  if (w.tg_id != null && OWNER_TG_IDS.includes(Number(w.tg_id)))
-    return { paid: await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id) };
-  const pool = await loadPool(sb);
-  const gate = payoutGate(pool);
-  if (!gate.covered) {
-    const reason = `pool insufficient: poolTotal=${pool.poolTotal} paidOut=${pool.paidOut} reserved=${pool.reserved} feesPaid=${pool.feesPaid} headroom=${gate.headroom} feeNeeded=${gate.feeNeeded} shortfall=${gate.shortfall} amount=${w.amount}`;
-    await logPayoutSkip(sb, w.id, reason);
-    return { paid: false, skipped: reason };
-  }
+  // FIGGO is a NOT-distribution app: Hamza funded the payout wallet with
+  // NOT specifically to pay users. The old 10%-of-logged-profit pool gate
+  // blocked EVERY non-owner withdrawal while no profit was logged (ad
+  // revenue is never auto-logged), so people requested and never received
+  // (2026-12-16). The real gate is the payout wallet balance itself:
+  // sendNotPayout throws "underfunded" and the row stays pending with the
+  // exact reason if the wallet cannot cover it. Fraud hold above still
+  // applies; pool numbers remain admin-only accounting in /101.
   return { paid: await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null) };
 }
 

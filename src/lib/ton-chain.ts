@@ -44,15 +44,17 @@ export async function fetchRetry(url: string, init: RequestInit = {}, tries = 2,
 // a hex TONAPI_KEY as a spare toncenter key and call tonapi keyless.
 const isHexKey = (k?: string) => !!k && /^[0-9a-f]{64}$/i.test(k.trim());
 const tonapiKey = () => {
-  const k = process.env["TONAPI_KEY"]?.trim();
+  const k = (process.env["TONAPI_KEY"] ?? process.env["NRG_TONAPI_KEY"])?.trim();
   return k && !isHexKey(k) ? k : undefined;
 };
 const toncenterApiKey = () => {
-  const k = process.env["TONCENTER_API_KEY"]?.trim();
+  const k = (process.env["TONCENTER_API_KEY"] ?? process.env["NRG_TONCENTER_API_KEY"] ?? process.env["TONCENTER_KEY"])?.trim();
   if (k) return k;
-  const spare = process.env["TONAPI_KEY"]?.trim();
+  const spare = (process.env["TONAPI_KEY"] ?? process.env["NRG_TONAPI_KEY"])?.trim();
   return isHexKey(spare) ? spare : undefined;
 };
+/** Health diagnostic: is a rate-limit-proof key configured? (never the value) */
+export const toncenterKeyConfigured = () => !!toncenterApiKey();
 const tonapiHeaders = (): Record<string, string> =>
   tonapiKey() ? { Authorization: `Bearer ${tonapiKey()}` } : {};
 const toncenterKey = () => (toncenterApiKey() ? `&api_key=${toncenterApiKey()}` : "");
