@@ -3,7 +3,7 @@
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 
-/* Gram Garden — FIGGO street poster: loud flat flood colours, black borders,
+/* FIGGO Mine — FIGGO street poster: loud flat flood colours, black borders,
    hard shadows, giant white italic words, chunky vinyl figures on black bases. */
 :root {
   --background: #FFC800;

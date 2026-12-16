@@ -7,10 +7,10 @@ export const Route = createFileRoute("/welcome")({
   component: WelcomePage,
   head: () => ({
     meta: [
-      { title: "أهلاً بيك في FIGGO Mine" },
-      { name: "description", content: "عدّن NOT بشخصيات فينيل تجمعها واسحب على محفظتك." },
-      { property: "og:title", content: "أهلاً بيك في FIGGO Mine" },
-      { property: "og:description", content: "عدّن NOT بشخصيات فينيل تجمعها واسحب على محفظتك." },
+      { title: "Welcome to FIGGO Mine — Mine NOT" },
+      { name: "description", content: "Open blind boxes, collect vinyl figures and mine NOT. Withdraw to your wallet with no fees." },
+      { property: "og:title", content: "Welcome to FIGGO Mine — Mine NOT" },
+      { property: "og:description", content: "Open blind boxes, collect vinyl figures and mine NOT. No fees." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/welcome")({
 });
 
 const TABS = [
-  { icon: NOT_ICON, title: "افتح الصندوق", body: "صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل." },
+  { icon: NOT_ICON, title: "افتح الصندوق", body: "في FIGGO Mine صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل." },
   { icon: GIFT, title: "اجمع وادمج", body: "شخصيات عشوائية بندرة مختلفة. ادمج 3 نسخ عشان تطوّر، وكمل المجموعات عشان تضاعف التعدين." },
   { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "شخصياتك تعدّن NOT، واسحبه على محفظتك من غير رسوم سحب." },
 ];
@@ -35,7 +35,10 @@ function usePreload() {
       img.src = src;
     });
     // Also keep a copy in Cache Storage so images load instantly next time.
-    if ("caches" in window) caches.open("not-miner-images-v1").then((c) => c.addAll(ALL_IMAGES)).catch(() => {});
+    if ("caches" in window) caches.open("figgo-images-v1").then((c) => c.addAll(ALL_IMAGES)).catch(() => {});
+    // A hung image request must never lock the Start button: give up waiting.
+    const giveUp = setTimeout(() => setDone(ALL_IMAGES.length), 6000);
+    return () => clearTimeout(giveUp);
   }, []);
   return ALL_IMAGES.length ? Math.min(1, done / ALL_IMAGES.length) : 1;
 }

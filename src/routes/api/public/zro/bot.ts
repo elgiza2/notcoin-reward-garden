@@ -1,12 +1,12 @@
 // Telegram webhook for @tuoisbot: answers /start with the FIGGO Mine welcome and records invites.
-import { APP_NAME, APP_VERSION } from "@/lib/zro-brand";
+import { APP_NAME, APP_VERSION, BOT_USERNAME, SITE_URL } from "@/lib/zro-brand";
 import { plainButton, tgButton, type TgButton } from "@/lib/tg-buttons";
 
 /** Owner tg_ids get an extra admin button in /start (mirrors OWNER_TG_IDS). */
 const OWNER_TG_IDS = [6657246146];
 import { createFileRoute } from "@tanstack/react-router";
 
-const SITE = "https://notcoin-reward-garden.lovable.app";
+const SITE = SITE_URL;
 const APP_URL = SITE;
 const E = { gem: "5449699825106829662", rocket: "5451622273943358160", wallet: "5449659783126730639", star: "5429523378715254219" };
 const em = (id: string, fb: string) => `<tg-emoji emoji-id="${id}">${fb}</tg-emoji>`;
@@ -18,17 +18,17 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome", you: "friend", l1: "Open blind boxes and pull vinyl figures", l2: "Merge duplicates, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no fees", play: "Open a box", invite: "Invite friends", admin: "Admin panel" };
+const COPY = { hi: "Welcome to", you: "friend", l1: "Open blind boxes and pull vinyl figures", l2: "Merge duplicates, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no fees", l4: "Free daily box. No activation fee. Start mining now.", play: "Play FIGGO Mine", invite: "Invite friends (+3 NOT)", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;
   const e = (k: keyof typeof E, fb: string) => (fancy ? em(E[k], fb) : fb);
   const text =
-    `${e("gem", "🧸")} <b>${c.hi} ${name || c.you} — ${APP_NAME}</b>\n\n` +
-    `${e("rocket", "🎁")} <b>${c.l1}</b>\n\n` +
+    `${e("gem", "🧸")} <b>${c.hi} ${APP_NAME}, ${name || c.you}!</b>\n\n` +
+    `${e("rocket", "🎁")} <b>${c.l1}</b>\n` +
     `${e("star", "🧩")} <b>${c.l2}</b>\n` +
-    `${e("wallet", "⛏️")} <b>${c.l3}</b> 💰`;
-  const share = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/tuoisbot?startapp=ref_${tg}`)}`;
+    `${e("wallet", "⛏️")} <b>${c.l3}</b> 💰\n\n${c.l4}`;
+  const share = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}?startapp=ref_${tg}`)}&text=${encodeURIComponent("Collect vinyl figures and mine NOT with me in FIGGO Mine!")}`;
   const defs: TgButton[][] = [
     [tgButton(`[${c.play} #g]`, { web_app: { url: APP_URL } }, E.rocket)],
     [tgButton(`[${c.invite} #p]`, { url: share }, E.gem)],
@@ -81,36 +81,58 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         const update = (await request.json()) as any;
         const msg = update?.message;
         const text: string = msg?.text ?? "";
-        if (!msg?.chat?.id || !text.startsWith("/start")) return Response.json({ ok: true });
+        if (!msg?.chat?.id || !msg.from?.id || !/^\/(start|help|play)(@\w+)?(\s|$)/.test(text)) return Response.json({ ok: true });
         const from = msg.from ?? {};
         const arg = text.split(" ")[1] ?? "";
         const ref = /^ref_?\d+$/.test(arg) ? Number(arg.replace(/\D/g, "")) : null;
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: exists } = await supabaseAdmin.from("nrg_users").select("tg_id").eq("tg_id", from.id).maybeSingle();
-        if (!exists) {
-          const refBy = ref && ref !== from.id ? ref : null;
-          const ins = await supabaseAdmin.from("nrg_users").insert({
-            tg_id: from.id, username: from.username ?? null, first_name: from.first_name ?? null, ref_by: refBy,
-          });
-          // Invite reward is paid server-side only when the invitee actually
-          // pays activation (zroPayConfirm) — fake signups earn nothing.
-          void ins;
-        }
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: exists } = await supabaseAdmin.from("nrg_users").select("tg_id").eq("tg_id", from.id).maybeSingle();
+          if (!exists) {
+            const refBy = ref && ref !== from.id ? ref : null;
+            const ins = await supabaseAdmin.from("nrg_users").insert({
+              tg_id: from.id, username: from.username ?? null, first_name: from.first_name ?? null, ref_by: refBy,
+            });
+            // Invite reward (+3 NOT) is paid on join, exactly once: only the
+            // insert that actually creates the row pays it. (Bot-first joins
+            // used to skip this — loadUser only pays for app-first joins.)
+            if (!ins.error && refBy) {
+              const { INVITE_REWARD_NOT, round } = await import("@/lib/nrg-economy");
+              for (let attempt = 0; attempt < 4; attempt++) {
+                const { data: inv } = await supabaseAdmin.from("nrg_users").select("gram").eq("tg_id", refBy).maybeSingle();
+                if (!inv) break;
+                const { data: done } = await supabaseAdmin.from("nrg_users")
+                  .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
+                  .eq("tg_id", refBy).eq("gram", inv.gram).select("tg_id");
+                if (done?.length) break;
+              }
+            }
+          }
+        } catch (e) { console.error("figgo bot join record failed", e); }
 
         const send = (fancy: boolean) => {
           const w = welcome(esc(from.first_name ?? ""), fancy, from.id);
           return fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: msg.chat.id, parse_mode: "HTML", photo: `${SITE}/garden-start.jpg`, caption: w.text, reply_markup: w.reply_markup }),
+            body: JSON.stringify({ chat_id: msg.chat.id, parse_mode: "HTML", photo: `${SITE}/figgo-start.jpg`, caption: w.text, reply_markup: w.reply_markup }),
           });
         };
         const r = await send(true);
-        // Custom emoji or coloured buttons can be refused for some bots; fall back to plain.
+        // Custom emoji or coloured buttons can be refused for some bots; fall back to plain,
+        // then to a text message so /start never answers with silence.
         if (!r.ok) {
-          console.error("not miner bot fancy send failed", r.status, await r.text());
+          console.error("figgo bot fancy send failed", r.status, await r.text());
           const r2 = await send(false);
-          if (!r2.ok) console.error("not miner bot plain send failed", r2.status, await r2.text());
+          if (!r2.ok) {
+            console.error("figgo bot plain send failed", r2.status, await r2.text());
+            const w = welcome(esc(from.first_name ?? ""), false, from.id);
+            const r3 = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: msg.chat.id, parse_mode: "HTML", text: w.text, reply_markup: w.reply_markup }),
+            });
+            if (!r3.ok) console.error("figgo bot text send failed", r3.status, await r3.text());
+          }
         }
         return Response.json({ ok: true });
       },

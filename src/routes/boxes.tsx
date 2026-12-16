@@ -13,7 +13,7 @@ export const Route = createFileRoute("/boxes")({
   head: () => ({ meta: [{ title: "Boxes & Spin — FIGGO Mine" }, { name: "description", content: "Blind boxes, lucky boxes, spin wheel and daily streak — win NOT, no fees." }] }),
 });
 function BoxesPage() {
-  return (<><BoxesSection /><LuckSection embedded /></>);
+  return (<ZroPage><BoxesSection embedded /><LuckSection embedded /></ZroPage>);
 }
 
 export function BoxesSection({ embedded = false }: { embedded?: boolean }) {

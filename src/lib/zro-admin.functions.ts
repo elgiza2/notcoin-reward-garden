@@ -42,8 +42,10 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((i: 
       sb.from("nrg_payments").select("memo,tg_id,kind,ref,amount,created_at").order("created_at", { ascending: false }).limit(1000),
     ]);
     const list = pays.data ?? [];
-    const not = list.reduce((a: number, p: any) => a + Number(p.amount), 0);
-    const gram24 = list.filter((p: any) => p.created_at >= day).reduce((a: number, p: any) => a + Number(p.amount), 0);
+    // Rewards are stored as negative amounts; purchases positive. "NOT paid"
+    // is the reward total, not the net of both.
+    const not = list.reduce((a: number, p: any) => a + Math.max(0, -Number(p.amount)), 0);
+    const gram24 = list.filter((p: any) => p.created_at >= day).reduce((a: number, p: any) => a + Math.max(0, -Number(p.amount)), 0);
     const { data: admins } = await sb.from("nrg_admins").select("tg_id,username");
     return { users, users24, verified, withdrawals, payments: list.length, not, gram24, recent: list.slice(0, 20), admins: admins ?? [] };
   });
@@ -149,8 +151,15 @@ export const adminPayoutDecision = createServerFn({ method: "POST" }).inputValid
       .update({ status: data.paid ? "paid" : "rejected" }).eq("id", data.id).eq("status", "pending").select("id");
     if (!claimed?.length) throw new Error("الطلب ده اتعالج قبل كده");
     if (!data.paid) {
-      const { data: u } = await sb.from("nrg_users").select(w.coin).eq("tg_id", w.tg_id).maybeSingle();
-      if (u) await sb.from("nrg_users").update({ [w.coin]: round(Number((u as any)[w.coin]) + Number(w.amount)) } as any).eq("tg_id", w.tg_id);
+      // Balance column is `gram` (legacy schema); w.coin ("not") is not a column.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const { data: u } = await sb.from("nrg_users").select("gram").eq("tg_id", w.tg_id).maybeSingle();
+        if (!u) break;
+        const { data: done } = await sb.from("nrg_users")
+          .update({ gram: round(Number(u.gram) + Number(w.amount)) })
+          .eq("tg_id", w.tg_id).eq("gram", u.gram).select("tg_id");
+        if (done?.length) break;
+      }
     }
     return { ok: true };
   });

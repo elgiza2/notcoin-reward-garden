@@ -15,7 +15,8 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
   const { set } = useZro();
   const [info, setInfo] = useState<{ count: number; tg: number; offerVerified: number; offerEndsAt: string; offerActive: boolean } | null>(null);
   const [claiming, setClaiming] = useState(false);
-  const load = () => act(() => zroInvites({ data: { initData: initData() } })).then((r) => r && setInfo(r));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = () => { setLoadFailed(false); act(() => zroInvites({ data: { initData: initData() } })).then((r) => { if (r) setInfo(r); else setLoadFailed(true); }); };
   useEffect(() => { load(); }, []);
   const link = `https://t.me/${BOT_USERNAME}?startapp=ref_${info?.tg ?? ""}`;
   const share = () => {
@@ -40,6 +41,7 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
         <p className="text-xs text-muted-foreground">friends joined with your link</p>
         <p dir="ltr" className="mt-3 truncate rounded-full bg-black/5 px-4 py-2 text-xs font-bold">{link}</p>
       </div>
+      {loadFailed && !info && <button type="button" onClick={load} className="surface pressable h-12 rounded-full font-display text-sm font-extrabold">Could not load your invite link — tap to retry</button>}
       <button type="button" disabled={!info} onClick={share}
         className="btn-glossy btn-accent pressable flex h-14 items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold">
         <img src={ICONS.share} alt="" className="h-8 w-8 object-contain" /> Invite friends

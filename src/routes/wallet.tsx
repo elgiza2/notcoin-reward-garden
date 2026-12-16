@@ -13,10 +13,10 @@ export const Route = createFileRoute("/wallet")({
   component: WalletPage,
   head: () => ({
     meta: [
-      { title: "المحفظة — FIGGO Mine" },
-      { name: "description", content: "رصيدك من NOT، وسحب على محفظتك." },
-      { property: "og:title", content: "المحفظة — FIGGO Mine" },
-      { property: "og:description", content: "رصيدك من NOT، وسحب على محفظتك." },
+      { title: "Wallet — FIGGO Mine" },
+      { name: "description", content: "Your NOT balance in FIGGO Mine. Withdraw to your wallet with no minimum and no fees." },
+      { property: "og:title", content: "Wallet — FIGGO Mine" },
+      { property: "og:description", content: "Your NOT balance. Withdraw with no minimum and no fees." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -30,10 +30,12 @@ function WalletPage() {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [histLoading, setHistLoading] = useState(true);
+  const [histFailed, setHistFailed] = useState(false);
   const [history, setHistory] = useState<Array<{ id: string; amount: number; status: string; reason: string | null; createdAt: string; txHash: string | null }>>([]);
 
   const loadHistory = () => {
-    act(() => zroWithdrawals({ data: { initData: initData() } })).then((rows) => { if (rows) setHistory(rows); setHistLoading(false); });
+    setHistFailed(false);
+    act(() => zroWithdrawals({ data: { initData: initData() } })).then((rows) => { if (rows) setHistory(rows); else setHistFailed(true); setHistLoading(false); });
   };
   useEffect(() => {
     loadHistory();
@@ -103,7 +105,8 @@ function WalletPage() {
       <Section title="سجل السحب">
         <div className="surface flex flex-col divide-y divide-border rounded-[24px] px-4">
           {histLoading && <p className="py-4 text-center text-xs font-bold text-muted-foreground">بنحمل سجل السحب…</p>}
-          {!histLoading && history.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">لسه ما سحبتش حاجة</p>}
+          {!histLoading && histFailed && <button type="button" onClick={loadHistory} className="pressable py-4 text-center font-display text-xs font-extrabold underline">Could not load history — tap to retry</button>}
+          {!histLoading && !histFailed && history.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">لسه ما سحبتش حاجة</p>}
           {history.map((w) => {
             const label = w.status === "paid" ? "وصل ✓"
               : w.status === "rejected" ? "اترفض ورجع الرصيد"
@@ -149,6 +152,9 @@ function WalletPage() {
               <button type="button" onClick={() => setAmount(String(me?.not ?? 0))} className="font-display font-extrabold text-accent underline">الكل ({formatNot(me?.not ?? 0)})</button>
             </div>
             {amtError && <p className="text-xs font-bold text-destructive">{amtError}</p>}
+            {!wallet.address && !me?.wallet && (
+              <button type="button" onClick={wallet.connect} className="btn-glossy btn-invite pressable h-12 rounded-full font-display text-base font-extrabold">Connect wallet first</button>
+            )}
             <button type="button" disabled={busy || !(amt > 0) || !!amtError} onClick={withdraw} className="btn-glossy btn-accent pressable mb-2 h-12 rounded-full font-display text-lg font-extrabold">اسحب</button>
           </div>
         </div>

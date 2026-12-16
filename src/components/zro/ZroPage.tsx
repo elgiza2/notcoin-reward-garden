@@ -31,6 +31,7 @@ export default function ZroPage({ children, profile = true, embedded = false, ga
       <div className="surface flex flex-col items-center gap-3 rounded-[24px] p-6 text-center">
         <p className="font-display text-lg font-extrabold">Could not load your account</p>
         <p className="text-sm text-muted-foreground">Open FIGGO Mine from Telegram, or try again.</p>
+        {error instanceof Error && error.message && <p dir="ltr" className="max-w-full break-words text-[11px] text-muted-foreground">{error.message}</p>}
         <button type="button" onClick={() => refetch()} className="btn-glossy btn-accent pressable rounded-full px-6 py-3 font-display font-extrabold">Try again</button>
         <a href="https://t.me/tuoisbot" className="font-display text-sm font-bold underline">Open in Telegram</a>
       </div>

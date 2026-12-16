@@ -10,7 +10,7 @@ import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPoo
 
 export const Route = createFileRoute("/101")({
   component: AdminPage,
-  head: () => ({ meta: [{ title: "Not Garden" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "FIGGO Mine Admin" }, { name: "robots", content: "noindex" }] }),
 });
 
 type Task = { id?: string; title: string; url: string; chat_id: string | null; active: boolean; expires_at?: string | null };
@@ -30,7 +30,7 @@ function AdminPage() {
   );
   return (
     <ZroPage gate={false}>
-      <p dir="ltr" className="pb-1 text-center text-[11px] text-muted-foreground">Not Garden admin · {me.data.version}</p>
+      <p dir="ltr" className="pb-1 text-center text-[11px] text-muted-foreground">FIGGO Mine admin · {me.data.version}</p>
       {me.data.role === "owner" && <><Stats /><Pool /></>}
       <Tasks />
     </ZroPage>

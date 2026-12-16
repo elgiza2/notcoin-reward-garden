@@ -77,9 +77,14 @@ async function loadUser(initData: string) {
       row = ins.data;
       // Referral reward on join (no activation fee anymore): pay inviter instantly.
       if (ref) {
-        const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", ref).maybeSingle();
-        if (inv) await sb.from("nrg_users").update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
-          .eq("tg_id", ref).eq("gram", inv.gram);
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", ref).maybeSingle();
+          if (!inv) break;
+          const { data: done } = await sb.from("nrg_users")
+            .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
+            .eq("tg_id", ref).eq("gram", inv.gram).select("tg_id");
+          if (done?.length) break;
+        }
       }
     }
   }
@@ -115,8 +120,9 @@ type Sb = Awaited<ReturnType<typeof db>>;
 /** Collection derived from nrg_payments: kind B = box drop, kind P = figure
  *  shop purchase (ref=tier idx), kind M = merge (consumes 3, adds 1 next). */
 export async function loadCollection(sb: Sb, tg: number) {
-  const { data } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
+  const { data, error } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
     .eq("tg_id", tg).in("kind", ["B", "M", "P"]);
+  if (error) throw new Error(error.message);
   const counts = FIGURES.map(() => 0);
   let dailyBox = true; const today = new Date().toISOString().slice(0, 10);
   for (const r of data ?? []) {
@@ -134,8 +140,9 @@ const utcDay = () => new Date().toISOString().slice(0, 10);
  *  (ref = streak length reached). Deterministic memos make daily claims
  *  idempotent even under parallel taps. */
 export async function loadLuck(sb: Sb, tg: number) {
-  const { data } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
+  const { data, error } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
     .eq("tg_id", tg).in("kind", ["W", "D"]).order("created_at", { ascending: false }).limit(60);
+  if (error) throw new Error(error.message);
   const today = utcDay();
   let dailySpin = true, lastStreakDay: string | null = null, streak = 0;
   for (const r of data ?? []) {
@@ -393,18 +400,30 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     const w = await sb.from("nrg_withdrawals")
       .insert({ tg_id: row.tg_id, coin: "not", amount, address: row.wallet_address, status: "pending" })
       .select("id").single();
-    if (w.error) throw new Error(w.error.message);
+    if (w.error) { // never keep the debit without a withdrawal row
+      await creditNot(sb, saved, amount).catch((e) => console.error("withdraw refund failed", e));
+      throw new Error(w.error.message);
+    }
     // Anti-scam review before any auto-send; high risk holds for /101.
-    const review = await reviewWithdrawal(sb, row, amount);
-    await sb.from("nrg_withdrawals").update({
-      risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null, review_verdict: review.verdict,
-    } as any).eq("id", w.data.id);
+    let review = { score: 0, reasons: [] as string[], verdict: "approve" };
+    try {
+      review = await reviewWithdrawal(sb, row, amount);
+      await sb.from("nrg_withdrawals").update({
+        risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null, review_verdict: review.verdict,
+      } as any).eq("id", w.data.id);
+    } catch (e) { console.error("withdrawal review failed, row stays pending", e); }
     // Gate + send (pool re-checked after reserving, so parallel withdrawals
     // can't overcommit it). Every skip reason is logged to payout_error.
-    const { paid } = await tryAutoPayout(sb, {
-      id: w.data.id, tg_id: row.tg_id, address: row.wallet_address, amount,
-      review_verdict: review.verdict, risk_score: review.score,
-    });
+    let paid = false;
+    try {
+      ({ paid } = await tryAutoPayout(sb, {
+        id: w.data.id, tg_id: row.tg_id, address: row.wallet_address, amount,
+        review_verdict: review.verdict, risk_score: review.score,
+      }));
+    } catch (e) {
+      console.error("auto payout attempt failed, row stays pending", e);
+      await logPayoutSkip(sb, w.data.id, `auto payout error: ${e instanceof Error ? e.message : String(e)}`);
+    }
     return {
       ...(await dto(sb, saved)), withdrawPaid: paid,
       withdrawStatus: paid ? "paid" : review.verdict !== "approve" ? "review" : "processing",
@@ -586,11 +605,13 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
 export const zroTasks = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
-    const [{ data: tasks }, { data: done }] = await Promise.all([
+    const [{ data: tasks, error: tasksError }, { data: done, error: doneError }] = await Promise.all([
       sb.from("nrg_tasks").select("id,title,url").eq("active", true)
         .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("sort"),
       sb.from("nrg_task_claims").select("task_id").eq("tg_id", tg),
     ]);
+    if (tasksError) throw new Error(tasksError.message);
+    if (doneError) throw new Error(doneError.message);
     const set = new Set((done ?? []).map((d) => d.task_id));
     return (tasks ?? []).map((t) => ({ ...t, rewardNot: TASK_REWARD_NOT, done: set.has(t.id) }));
   });
@@ -611,7 +632,7 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
     }
     const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });
     if (c.error) throw new Error("خدت المكافأة قبل كده");
-    return dto(sb, await save(sb, row, { not: round(Number(row.not) + TASK_REWARD_NOT) }));
+    return dto(sb, await creditNot(sb, row, TASK_REWARD_NOT));
   });
 
 /** Offer progress: verified referrals in window minus counts already claimed
@@ -639,14 +660,15 @@ export const zroClaimOffer = createServerFn({ method: "POST" }).inputValidator((
       ref: String(progress), amount: -tier.not,
     });
     if (ins.error) throw new Error("حاول تاني");
-    const saved = await save(sb, row, { not: round(Number(row.not) + tier.not) } as Row);
+    const saved = await creditNot(sb, row, tier.not);
     return { me: await dto(sb, saved), claimed: tier.not, at: tier.at };
   });
 
 export const zroInvites = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
-    const { count } = await sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", tg);
+    const { count, error } = await sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", tg);
+    if (error) throw new Error(error.message);
     return { count: count ?? 0, tg, offerVerified: await offerProgress(sb, tg), offerEndsAt: OFFER_END, offerActive: offerActive() };
   });
 
@@ -731,7 +753,7 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref, amount });
     if (ins.error) return { paid: true, me: await dto(sb, row) };
     await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" ? "figure-gram" : "task-listing", amount, Number(row.tg_id), data.memo);
-    await notifyOwners(`💎 <b>New payment</b>\n${kind} ${ref} · <b>${amount} NOT</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
+    await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${kind} ${ref} · <b>${kind === "F" ? `${amount / NOT_PER_NATIVE} GRAM` : `${amount} NOT`}</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {
       patch = { verified: true, verified_at: new Date().toISOString(), mining_from: new Date().toISOString() };
@@ -789,7 +811,9 @@ export const zroOpenBox = createServerFn({ method: "POST" })
       await creditAd(sb, row, "box", data.clicked);
     } else throw new Error("صندوق غير معروف");
     const tier = rollFigure();
-    const memo = `BOX-${data.source === "daily" ? "D" : "A"}-${row.tg_id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const memo = data.source === "daily"
+      ? `BOX-D-${row.tg_id}-${utcDay()}`
+      : `BOX-A-${row.tg_id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const ins = await sb.from("nrg_payments").insert({ memo, tg_id: row.tg_id, kind: "B", ref: String(tier), amount: 0 });
     if (ins.error) throw new Error("حاول تاني");
     const { data: fresh } = await sb.from("nrg_users").select("*").eq("tg_id", row.tg_id).single();
@@ -850,15 +874,17 @@ export const zroLuckyBox = createServerFn({ method: "POST" })
     const { saved } = await creditAd(sb, row, "lucky", data.clicked);
     const prize = rollLucky();
     const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    await sb.from("nrg_payments").insert({
+    const luckyIns = await sb.from("nrg_payments").insert({
       memo: `LUCKY-${row.tg_id}-${nonce}`, tg_id: row.tg_id, kind: "L",
       ref: prize.figure !== null ? String(prize.figure) : "not", amount: -prize.not,
     });
+    if (luckyIns.error) throw new Error("حاول تاني");
     let cur = saved;
     if (prize.figure !== null) {
-      await sb.from("nrg_payments").insert({
+      const dropIns = await sb.from("nrg_payments").insert({
         memo: `BOX-L-${row.tg_id}-${nonce}`, tg_id: row.tg_id, kind: "B", ref: String(prize.figure), amount: 0,
       });
+      if (dropIns.error) throw new Error("حاول تاني");
     } else if (prize.not > 0) cur = await creditNot(sb, cur, prize.not);
     return { me: await dto(sb, cur), not: prize.not, figure: prize.figure };
   });
@@ -899,7 +925,7 @@ export const zroBuyFigure = createServerFn({ method: "POST" })
     if (balance < fig.priceNot) throw new Error("رصيدك مش كفاية");
     const saved = fig.priceNot > 0 ? await save(sb, row, { not: round(balance - fig.priceNot) } as Row) : row;
     const ins = await sb.from("nrg_payments").insert({
-      memo: `BUY-${row.tg_id}-${fig.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      memo: fig.priceNot === 0 ? `BUY-FREE-${row.tg_id}-${fig.id}` : `BUY-${row.tg_id}-${fig.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       tg_id: row.tg_id, kind: "P", ref: String(tier), amount: fig.priceNot,
     });
     if (ins.error) {

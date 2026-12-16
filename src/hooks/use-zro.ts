@@ -19,14 +19,22 @@ export const initData = (): string => {
   try { return sessionStorage.getItem("nrg_init_data") ?? ""; } catch { return ""; }
 };
 
-/** Wait for Telegram SDK/initData (script can init after React mounts). */
+/** Wait for Telegram SDK/initData (script can init after React mounts).
+    Outside Telegram there is nothing to wait for: the SDK stub reports
+    platform "unknown" and no tgWebAppData is in the URL, so return at once
+    instead of holding the loading skeleton for seconds on every retry. */
 export async function waitInitData(timeoutMs = 6000): Promise<string> {
   const deadline = Date.now() + timeoutMs;
+  const started = Date.now();
   for (;;) {
     const tg = (window as any).Telegram?.WebApp;
     tg?.ready?.(); tg?.expand?.();
     const d = initData();
     if (d || Date.now() >= deadline) return d;
+    const inTelegram = !tg || (tg.platform && tg.platform !== "unknown") ||
+      /tgWebApp/i.test(window.location.hash + window.location.search) ||
+      /Telegram/i.test(navigator.userAgent);
+    if (!inTelegram && Date.now() - started > 600) return "";
     await new Promise((r) => setTimeout(r, 100));
   }
 }
@@ -36,7 +44,12 @@ export const ME_KEY = ["zro-me"] as const;
 /** The signed-in player's NOT balance, mining server and ad state. */
 export function useZro() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ME_KEY, queryFn: async () => zroMe({ data: { initData: await waitInitData() } }), retry: 3, staleTime: 30_000 });
+  const q = useQuery({
+    queryKey: ME_KEY,
+    queryFn: async () => zroMe({ data: { initData: await waitInitData() } }),
+    retry: (count, err) => count < 2 && !/telegram|session expired|invalid/i.test(err instanceof Error ? err.message : ""),
+    staleTime: 30_000,
+  });
   const set = useCallback((m: ZroMe) => qc.setQueryData(ME_KEY, m), [qc]);
   return { me: q.data ?? null, set, loading: q.isLoading, error: q.error, refetch: q.refetch };
 }

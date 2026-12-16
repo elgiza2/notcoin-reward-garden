@@ -108,7 +108,7 @@ export function startI18n() {
   root.dir = lang === "ar" || lang === "fa" ? "rtl" : "ltr";
   if (lang === "ar") return;
   translateNode(document.body);
-  // Page titles ("المحفظة — Not Garden") live in <head>, outside the body observer.
+  // Page titles live in <head>, outside the body observer.
   const fixTitle = () => {
     const v = document.title;
     if (!AR.test(v)) return;

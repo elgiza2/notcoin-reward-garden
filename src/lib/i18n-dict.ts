@@ -2,7 +2,6 @@
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
  "شخصية غير معروفة": { "en": "Unknown figure", "ru": "Unknown figure", "fa": "Unknown figure" },
  "عندك الشخصية المجانية دي خلاص": { "en": "You already own this free figure", "ru": "You already own this free figure", "fa": "You already own this free figure" },
- "رصيدك مش كفاية": { "en": "Not enough balance", "ru": "Not enough balance", "fa": "Not enough balance" },
  "السبين المجاني خلص، ارجع بكرة أو شوف إعلان": { "en": "Free spin used, come back tomorrow or watch an ad", "ru": "Free spin used, come back tomorrow or watch an ad", "fa": "Free spin used, come back tomorrow or watch an ad" },
  "سبين غير معروف": { "en": "Unknown spin", "ru": "Unknown spin", "fa": "Unknown spin" },
  "خدت مكافأة النهاردة، ارجع بكرة": { "en": "Already claimed today, come back tomorrow", "ru": "Already claimed today, come back tomorrow", "fa": "Already claimed today, come back tomorrow" },
@@ -11,6 +10,7 @@ const DICT: Record<string, { en: string; ru: string; fa: string }> = {
  "أهلاً بيك في FIGGO Mine": { "en": "Welcome to FIGGO Mine", "ru": "Welcome to FIGGO Mine", "fa": "Welcome to FIGGO Mine" },
  "اجمع وادمج": { "en": "Collect and merge", "ru": "Collect and merge", "fa": "Collect and merge" },
  "اضغط على الإعلان نفسه عشان تفتح الصندوق": { "en": "Tap the ad itself to open the box", "ru": "Tap the ad itself to open the box", "fa": "Tap the ad itself to open the box" },
+ "في FIGGO Mine صندوق مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل.": { "en": "In FIGGO Mine you get a free box every day, plus more boxes from ads. No activation fee.", "ru": "In FIGGO Mine you get a free box every day, plus more boxes from ads. No activation fee.", "fa": "In FIGGO Mine you get a free box every day, plus more boxes from ads. No activation fee." },
  "افتح الصندوق": { "en": "Open the box", "ru": "Open the box", "fa": "Open the box" },
  "الشخصية دي ما بتتطورش": { "en": "This figure cannot evolve", "ru": "This figure cannot evolve", "fa": "This figure cannot evolve" },
  "الصندوق اليومي اتفتح، ارجع بكرة": { "en": "Daily box already opened, come back tomorrow", "ru": "Daily box already opened, come back tomorrow", "fa": "Daily box already opened, come back tomorrow" },

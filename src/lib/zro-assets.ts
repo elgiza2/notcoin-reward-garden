@@ -1,11 +1,9 @@
-// Every picture the Not Garden app uses, in one place.
+// Every picture the FIGGO Mine app uses, in one place.
 import energyBox from "@/assets/zro/energy-box.png";
 import gift from "@/assets/zro/gift.png";
 import notCoin from "@/assets/zro/not-coin.png";
 import gramCoin from "@/assets/zro/gram-coin.png";
-import season from "@/assets/zro/season.png";
 import wallet from "@/assets/zro/wallet.png";
-import boLogo from "@/assets/garden-logo.png";
 import figBubble from "@/assets/figures/bubble.png";
 import figKai from "@/assets/figures/kai.png";
 import figVolt from "@/assets/figures/volt.png";
@@ -35,8 +33,6 @@ import iconStreak from "@/assets/icons/streak.png";
 
 export const NOT_ICON = notCoin;
 export const GRAM_ICON = gramCoin;
-/** Not Garden logo: white B-swirl mark. */
-export const BO_LOGO = boLogo;
 export const WALLET_ICON = iconWallet;
 export const ICONS = { collection: iconCollection, boxes: iconBoxes, tasks: iconTasks, friends: iconFriends, sets: iconSets, wallet: iconWallet, tv: iconTv, gift: iconGift, check: iconCheck, share: iconShare, spin: iconSpin, lucky: iconLucky, streak: iconStreak };
 export const GIFT = iconGift;
@@ -59,4 +55,4 @@ export const NAV_ITEMS = [
 ] as const;
 
 /** Every app image, so the welcome screen can download and cache them up front. */
-export const ALL_IMAGES: string[] = [boLogo, notCoin, iconWallet, iconGift, iconCollection, iconBoxes, iconTasks, iconFriends, iconSets, season, figCrowd, ...Object.values(SERVER_IMAGES)];
+export const ALL_IMAGES: string[] = [...new Set([notCoin, gramCoin, iconWallet, iconGift, iconCollection, iconBoxes, iconTasks, iconFriends, iconSets, iconTv, iconCheck, iconShare, iconSpin, iconLucky, iconStreak, figCrowd, figFar, ...Object.values(SERVER_IMAGES)])];

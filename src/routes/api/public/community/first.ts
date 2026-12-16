@@ -1,6 +1,6 @@
 // Keyed first community post (Hamza 2026-12-15: «يلا انشر ف الكومينتي
 // اول منشور»): posts Day 1 from COMMUNITY-POSTS-30.md to the community channel —
-// image community-images/post-01.jpg (served as /garden-start.jpg),
+// image served as /figgo-start.jpg (FIGGO Mine poster),
 // exact English-primary caption, #p blue markdown button opening the app
 // via startapp, no emoji, no bot username in the text.
 //   POST /api/public/community/first   header: x-retry-key: PAYOUT_RETRY_KEY
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/public/community/first")({
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: process.env["COMMUNITY_CHANNEL_ID"] || "",
-              photo: `${origin}/garden-start.jpg`,
+              photo: `${origin}/figgo-start.jpg`,
               caption: CAPTION, parse_mode: "HTML", reply_markup: markup,
             }),
             signal: AbortSignal.timeout(15_000),

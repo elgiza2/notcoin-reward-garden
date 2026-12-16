@@ -25,7 +25,9 @@ async function showAdLink(): Promise<boolean> {
     await new Promise<void>((resolve) => {
       const iv = setInterval(() => {
         const back = document.visibilityState === "visible" && document.hasFocus();
-        if ((left && back) || Date.now() - started > 180_000) { clearInterval(iv); resolve(); }
+        // Never left (link blocked / not tapped): give up fast instead of
+        // locking every ad button for 3 minutes.
+        if ((left && back) || (!left && Date.now() - started > 20_000) || Date.now() - started > 180_000) { clearInterval(iv); resolve(); }
       }, 400);
     });
   } finally {
@@ -66,7 +68,10 @@ export async function showRewardedAd(
     for (let i = 0; i < 12 && typeof (window as any)[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
     const fn = (window as any)[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
     if (!fn) throw new Error("no-fill");
-    clicked = await withClickDetection(() => fn());
+    clicked = await withClickDetection(() => Promise.race([
+      fn(),
+      new Promise<void>((_, reject) => setTimeout(() => reject(new Error("ad-timeout")), 120_000)),
+    ]));
   } catch {
     // Networks couldn't fill: direct ad link placement (rewarded actions
     // only — never hijack random navigation ads with an external link).

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/tasks")({
   head: () => ({ meta: [{ title: "Tasks & Friends — FIGGO Mine" }, { name: "description", content: "Tasks and referral: earn NOT, invite friends, no fees." }] }),
 });
 function TasksPage() {
-  return (<><TasksSection /><FriendsSection embedded /></>);
+  return (<ZroPage><TasksSection embedded /><FriendsSection embedded /></ZroPage>);
 }
 type Task = { id: string; title: string; url: string | null; rewardNot: number; done: boolean };
 
@@ -21,12 +21,19 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [adDone, setAdDone] = useState(0);
-  const load = () => { setLoading(true); act(() => zroTasks({ data: { initData: initData() } })).then((t) => { if (t) setTasks(t as Task[]); setLoading(false); }); };
+  const load = () => { setLoading(true); setLoadFailed(false); act(() => zroTasks({ data: { initData: initData() } })).then((t) => { if (t) setTasks(t as Task[]); else setLoadFailed(true); setLoading(false); }); };
   useEffect(() => { load(); }, []);
   const claim = async (t: Task) => {
-    if (t.url && !opened.has(t.id)) { window.open(t.url, "_blank"); setOpened(new Set(opened).add(t.id)); toast("Finish it, then tap Verify"); return; }
+    if (t.url && !opened.has(t.id)) {
+      const tg = (window as any).Telegram?.WebApp;
+      if (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(t.url)) tg.openTelegramLink(t.url);
+      else if (tg?.openLink) tg.openLink(t.url);
+      else window.open(t.url, "_blank");
+      setOpened(new Set(opened).add(t.id)); toast("Finish it, then tap Verify"); return;
+    }
     setBusy(t.id);
     const me = await act(() => zroClaimTask({ data: { initData: initData(), taskId: t.id } }));
     if (me) { set(me); toast(`+${t.rewardNot} NOT`); load(); }
@@ -67,7 +74,8 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
       <Section title="Quests">
         <div className="flex flex-col gap-2">
           {loading && <p className="surface animate-pulse rounded-[20px] p-4 text-center text-sm font-bold">Loading quests…</p>}
-          {!loading && tasks.length === 0 && <p className="surface rounded-[20px] p-4 text-center text-sm text-muted-foreground">No quests right now — sponsored tasks above always pay.</p>}
+          {!loading && loadFailed && <button type="button" onClick={load} className="surface pressable rounded-[20px] p-4 text-center font-display text-sm font-extrabold">Could not load quests — tap to retry</button>}
+          {!loading && !loadFailed && tasks.length === 0 && <p className="surface rounded-[20px] p-4 text-center text-sm text-muted-foreground">No quests right now — sponsored tasks above always pay.</p>}
           {tasks.map((t) => (
             <div key={t.id} className="surface flex items-center gap-3 rounded-[20px] p-3">
               <img src={t.done ? ICONS.check : ICONS.tasks} alt="" className="h-11 w-11 object-contain" />

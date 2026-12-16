@@ -23,13 +23,13 @@ export default function MinePage() {
   const claim = async () => {
     setBusy(true);
     const r = await act(() => zroMiningClaim({ data: { initData: initData() } }));
-    if (r) { set(r.me); toast(`Collected ${r.mined} NOT from your figures`); }
+    if (r) { set(r.me); toast(`Collected ${formatNot(r.mined)} NOT from your figures`); }
     setBusy(false);
   };
   const buy = async (tier: number) => {
     setBusy(true);
     const r = await act(() => zroBuyFigure({ data: { initData: initData(), tier } }));
-    if (r) { set(r.me); toast(r.price > 0 ? `Bought ${SERVERS[r.figure]!.name} for ${formatNot(r.price)} NOT` : `${SERVERS[r.figure]!.name} is yours — free!`); }
+    if (r) { set(r.me); toast(`${SERVERS[r.figure]!.name} is yours — free!`); }
     setBusy(false);
   };
   const merge = async (tier: number) => {
@@ -55,8 +55,8 @@ export default function MinePage() {
         <p className="text-xs text-muted-foreground">NOT mined by your collection, ready to collect</p>
         <p dir="ltr" className="font-display text-4xl font-extrabold tabular-nums text-accent">{pending.toFixed(2)}</p>
         {owned === 0 && <p className="text-sm font-bold">No figures yet — get BUBBLE free below or open a blind box to start mining.</p>}
-        {owned > 0 && pending <= 0 && <p className="text-xs text-muted-foreground">Your figures are mining. Come back soon to collect.</p>}
-        <button type="button" disabled={busy || pending <= 0} onClick={claim}
+        {owned > 0 && pending < 0.01 && <p className="text-xs text-muted-foreground">Your figures are mining. Collect unlocks at 0.01 NOT.</p>}
+        <button type="button" disabled={busy || pending < 0.01} onClick={claim}
           className="btn-glossy btn-accent pressable flex h-14 items-center justify-center rounded-full font-display text-lg font-extrabold disabled:opacity-60">
           Collect NOT
         </button>
@@ -93,9 +93,9 @@ export default function MinePage() {
                   </button>
                 )}
                 {sv.priceGram > 0 && (
-                  <button type="button" disabled={busy || payer.busy} onClick={() => payer.pay("F", sv.priceNot, String(i))}
+                  <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("F", sv.priceNot, String(i)) : payer.connect())}
                     className="pressable mt-2 flex w-full items-center justify-center gap-1 rounded-full bg-black py-3 font-display text-sm font-extrabold text-[#FFD60A] shadow-[0_4px_0_rgba(0,0,0,0.35)] disabled:opacity-70">
-                    Pay {sv.priceGram} <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" /> GRAM
+                    {payer.connected ? <>Pay {sv.priceGram} <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" /> GRAM</> : "Connect wallet to buy"}
                   </button>
                 )}
                 {n >= MERGE_COST && i < SERVERS.length - 1 && (

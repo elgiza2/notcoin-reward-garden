@@ -28,6 +28,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public/community/first'
 import { Route as ApiPublicPayoutRetryRouteImport } from './routes/api/public/payout/retry'
 import { Route as ApiPublicZroBotRouteImport } from './routes/api/public/zro/bot'
+import { Route as ApiPublicZroSetupRouteImport } from './routes/api/public/zro/setup'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -124,6 +125,11 @@ const ApiPublicZroBotRoute = ApiPublicZroBotRouteImport.update({
   path: '/api/public/zro/bot',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicZroSetupRoute = ApiPublicZroSetupRouteImport.update({
+  id: '/api/public/zro/setup',
+  path: '/api/public/zro/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
+  '/api/public/zro/setup': typeof ApiPublicZroSetupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
+  '/api/public/zro/setup': typeof ApiPublicZroSetupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
+  '/api/public/zro/setup': typeof ApiPublicZroSetupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/api/public/community/first'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
+    | '/api/public/zro/setup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/api/public/community/first'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
+    | '/api/public/zro/setup'
   id:
     | '__root__'
     | '/'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/api/public/community/first'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
+    | '/api/public/zro/setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -275,6 +287,7 @@ export interface RootRouteChildren {
   ApiPublicCommunityFirstRoute: typeof ApiPublicCommunityFirstRoute
   ApiPublicPayoutRetryRoute: typeof ApiPublicPayoutRetryRoute
   ApiPublicZroBotRoute: typeof ApiPublicZroBotRoute
+  ApiPublicZroSetupRoute: typeof ApiPublicZroSetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -412,6 +425,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicZroBotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/zro/setup': {
+      id: '/api/public/zro/setup'
+      path: '/api/public/zro/setup'
+      fullPath: '/api/public/zro/setup'
+      preLoaderRoute: typeof ApiPublicZroSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -435,6 +455,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCommunityFirstRoute: ApiPublicCommunityFirstRoute,
   ApiPublicPayoutRetryRoute: ApiPublicPayoutRetryRoute,
   ApiPublicZroBotRoute: ApiPublicZroBotRoute,
+  ApiPublicZroSetupRoute: ApiPublicZroSetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

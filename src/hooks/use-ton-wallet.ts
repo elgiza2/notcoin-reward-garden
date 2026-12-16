@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { TonConnectUI } from "@tonconnect/ui";
 import { commentPayload } from "@/lib/ton-comment";
+import { toast } from "@/lib/notify";
 
 // Wallets fetch this from their own servers, so it must be a public (published) URL.
 const MANIFEST_URL = "https://notcoin-reward-garden.lovable.app/tonconnect-manifest.json";
@@ -34,8 +35,12 @@ export function useTonWallet() {
     }).catch(() => {});
     return () => off?.();
   }, []);
-  const connect = useCallback(() => { getUi().then((t) => t.openModal()); }, []);
-  const disconnect = useCallback(() => { getUi().then((t) => t.disconnect()); }, []);
+  const connect = useCallback(() => {
+    getUi().then((t) => t.openModal()).catch(() => toast("Wallet could not load — check your connection and try again"));
+  }, []);
+  const disconnect = useCallback(() => {
+    getUi().then((t) => t.disconnect()).catch(() => toast("Wallet could not load — try again"));
+  }, []);
   /** Sends `ton` NOT to the app's receiving wallet with a text comment. */
   const pay = useCallback(async (ton: number, memo: string) => {
     const t = await getUi();

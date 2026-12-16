@@ -1,36 +1,40 @@
-# Gram Garden
+# FIGGO Mine
 
-FIGGO Mine: blind-box vinyl figures distributing NOT (Notcoin), merged pages (Figures+Earn+Friends+Wallet), no activation/withdrawal fees, auto jetton withdrawals.
-verification, automatic withdrawals with anti-scam review and internal
-profit pool, English default), FIGGO street-poster design: loud flat flood
-colours, giant white italic words, and chunky vinyl figures on black bases
-that ARE the mining tiers (BUBBLE pink, KAI red, VOLT green, PIXEL purple,
-RIN olive, ORBIT blue, ONI red, DRIP yellow, plus ONI X / DRIP GOLD).
+FIGGO Mine: blind-box vinyl figures mining NOT (Notcoin). Pages: Figures
+(collection + GRAM figure shop) / Tasks (tasks + referral) / Boxes (blind +
+lucky boxes, spin, streak) / Wallet. No activation fee, no withdrawal fee or
+minimum, automatic jetton withdrawals after anti-scam review, internal profit
+pool, English default. FIGGO street-poster design: loud flat flood colours,
+giant white italic words, chunky vinyl figures that ARE the mining tiers
+(BUBBLE, KAI, VOLT, PIXEL, RIN, ORBIT, ONI, DRIP, plus ONI X / DRIP GOLD).
+Figures are bought with GRAM only; NOT is withdrawal-only.
 
 Lovable: https://lovable.dev/projects/07e8e344-ad62-4a6e-8584-69af3907c27a
-Site (expected): https://notcoin-reward-garden.lovable.app
+Site: https://notcoin-reward-garden.lovable.app
+Bot: @tuoisbot
 
 ## Setup checklist
 
 1. Run `nrg-schema.sql` once in Supabase project **Apps 1** (fresh `nrg_`
    tables; RLS on, service-role only). Do not touch other apps' tables.
-2. Telegram bot is @tuoisbot (username `tuoisbot` in
-   `src/lib/zro-brand.ts` and links); set its webhook to `https://notcoin-reward-garden.lovable.app/api/public/zro/bot`
-   (secret = sha256 of `nrg-webhook:` + bot token), menu button to the site.
-3. Lovable secrets:
+2. Lovable secrets:
    - `NRG_SUPABASE_URL`, `NRG_SUPABASE_PUBLISHABLE_KEY`,
      `NRG_SUPABASE_SERVICE_ROLE_KEY`
    - `NRG_BOT_TOKEN`
-   - `PAYOUT_WALLET_MNEMONIC` (separate payout wallet from Bo, funded;
-     never commit it)
+   - `PAYOUT_WALLET_MNEMONIC` (funded payout wallet with NOT + native gas;
+     never commit it — withdrawals cannot send without it)
    - `TONCENTER_API_KEY` (optionally `TONAPI_KEY`)
-   - `PAYOUT_RETRY_KEY` (payout-retry / offer / community endpoints)
+   - `PAYOUT_RETRY_KEY` (setup / payout-retry / community endpoints)
    - `WITHDRAWALS_CHANNEL_ID`, `COMMUNITY_CHANNEL_ID` (optional; bot admin)
    - Optional AI fraud review: `AI_REVIEW_API_KEY` (+ URL/model)
-4. Publish in Lovable, then verify health `GET /api/public/zro/bot`,
-   /start, verification payment, one ad, one withdrawal.
+3. Publish in Lovable, then apply the bot profile (name "FIGGO Mine",
+   description, short description, "Mine NOT" menu button, commands and the
+   webhook with its secret) in one keyed call:
+   `POST /api/public/zro/setup` with header `x-retry-key: <PAYOUT_RETRY_KEY>`
+   (or `sha256("nrg-payout-retry:" + NRG_BOT_TOKEN)`).
+4. Verify health `GET /api/public/zro/bot`, then /start, one ad box, one
+   withdrawal.
 
-Notes: AdsGram blocks + Monetag zone and the receiving `PAY_TO` wallet are
-currently Bo's — change if Gram Garden should collect separately. Offer
+Notes: Monetag zone + direct ad link only (AdsGram removed). Referral offer
 window 2026-12-16 → 2026-12-23 (`OFFER_START`/`OFFER_END` in
 `src/lib/nrg-economy.ts`).
