@@ -28,7 +28,7 @@ export function ContestsSection({ embedded = false }: { embedded?: boolean }) {
       <div className="figgo-card rounded-[24px] bg-[#7A35E0] p-5 text-center">
         <img src={ICONS.gift} alt="" className="mx-auto h-20 w-20 object-contain" />
         <p dir="ltr" className="figgo-word text-[44px] leading-none">CONTESTS</p>
-        <p className="figgo-chip mt-2 text-xs">Two contests every 14 days. Top 10 in each win NOT — up to 10,000 NOT per contest.</p>
+        <p className="figgo-chip mt-2 text-xs">Two contests every 14 days. Top 10 in each win NOT — prizes up to 10,000 NOT per contest.</p>
       </div>
       {loading && <p className="surface animate-pulse rounded-[20px] p-4 text-center text-sm font-bold">Loading contests…</p>}
       {!loading && failed && <button type="button" onClick={load} className="surface pressable rounded-[20px] p-4 text-center font-display text-sm font-extrabold">Could not load contests — tap to retry</button>}

@@ -37,7 +37,16 @@ export function ensureAdsgramSdk(): Promise<boolean> {
 }
 async function showAdsgram(block: string): Promise<boolean> {
   if (!(await ensureAdsgramSdk())) throw new Error("no-fill");
-  return withClickDetection(async () => {
+  // Suppress AdsGram SDK's own "no ads" Telegram popup: intercept
+  // showAlert/showPopup/alert during show so no-fill falls through
+  // immediately to Monetag/direct instead of blocking on a dialog.
+  const tg = (window as any).Telegram?.WebApp;
+  const origAlert = tg?.showAlert, origPopup = tg?.showPopup, origWinAlert = window.alert;
+  const swallow = (msg?: unknown, cb?: () => void) => { try { cb?.(); } catch {} };
+  if (tg) { tg.showAlert = swallow; tg.showPopup = (_p: unknown, cb?: () => void) => swallow(undefined, cb); }
+  window.alert = () => {};
+  try {
+  return await withClickDetection(async () => {
     // Fresh controller per show: a cached controller is destroyed after
     // show()/error and reusing it makes every later ad fail.
     const c = window.Adsgram!.init({ blockId: block });
@@ -49,6 +58,10 @@ async function showAdsgram(block: string): Promise<boolean> {
       if (result?.error) throw new Error(result.description || "Ad was not completed");
     } finally { try { c.destroy?.(); } catch { /* ignore */ } }
   });
+  } finally {
+    if (tg) { tg.showAlert = origAlert; tg.showPopup = origPopup; }
+    window.alert = origWinAlert;
+  }
 }
 /** Existing Monetag rewarded zone, used only when AdsNot can't fill. */
 export const MONETAG_ZONE = "12288175";

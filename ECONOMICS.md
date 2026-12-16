@@ -79,3 +79,7 @@ Not changed here: it is Hamza's 10% model from Bo.
 - Two contests: top inviters (friends who joined) and top click-verified ad watchers. Top-10 split 40/25/15/10/5/2/1/1/0.5/0.5%.
 - Prize per contest = min(10,000 NOT, 5% of period logged profit); both together = 10% of profit = the payout pool share, so prizes can never exceed what the pool funds — no loss even at zero profit (prize 0).
 - Auto close + credit on tick/page load, claim-guarded, winner row unique per rank.
+
+## Strong mining rates (2026-12-16, Hamza order)
+Rates ×10 paid figures, BUBBLE ×5: BUBBLE 0.1/h (2.4/day free ≈ $0.00055/day, covered by 1 low-CPM ad), KAI 0.5/h (12/day), VOLT 1.2/h (28.8/day), PIXEL 3/h (72/day), RIN 7/h (168/day), ORBIT 15/h (360/day), ONI 35/h (840/day), DRIP 80/h (1920/day), ONI X 200/h (4800/day), DRIP GOLD 500/h (12000/day).
+Payback at full price: KAI 1500÷12=125d, VOLT 6000÷28.8=208d, PIXEL 24000÷72=333d, higher tiers 300–700d. At 50% offer KAI payback 62d — still >2 months before buyer recovers price, house keeps margin; set multipliers (max ×2.7 full collection) shorten but require owning all figures (total price huge). No loss in first months; monitor payout wallet.
