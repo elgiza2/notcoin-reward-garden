@@ -24,10 +24,10 @@ function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;
   const e = (k: keyof typeof E, fb: string) => (fancy ? em(E[k], fb) : fb);
   const text =
-    `${e("gem", "💎")} <b>${c.hi} ${name || c.you} — ${APP_NAME}</b>\n\n` +
-    `<b>${c.l1}</b> ${e("rocket", "🚀")}\n\n` +
-    `${e("star", "⭐️")} <b>${c.l2}</b>\n` +
-    `${e("wallet", "👛")} <b>${c.l3}</b>`;
+    `${e("gem", "🧸")} <b>${c.hi} ${name || c.you} — ${APP_NAME}</b>\n\n` +
+    `${e("rocket", "🎁")} <b>${c.l1}</b>\n\n` +
+    `${e("star", "🧩")} <b>${c.l2}</b>\n` +
+    `${e("wallet", "⛏️")} <b>${c.l3}</b> 💰`;
   const share = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/tuoisbot?startapp=ref_${tg}`)}`;
   const defs: TgButton[][] = [
     [tgButton(`[${c.play} #g]`, { web_app: { url: APP_URL } }, E.rocket)],

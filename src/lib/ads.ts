@@ -63,8 +63,8 @@ export async function showRewardedAd(
   const requireClick = opts?.requireClick ?? true;
   let clicked = false;
   try {
-    for (let i = 0; i < 12 && typeof window[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
-    const fn = window[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
+    for (let i = 0; i < 12 && typeof (window as any)[`show_${MONETAG_ZONE}`] !== "function"; i++) await new Promise((r) => setTimeout(r, 250));
+    const fn = (window as any)[`show_${MONETAG_ZONE}`] as undefined | (() => Promise<void>);
     if (!fn) throw new Error("no-fill");
     clicked = await withClickDetection(() => fn());
   } catch {
