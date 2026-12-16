@@ -40,7 +40,7 @@ describe("payout gate (fee headroom)", () => {
 describe("contests", () => {
   it("prize is capped at 10,000,000 and at 10% of period profit", () => {
     expect(contestPrize(500)).toBe(25); // 5% each, both contests = 10% pool share
-    expect(contestPrize(1_000_000_000)).toBe(10_000_000);
+    expect(contestPrize(1_000_000_000)).toBe(10_000);
     expect(contestPrize(0)).toBe(0);
   });
   it("top-10 split sums to the prize", () => {

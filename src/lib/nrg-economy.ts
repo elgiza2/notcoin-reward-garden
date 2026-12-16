@@ -48,7 +48,7 @@ export const TASK_LISTING_NOT = 3000;
  *  Internal only — never shown in the user-facing UI (admin /101 only). */
 export const POOL_SHARE = 0.1;
 /** Contest prize cap per contest per 14-day cycle, in NOT. */
-export const CONTEST_PRIZE_CAP_NOT = 10_000_000;
+export const CONTEST_PRIZE_CAP_NOT = 10_000;
 export const CONTEST_DAYS = 14;
 /** Top-10 split of a contest prize pool (percent, sums to 100). */
 export const CONTEST_SPLIT = [40, 25, 15, 10, 5, 2, 1, 1, 0.5, 0.5] as const;

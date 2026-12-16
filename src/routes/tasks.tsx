@@ -6,6 +6,7 @@ import { act, initData, useZro } from "@/hooks/use-zro";
 import { NOT_ICON, ICONS } from "@/lib/zro-assets";
 import { zroClaimTask, zroTasks } from "@/lib/zro.functions";
 import { FriendsSection } from "./friends";
+import { ContestsSection } from "./contests";
 import SponsoredTask from "@/components/zro/SponsoredTask";
 
 export const Route = createFileRoute("/tasks")({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/tasks")({
   head: () => ({ meta: [{ title: "Tasks & Friends — FIGGO Mine" }, { name: "description", content: "Tasks and referral: earn NOT, invite friends, no fees." }] }),
 });
 function TasksPage() {
-  return (<ZroPage><TasksSection embedded /><FriendsSection embedded /></ZroPage>);
+  return (<ZroPage><TasksSection embedded /><FriendsSection embedded /><ContestsSection embedded /></ZroPage>);
 }
 type Task = { id: string; title: string; url: string | null; rewardNot: number; done: boolean };
 

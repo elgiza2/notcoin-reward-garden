@@ -74,3 +74,8 @@ Not changed here: it is Hamza's 10% model from Bo.
 - Mega spin 0.02 GRAM (=60), prizes 0–2000 NOT, EV 35.8 (60% RTP).
   10-pack 0.16 GRAM, EV 358/480 (75%).
 - EV is below price on every paid offer; house edge covers gas/pool.
+
+## Contests (2026-12-16, 14-day cycles)
+- Two contests: top inviters (friends who joined) and top click-verified ad watchers. Top-10 split 40/25/15/10/5/2/1/1/0.5/0.5%.
+- Prize per contest = min(10,000 NOT, 5% of period logged profit); both together = 10% of profit = the payout pool share, so prizes can never exceed what the pool funds — no loss even at zero profit (prize 0).
+- Auto close + credit on tick/page load, claim-guarded, winner row unique per rank.

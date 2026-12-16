@@ -225,7 +225,7 @@ export async function loadPool(sb: Sb): Promise<PoolState> {
 }
 
 export type ContestKind = "invites" | "ads";
-/** Scores in a window: invites = invitees who PAID activation; ads = click-verified views. */
+/** Scores in a window: invites = invitees who joined (auto-verified); ads = click-verified views. */
 async function contestScores(sb: Sb, kind: ContestKind, starts: string, ends: string) {
   const rows = kind === "invites"
     ? (await sb.from("nrg_users").select("ref_by").not("ref_by", "is", null).gte("verified_at" as any, starts).lt("verified_at" as any, ends)).data
@@ -264,7 +264,8 @@ export async function contestsTick(sb: Sb) {
         for (const [i, w] of board.entries()) {
           const amount = contestShare(prize, i + 1);
           if (!(amount > 0)) continue;
-          await tbl(sb, "nrg_contest_winners").insert({ contest_id: cur.id, tg_id: w.tg, rank: i + 1, score: w.score, amount_gram: amount });
+          const { error: wErr } = await tbl(sb, "nrg_contest_winners").insert({ contest_id: cur.id, tg_id: w.tg, rank: i + 1, score: w.score, amount_gram: amount });
+          if (wErr) continue; // already recorded — never credit twice
           for (let attempt = 0; attempt < 3; attempt++) { // conditional credit, no lost update
             const { data: u } = await sb.from("nrg_users").select("gram").eq("tg_id", w.tg).maybeSingle();
             if (!u) break;
