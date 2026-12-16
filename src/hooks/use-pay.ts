@@ -6,7 +6,7 @@ import { zroPayConfirm } from "@/lib/zro.functions";
 import { NOT_PER_NATIVE } from "@/lib/nrg-economy";
 
 /** V = activation, S = mining server, T = task listing. Nothing else is sold. */
-export type PayKind = "V" | "S" | "T" | "F";
+export type PayKind = "V" | "S" | "T" | "F" | "Z" | "X" | "Y";
 
 /**
  * Pays straight from the player's TON wallet and applies the purchase automatically
@@ -34,7 +34,7 @@ export function usePay() {
       await new Promise((r) => setTimeout(r, 3000));
       try {
         const r = await zroPayConfirm({ data: { initData: initData(), memo } });
-        if (r.paid) { set(r.me); toast.success("تم الدفع", { id: t }); setBusy(false); return true; }
+        if (r.paid) { set(r.me); toast.success(r.prize ? `You won ${r.prize} NOT!` : "تم الدفع", { id: t }); setBusy(false); return true; }
       } catch (e) {
         // Chain lookups can hiccup (rate limits); keep checking unless the payment itself is invalid.
         if ((e as Error).message === "دفع غير صالح") { toast.error((e as Error).message, { id: t }); setBusy(false); return false; }

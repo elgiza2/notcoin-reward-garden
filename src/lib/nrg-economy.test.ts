@@ -127,3 +127,21 @@ describe("luck features", () => {
     expect(adMilestoneReward(1000)).toBe(55);
   });
 });
+
+import { premiumBoxEv, paidSpinEv, figureOfferGram, SERVERS as SV, NOT_PER_NATIVE as NPN, PREMIUM_BOX_GRAM, PAID_SPIN_GRAM, shopOfferActive } from "./nrg-economy";
+describe("paid shop offers", () => {
+  it("EV below price", () => {
+    expect(premiumBoxEv()).toBeCloseTo(91.5, 6);
+    expect(premiumBoxEv()).toBeLessThan(PREMIUM_BOX_GRAM * NPN);
+    expect(paidSpinEv()).toBeCloseTo(35.8, 6);
+    expect(paidSpinEv()).toBeLessThan(PAID_SPIN_GRAM * NPN);
+    expect(premiumBoxEv() * 10).toBeLessThan(0.4 * NPN);
+    expect(paidSpinEv() * 10).toBeLessThan(0.16 * NPN);
+  });
+  it("figure discount only in window", () => {
+    const inside = Date.parse("2026-12-17T00:00:00Z");
+    expect(shopOfferActive(inside)).toBe(true);
+    expect(figureOfferGram(SV[1]!, inside)).toBe(0.25);
+    expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(0.5);
+  });
+});

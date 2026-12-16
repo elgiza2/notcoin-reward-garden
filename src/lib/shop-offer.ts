@@ -1,0 +1,23 @@
+/** Shared announcement copy: spaced, bold, no emoji, no bot username. */
+export const SHOP_OFFER_TEXT = [
+  "<b>FIGGO Mine Offers</b>",
+  "",
+  "<b>50% OFF all figures</b>",
+  "For 7 days only.",
+  "",
+  "<b>Starter bundle</b>",
+  "KAI + VOLT for 1 GRAM",
+  "Normal price: 2.5 GRAM",
+  "",
+  "<b>Premium Box</b>",
+  "0.05 GRAM — win up to 6,000 NOT",
+  "10 boxes for 0.4 GRAM",
+  "",
+  "<b>Mega Spin</b>",
+  "0.02 GRAM — win up to 2,000 NOT",
+  "10 spins for 0.16 GRAM",
+  "",
+  "The figure offer ends on 23 December.",
+  "",
+  "Open the app with the button below.",
+].join("\n");

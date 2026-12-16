@@ -6,9 +6,10 @@ import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { ICONS } from "@/lib/zro-assets";
 import {
   AD_MILESTONE100_ADS, AD_MILESTONE100_NOT, AD_MILESTONE_ADS, AD_MILESTONE_NOT,
-  SPIN_PRIZES, STREAK_REWARDS,
+  NOT_PER_NATIVE, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, PAID_SPIN_PRIZES, SPIN_PRIZES, STREAK_REWARDS,
 } from "@/lib/nrg-economy";
 import { zroClaimStreak, zroLuckyBox, zroSpin } from "@/lib/zro.functions";
+import { usePay } from "@/hooks/use-pay";
 
 export const Route = createFileRoute("/spin")({ beforeLoad: () => { throw redirect({ to: "/boxes" }); } });
 
@@ -20,6 +21,7 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [lucky, setLucky] = useState<{ not: number } | null>(null);
+  const payer = usePay();
 
   const spin = async (source: "daily" | "ad") => {
     setBusy(true);
@@ -102,6 +104,21 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
         </span>
       </button>
 
+      <div className="figgo-card rounded-[24px] bg-[#111111] p-4 text-center">
+        <p dir="ltr" className="figgo-word text-[32px]">MEGA SPIN</p>
+        <p className="figgo-chip mt-2 text-xs">Win up to 2,000 NOT. Paid in GRAM.</p>
+        <div className="mt-3 flex flex-col gap-2">
+          <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("Y", PAID_SPIN_GRAM * NOT_PER_NATIVE, "mega") : payer.connect())}
+            className="pressable w-full rounded-full bg-[#FFD60A] py-3 font-display text-base font-extrabold text-black disabled:opacity-70">
+            {payer.connected ? `Mega spin — ${PAID_SPIN_GRAM} GRAM` : "Connect wallet to spin"}
+          </button>
+          <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("Y", PAID_SPIN_PACK_GRAM * NOT_PER_NATIVE, "pack10") : payer.connect())}
+            className="pressable w-full rounded-full bg-white py-3 font-display text-base font-extrabold text-black disabled:opacity-70">
+            {payer.connected ? `10 mega spins — ${PAID_SPIN_PACK_GRAM} GRAM (save 20%)` : "Connect wallet for 10 spins"}
+          </button>
+        </div>
+        <p dir="ltr" className="mt-2 text-[11px] font-bold text-white">{PAID_SPIN_PRIZES.join(" · ")} NOT</p>
+      </div>
       <Section title="Lucky box">
         <div className="figgo-card rounded-[24px] bg-[#4FB81C] p-4 text-center">
           <img src={ICONS.lucky} alt="" className="mx-auto h-28 object-contain" />

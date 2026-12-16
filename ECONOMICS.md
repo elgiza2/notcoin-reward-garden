@@ -65,3 +65,12 @@ logged as profit, the pool covers 10% of it while rewards above pay out
 the business is profitable. To pay rewards in full, either log ad
 revenue net of the reward share or raise POOL_SHARE for ad profit.
 Not changed here: it is Hamza's 10% model from Bo.
+
+## Paid shop offers (2026-12-16, 7 days)
+- Figures 50% OFF in GRAM (KAI 0.25 … DRIP GOLD 1400); payback still
+  600+ days of mining, so no loss. Starter bundle KAI+VOLT 1 GRAM (was 2.5).
+- Premium box 0.05 GRAM (=150 NOT equiv), prizes 20–6000 NOT, EV 91.5
+  (61% RTP). 10-pack 0.4 GRAM, EV 915/1200 (76%).
+- Mega spin 0.02 GRAM (=60), prizes 0–2000 NOT, EV 35.8 (60% RTP).
+  10-pack 0.16 GRAM, EV 358/480 (75%).
+- EV is below price on every paid offer; house edge covers gas/pool.

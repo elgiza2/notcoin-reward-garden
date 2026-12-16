@@ -4,7 +4,8 @@ import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData, showAd, useZro } from "@/hooks/use-zro";
 import { GIFT, ICONS } from "@/lib/zro-assets";
-import { BOX_PRIZES, BOX_WEIGHTS } from "@/lib/nrg-economy";
+import { BOX_PRIZES, BOX_WEIGHTS, NOT_PER_NATIVE, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PREMIUM_BOX_PRIZES, PREMIUM_BOX_WEIGHTS } from "@/lib/nrg-economy";
+import { usePay } from "@/hooks/use-pay";
 import { NOT_ICON } from "@/lib/zro-assets";
 import { zroOpenBox } from "@/lib/zro.functions";
 import { LuckSection } from "./spin";
@@ -21,6 +22,7 @@ export function BoxesSection({ embedded = false }: { embedded?: boolean }) {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
   const [won, setWon] = useState<number | null>(null);
+  const payer = usePay();
   const open = async (source: "daily" | "ad") => {
     setBusy(true); setWon(null);
     let clicked = false;
@@ -63,6 +65,21 @@ export function BoxesSection({ embedded = false }: { embedded?: boolean }) {
           <span className="block text-xs text-muted-foreground">Tap the ad itself. Unlimited boxes.</span>
         </span>
       </button>
+      <div className="figgo-card rounded-[24px] bg-[#F2479B] p-4 text-center">
+        <p dir="ltr" className="figgo-word text-[32px]">PREMIUM BOX</p>
+        <p className="figgo-chip mt-2 text-xs">Win up to 6,000 NOT. Paid in GRAM.</p>
+        <div className="mt-3 flex flex-col gap-2">
+          <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("X", PREMIUM_BOX_GRAM * NOT_PER_NATIVE, "premium") : payer.connect())}
+            className="pressable w-full rounded-full bg-black py-3 font-display text-base font-extrabold text-[#FFD60A] disabled:opacity-70">
+            {payer.connected ? `Open premium box — ${PREMIUM_BOX_GRAM} GRAM` : "Connect wallet to open"}
+          </button>
+          <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("X", PREMIUM_BOX_PACK_GRAM * NOT_PER_NATIVE, "pack10") : payer.connect())}
+            className="pressable w-full rounded-full bg-white py-3 font-display text-base font-extrabold text-black disabled:opacity-70">
+            {payer.connected ? `10 premium boxes — ${PREMIUM_BOX_PACK_GRAM} GRAM (save 20%)` : "Connect wallet for 10 boxes"}
+          </button>
+        </div>
+        <p dir="ltr" className="mt-2 text-[11px] font-bold text-white">{PREMIUM_BOX_PRIZES.map((x, i) => `${x} NOT ${(PREMIUM_BOX_WEIGHTS[i]! / 10).toFixed(1)}%`).join(" · ")}</p>
+      </div>
       <Section title="Prize rates">
         <div className="surface flex flex-col gap-1 rounded-[24px] p-4">
           {BOX_PRIZES.map((prize, i) => (

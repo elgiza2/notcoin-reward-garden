@@ -6,7 +6,7 @@ import { act, initData, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
 import { FAR_CROWD, SERVER_IMAGES, ICONS, NOT_ICON, GRAM_ICON } from "@/lib/zro-assets";
 import { formatNot } from "@/lib/zro-format";
-import { MERGE_COST, RARITY, SERVERS, SET_BONUS } from "@/lib/nrg-economy";
+import { BUNDLE_GRAM, figureOfferGram, MERGE_COST, NOT_PER_NATIVE, RARITY, SERVERS, SET_BONUS, shopOfferActive } from "@/lib/nrg-economy";
 import { zroBuyFigure, zroMerge, zroMiningClaim } from "@/lib/zro.functions";
 import { usePay } from "@/hooks/use-pay";
 
@@ -64,6 +64,17 @@ export default function MinePage() {
           <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a NOT box{me?.dailyBox ? " — daily box ready!" : ""}
         </Link>
       </div>
+      {shopOfferActive() && (
+        <div className="figgo-card rounded-[24px] bg-[#FFD60A] p-4 text-center">
+          <p dir="ltr" className="figgo-word text-[32px] text-black">50% OFF FIGURES</p>
+          <p className="text-sm font-bold text-black">7-day offer — every figure half price in GRAM.</p>
+          <button type="button" disabled={busy || payer.busy}
+            onClick={() => (payer.connected ? payer.pay("Z", BUNDLE_GRAM * NOT_PER_NATIVE, "starter") : payer.connect())}
+            className="pressable mt-3 w-full rounded-full bg-black py-3 font-display text-base font-extrabold text-[#FFD60A] disabled:opacity-70">
+            {payer.connected ? `Starter bundle KAI + VOLT — ${BUNDLE_GRAM} GRAM (was 2.5)` : "Connect wallet for the bundle"}
+          </button>
+        </div>
+      )}
       <Section title="Sets bonus">
         <div className="surface flex flex-col gap-2 rounded-[24px] p-4">
           {Object.entries(SET_BONUS).map(([set, bonus]) => {
@@ -93,9 +104,9 @@ export default function MinePage() {
                   </button>
                 )}
                 {sv.priceGram > 0 && (
-                  <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("F", sv.priceNot, String(i)) : payer.connect())}
+                  <button type="button" disabled={busy || payer.busy} onClick={() => (payer.connected ? payer.pay("F", Math.round(figureOfferGram(sv) * NOT_PER_NATIVE), String(i)) : payer.connect())}
                     className="pressable mt-2 flex w-full items-center justify-center gap-1 rounded-full bg-black py-3 font-display text-sm font-extrabold text-[#FFD60A] shadow-[0_4px_0_rgba(0,0,0,0.35)] disabled:opacity-70">
-                    {payer.connected ? <>Pay {sv.priceGram} <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" /> GRAM</> : "Connect wallet to buy"}
+                    {payer.connected ? <>Pay {figureOfferGram(sv)} <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" /> GRAM{shopOfferActive() ? ` (was ${sv.priceGram})` : ""}</> : "Connect wallet to buy"}
                   </button>
                 )}
                 {n >= MERGE_COST && i < SERVERS.length - 1 && (

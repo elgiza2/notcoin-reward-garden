@@ -245,3 +245,39 @@ export function adMilestoneReward(total: number): number {
   if (total > 0 && total % AD_MILESTONE100_ADS === 0) r += AD_MILESTONE100_NOT;
   return round(r);
 }
+
+/** Paid shop offers (Hamza 2026-12-16 «ضيف عروض شخصيات وصناديق»):
+ *  7-day window. Every price is in GRAM (native), paid on-chain; prizes
+ *  are NOT. EV is kept well below price (house edge ~40%, packs ~25%)
+ *  so the app cannot lose on average: 1 GRAM = 3000 NOT equiv.
+ *  - Figures 50% OFF: even at half price payback is 600+ days of mining
+ *    (KAI 0.25 GRAM vs 1.2 NOT/day = 0.0004 GRAM/day), pure margin.
+ *  - Starter bundle KAI+VOLT 1 GRAM (was 2.5): mines 4.08 NOT/day.
+ *  - Premium box 0.05 GRAM (=150 NOT), EV 91.5 NOT (61% RTP), max 6000.
+ *  - Box pack x10 0.4 GRAM (=1200), EV 915 (76% RTP).
+ *  - Paid spin 0.02 GRAM (=60), EV 35.8 (60% RTP), max 2000.
+ *  - Spin pack x10 0.16 GRAM (=480), EV 358 (75% RTP). */
+export const SHOP_OFFER_START = "2026-12-16T19:24:00.000Z";
+export const SHOP_OFFER_END = "2026-12-23T19:24:00.000Z";
+export const shopOfferActive = (now = Date.now()) =>
+  now >= Date.parse(SHOP_OFFER_START) && now < Date.parse(SHOP_OFFER_END);
+/** Discounted figure price in GRAM while the offer runs (50% off). */
+export const figureOfferGram = (t: ServerTier, now = Date.now()): number =>
+  shopOfferActive(now) && t.priceGram > 0 ? round(t.priceGram / 2) : t.priceGram;
+export const BUNDLE_TIERS = [1, 2] as const; // KAI + VOLT
+export const BUNDLE_GRAM = 1;
+export const PREMIUM_BOX_GRAM = 0.05;
+export const PREMIUM_BOX_PACK_GRAM = 0.4;
+export const PREMIUM_BOX_PRIZES = [20, 50, 100, 200, 500, 1500, 6000] as const;
+export const PREMIUM_BOX_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const;
+export const premiumBoxEv = (): number =>
+  round(PREMIUM_BOX_PRIZES.reduce<number>((a, x, i) => a + x * PREMIUM_BOX_WEIGHTS[i]!, 0) / 1000);
+export const rollPremiumBox = (rand = Math.random()): number =>
+  PREMIUM_BOX_PRIZES[rollWeighted(PREMIUM_BOX_WEIGHTS, rand)]!;
+export const PAID_SPIN_GRAM = 0.02;
+export const PAID_SPIN_PACK_GRAM = 0.16;
+export const PAID_SPIN_PRIZES = [0, 20, 40, 100, 240, 600, 2000] as const;
+export const PAID_SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const;
+export const paidSpinEv = (): number =>
+  round(PAID_SPIN_PRIZES.reduce<number>((a, x, i) => a + x * PAID_SPIN_WEIGHTS[i]!, 0) / 1000);
+export const rollPaidSpin = (rand = Math.random()): number => rollWeighted(PAID_SPIN_WEIGHTS, rand);

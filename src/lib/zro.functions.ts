@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  isStuckProcessing, minedNot, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  isStuckProcessing, minedNot, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -721,7 +721,10 @@ function payPrice(kind: string, ref: string): number {
   if (kind === "V") return VERIFY_FEE_NOT;
   if (kind === "T") return TASK_LISTING_NOT;
   if (kind === "S") { const t = SERVERS.find((x) => x.id === ref); if (t && t.priceNot > 0) return t.priceNot; }
-  if (kind === "F") { const t = SERVERS[Number(ref)]; if (t && t.priceGram > 0) return t.priceNot; }
+  if (kind === "F") { const t = SERVERS[Number(ref)]; if (t && t.priceGram > 0) return Math.round(figureOfferGram(t, Date.now() <= Date.parse(SHOP_OFFER_END) + 86_400_000 ? Math.min(Date.now(), Date.parse(SHOP_OFFER_END) - 1) : Date.now()) * NOT_PER_NATIVE); }
+  if (kind === "Z" && ref === "starter") return BUNDLE_GRAM * NOT_PER_NATIVE;
+  if (kind === "X") return (ref === "pack10" ? PREMIUM_BOX_PACK_GRAM : PREMIUM_BOX_GRAM) * NOT_PER_NATIVE;
+  if (kind === "Y") return (ref === "pack10" ? PAID_SPIN_PACK_GRAM : PAID_SPIN_GRAM) * NOT_PER_NATIVE;
   throw new Error("دفع غير معروف");
 }
 
@@ -772,17 +775,24 @@ async function notifyOwners(html: string) {
 export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ memo: string }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
-    const m = /^NOT-([VSTF])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
+    const m = /^NOT-([VSTFXYZ])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
     if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
     const [, kind, ref] = m as unknown as [string, string, string];
     const amount = payPrice(kind, ref);
-    const seen = await sb.from("nrg_payments").select("memo").eq("memo", data.memo).maybeSingle();
-    if (seen.data) return { paid: true, me: await dto(sb, row) };
-    if (!(await paidOnChain(data.memo, amount / NOT_PER_NATIVE))) return { paid: false, me: await dto(sb, row) };
+    const seen = await sb.from("nrg_payments").select("memo,ref").eq("memo", data.memo).maybeSingle();
+    if (seen.data) return { paid: true, me: await dto(sb, row), prize: kind === "X" || kind === "Y" ? Number(seen.data.ref) || 0 : undefined, segment: undefined as number | undefined };
+    if (!(await paidOnChain(data.memo, amount / NOT_PER_NATIVE))) return { paid: false, me: await dto(sb, row), prize: undefined, segment: undefined };
     // The memo is the primary key, so one transfer can only ever count once.
-    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref, amount });
-    if (ins.error) return { paid: true, me: await dto(sb, row) };
-    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" ? "figure-gram" : "task-listing", amount, Number(row.tg_id), data.memo);
+    // Paid box/spin: roll server-side AFTER on-chain payment verified;
+    // prize stored in ref so a duplicate confirm returns the same prize.
+    let prize = 0; let segment: number | undefined;
+    if (kind === "X") { const n = ref === "pack10" ? 10 : 1; for (let i = 0; i < n; i++) prize += rollPremiumBox(); }
+    if (kind === "Y") { const n = ref === "pack10" ? 10 : 1; for (let i = 0; i < n; i++) { segment = rollPaidSpin(); prize += PAID_SPIN_PRIZES[segment]!; } }
+    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref: kind === "X" || kind === "Y" ? String(prize) : ref, amount });
+    if (ins.error) return { paid: true, me: await dto(sb, row), prize: undefined, segment: undefined };
+    if (kind === "Z") for (const [i, tier] of BUNDLE_TIERS.entries())
+      await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
+    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : "task-listing", amount, Number(row.tg_id), data.memo);
     await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${kind} ${ref} · <b>${kind === "F" ? `${amount / NOT_PER_NATIVE} GRAM` : `${amount} NOT`}</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {
@@ -799,8 +809,9 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
       const mined = row.verified && row.mining_from ? minedNot(serverTier(row.mining_server), new Date(row.mining_from).getTime(), Date.now()) : 0;
       patch = { mining_server: ref, mining_from: row.verified ? new Date().toISOString() : null, not: round(Number(row.not) + mined) };
     }
-    const saved = Object.keys(patch).length ? await save(sb, row, patch as Row) : row;
-    return { paid: true, me: await dto(sb, saved) };
+    let saved = Object.keys(patch).length ? await save(sb, row, patch as Row) : row;
+    if (prize > 0) saved = await creditNot(sb, saved, prize);
+    return { paid: true, me: await dto(sb, saved), prize: kind === "X" || kind === "Y" ? prize : undefined, segment };
   });
 
 /** Both open contests with leaderboards and my score/rank. Prize is shown to

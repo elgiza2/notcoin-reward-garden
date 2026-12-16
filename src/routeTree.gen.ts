@@ -26,6 +26,8 @@ import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public/community/first'
+import { Route as ApiPublicOfferShopBroadcastRouteImport } from './routes/api/public/offer/shop-broadcast'
+import { Route as ApiPublicOfferShopCommunityRouteImport } from './routes/api/public/offer/shop-community'
 import { Route as ApiPublicPayoutRetryRouteImport } from './routes/api/public/payout/retry'
 import { Route as ApiPublicZroBotRouteImport } from './routes/api/public/zro/bot'
 import { Route as ApiPublicZroSetupRouteImport } from './routes/api/public/zro/setup'
@@ -115,6 +117,18 @@ const ApiPublicCommunityFirstRoute = ApiPublicCommunityFirstRouteImport.update({
   path: '/api/public/community/first',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOfferShopBroadcastRoute =
+  ApiPublicOfferShopBroadcastRouteImport.update({
+    id: '/api/public/offer/shop-broadcast',
+    path: '/api/public/offer/shop-broadcast',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicOfferShopCommunityRoute =
+  ApiPublicOfferShopCommunityRouteImport.update({
+    id: '/api/public/offer/shop-community',
+    path: '/api/public/offer/shop-community',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPayoutRetryRoute = ApiPublicPayoutRetryRouteImport.update({
   id: '/api/public/payout/retry',
   path: '/api/public/payout/retry',
@@ -149,6 +163,8 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
+  '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
   '/api/public/zro/setup': typeof ApiPublicZroSetupRoute
@@ -171,6 +187,8 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
+  '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
   '/api/public/zro/setup': typeof ApiPublicZroSetupRoute
@@ -194,6 +212,8 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
+  '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
   '/api/public/zro/setup': typeof ApiPublicZroSetupRoute
@@ -218,6 +238,8 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
+    | '/api/public/offer/shop-broadcast'
+    | '/api/public/offer/shop-community'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
     | '/api/public/zro/setup'
@@ -240,6 +262,8 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
+    | '/api/public/offer/shop-broadcast'
+    | '/api/public/offer/shop-community'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
     | '/api/public/zro/setup'
@@ -262,6 +286,8 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
+    | '/api/public/offer/shop-broadcast'
+    | '/api/public/offer/shop-community'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
     | '/api/public/zro/setup'
@@ -285,6 +311,8 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   WelcomeRoute: typeof WelcomeRoute
   ApiPublicCommunityFirstRoute: typeof ApiPublicCommunityFirstRoute
+  ApiPublicOfferShopBroadcastRoute: typeof ApiPublicOfferShopBroadcastRoute
+  ApiPublicOfferShopCommunityRoute: typeof ApiPublicOfferShopCommunityRoute
   ApiPublicPayoutRetryRoute: typeof ApiPublicPayoutRetryRoute
   ApiPublicZroBotRoute: typeof ApiPublicZroBotRoute
   ApiPublicZroSetupRoute: typeof ApiPublicZroSetupRoute
@@ -411,6 +439,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCommunityFirstRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/offer/shop-broadcast': {
+      id: '/api/public/offer/shop-broadcast'
+      path: '/api/public/offer/shop-broadcast'
+      fullPath: '/api/public/offer/shop-broadcast'
+      preLoaderRoute: typeof ApiPublicOfferShopBroadcastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/offer/shop-community': {
+      id: '/api/public/offer/shop-community'
+      path: '/api/public/offer/shop-community'
+      fullPath: '/api/public/offer/shop-community'
+      preLoaderRoute: typeof ApiPublicOfferShopCommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payout/retry': {
       id: '/api/public/payout/retry'
       path: '/api/public/payout/retry'
@@ -453,6 +495,8 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   WelcomeRoute: WelcomeRoute,
   ApiPublicCommunityFirstRoute: ApiPublicCommunityFirstRoute,
+  ApiPublicOfferShopBroadcastRoute: ApiPublicOfferShopBroadcastRoute,
+  ApiPublicOfferShopCommunityRoute: ApiPublicOfferShopCommunityRoute,
   ApiPublicPayoutRetryRoute: ApiPublicPayoutRetryRoute,
   ApiPublicZroBotRoute: ApiPublicZroBotRoute,
   ApiPublicZroSetupRoute: ApiPublicZroSetupRoute,
