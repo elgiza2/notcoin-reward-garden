@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_SPLIT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedNot, payoutGate, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_SPLIT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -9,24 +9,7 @@ describe("payout pool", () => {
   });
 });
 
-describe("payout gate (fee headroom)", () => {
-  it("sends Hamza's stuck withdrawals: profit 0.08, pool 0.008, reserved 0.000361", () => {
-    // Regression: the old 0.01 fee reserve exceeded headroom 0.007639 and
-    // silently skipped every send. Realistic fee is 0.002.
-    expect(PAYOUT_FEE_NOT).toBe(0); // no withdrawal fee
-    const pool = poolState(0.08, 0, 0.000361);
-    expect(pool).toMatchObject({ poolTotal: 0.008, available: 0.007639 });
-    expect(payoutGate(pool)).toMatchObject({ covered: true, headroom: 0.007639, feeNeeded: 0, shortfall: 0 });
-  });
-  it("fee is consumed once per actual send, shrinking the pool", () => {
-    // After one send of 0.000106 + 0.002 fee: paid moves out of reserved.
-    const pool = poolState(0.08, 0.000106, 0.000255, 0.002);
-    expect(pool.poolTotal).toBe(0.006);
-    expect(payoutGate(pool).covered).toBe(true); // headroom 0.005639
-    // Pool exhausted by amounts+fees: gate closes with a logged shortfall.
-    const dry = poolState(0.08, 0.005, 0.001, 0.002);
-    expect(payoutGate(dry).covered).toBe(true); // fee is 0, gate needs no headroom
-  });
+describe("payout (no pool gate)", () => {
   it("stuck processing detection by claim marker", () => {
     const now = Date.parse("2026-12-15T08:30:00Z");
     expect(isStuckProcessing({ payout_error: "sending since 2026-12-15T08:29:00.000Z" }, now)).toBe(false);

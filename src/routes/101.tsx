@@ -177,7 +177,7 @@ function Pool() {
         </div>
         {q.data?.liabilities?.alert && (
           <p className="mt-3 rounded-[20px] bg-destructive/10 p-3 text-xs font-bold text-destructive">
-            تنبيه: أرصدة المستخدمين أكبر من الصندوق — السحوبات هتقف عند حد الصندوق لحد ما الأرباح تكبر. ما تزودش مكافآت دلوقتي.
+            تنبيه محاسبي بس: أرصدة المستخدمين أكبر من الصندوق — السحب مش بيقف على الصندوق، بيقف بس لو محفظة الدفع فاضية.
           </p>
         )}
         <div className="surface mt-3 flex gap-2 rounded-[20px] p-3">
@@ -199,10 +199,7 @@ function Pool() {
                 <p dir="ltr" className="text-start font-display text-sm font-extrabold">{Number(w.amount)} {String(w.coin).toUpperCase()}</p>
                 <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">{w.tg_id} · {w.address}</p>
                 {w.risk_reasons && <p className="text-[11px] font-bold text-destructive">مراجعة ({w.risk_score}): {w.risk_reasons}</p>}
-                {!w.risk_reasons && Number(w.amount) > (pool?.available ?? 0) && (
-                  <p className="text-[11px] font-bold text-destructive">مستني: الصندوق المتاح ({pool?.available ?? 0} NOT) مش مكفي المبلغ — سجّل أرباح أو ادفع يدويًا</p>
-                )}
-                {!w.risk_reasons && Number(w.amount) <= (pool?.available ?? 0) && (
+                                {!w.risk_reasons && (
                   <p className="text-[11px] font-bold text-destructive">مستني: الإرسال التلقائي فشل (محفظة الدفع/الرصيد) — راجع الأسرار واشحن المحفظة</p>
                 )}
                 {w.payout_error && <p dir="ltr" className="text-start text-[11px] font-bold text-destructive">payout_error: {w.payout_error}</p>}

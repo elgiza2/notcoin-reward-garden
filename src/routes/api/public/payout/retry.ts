@@ -1,5 +1,5 @@
 // Keyed payout retry: sends the OLDEST pending withdrawal through the
-// normal gates (fraud verdict, pool, owner bypass) and returns the exact
+// normal gates (fraud verdict; wallet balance only, no pool gate) and returns the exact
 // result, so we can trigger + verify a real payout ourselves after publish
 // (Hamza 2026-12-15: «جرب تسحب الاول واتأكد بنفسك»).
 //   POST /api/public/payout/retry   header: x-retry-key: sha256("nrg-payout-retry:" + NRG_BOT_TOKEN)

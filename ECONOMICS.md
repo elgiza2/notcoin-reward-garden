@@ -58,7 +58,7 @@ no clawback — but no new free figures are issued.
 
 ## Pool gate warning (unchanged, needs Hamza's decision)
 
-Withdrawals are hard-capped by the internal pool = 10% of logged profit.
+Withdrawals have NO pool gate (removed 2026-12-16): gated only by payout wallet balance. Pool = admin accounting only.
 Ad revenue is only logged manually in /101. If gross ad revenue is
 logged as profit, the pool covers 10% of it while rewards above pay out
 ~34% of low-end revenue — balances will queue at withdrawal even though

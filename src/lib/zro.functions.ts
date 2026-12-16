@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  isStuckProcessing, minedNot, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -410,9 +410,9 @@ async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
   return aiReview(facts, scoreReview(facts));
 }
 
-/** NOT withdrawals, no minimum. Auto-paid on-chain when the internal pool
-    covers the amount; otherwise (or on send failure) it stays pending for
-    the admin queue. Pool numbers never leak to the UI. */
+/** NOT withdrawals, no minimum. Auto-paid on-chain gated ONLY by the
+    payout wallet balance; on send failure it stays pending for retry.
+    No pool/profit gate. Pool numbers never leak to the UI. */
 export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ amount: number }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
@@ -437,8 +437,7 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
         risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null, review_verdict: review.verdict,
       } as any).eq("id", w.data.id);
     } catch (e) { console.error("withdrawal review failed, row stays pending", e); }
-    // Gate + send (pool re-checked after reserving, so parallel withdrawals
-    // can't overcommit it). Every skip reason is logged to payout_error.
+    // Send (wallet-balance gate only). Every skip reason is logged.
     let paid = false;
     try {
       ({ paid } = await tryAutoPayout(sb, {
@@ -555,14 +554,10 @@ export async function postWithdrawalProof(sb: Sb, id: string, tg: number | null,
 }
 
 export type PayoutTry = { paid: boolean; skipped?: string };
-/** Full auto-payout gate for one pending (already pool-reserved) withdrawal:
-    fraud verdict, then pool headroom for this send's fee, then the send.
-    EVERY skip is written to payout_error with admin-only numbers — a pending
-    withdrawal must never sit unexplained. `ownerOverride` (admin retry)
-    bypasses the fraud hold only. The owner's own withdrawals (Hamza,
-    2026-12-15: «شغل السحب علطول حتي لو برا الصندوق») bypass the pool gate
-    entirely — fraud review and payout-wallet balance still apply; normal
-    users keep full pool protection. */
+/** Full auto-payout for one pending withdrawal: fraud verdict, then the
+    send. NO pool gate for anyone (Hamza 2026-12-16) — the only balance
+    gate is the payout wallet itself in sendNotPayout. EVERY skip is
+    written to payout_error. `ownerOverride` bypasses the fraud hold. */
 export async function tryAutoPayout(
   sb: Sb,
   w: { id: string; tg_id?: number | null; address: string; amount: number; review_verdict?: string | null; risk_score?: number | null },
@@ -584,8 +579,8 @@ export async function tryAutoPayout(
   return { paid: await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null) };
 }
 
-/** Retry own pending approved withdrawals (wallet page load). Pool
-    protection applies (owner's own rows bypass it); stuck processing rows
+/** Retry own pending approved withdrawals (wallet page load). No pool
+    gate; stuck processing rows
     (sending >2 min) are recovered first,
     and every skip reason is logged to payout_error. */
 export const zroRetryWithdrawals = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)

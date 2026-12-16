@@ -44,8 +44,8 @@ export function offerClaimTier(n: number): { at: number; not: number } | null {
 /** Price of listing your own task for 24 hours, in NOT. */
 export const TASK_LISTING_NOT = 3000;
 
-/** Share of every profit NOT that funds real payouts: 10 profit -> 1 payout.
- *  Internal only — never shown in the user-facing UI (admin /101 only). */
+/** Accounting share for admin /101 + contest prizes only. NOT a payout
+ *  gate: withdrawals never wait for logged profit (Hamza 2026-12-16). */
 export const POOL_SHARE = 0.1;
 /** Contest prize cap per contest per 14-day cycle, in NOT. */
 export const CONTEST_PRIZE_CAP_NOT = 10_000;
@@ -68,7 +68,7 @@ export type ServerTier = { id: string; name: string; figure: string; series: str
  *  Rates rebalanced 2026-12-15 (economics recalculation): every paid tier
  *  pays back in ~21 days of mining (was 4.7-17 days — the big tiers mined
  *  600 NOT/day against a 10%-of-profit payout pool, pure loss). Actual
- *  payouts remain hard-capped by the pool gate regardless of balances. */
+ *  payouts are gated only by the payout wallet balance. */
 export const SERVERS: ServerTier[] = [
   { id: "s0", name: "BUBBLE", figure: "bubble", series: "CANDY", set: "Starter Set", color: "#F2479B", priceNot: 0, priceGram: 0, ratePerHour: 0.02, storageHours: 24 },
   { id: "s1", name: "KAI", figure: "kai", series: "STREET", set: "Starter Set", color: "#F03700", priceNot: 1500, priceGram: 0.5, ratePerHour: 0.05, storageHours: 24 },
@@ -110,17 +110,9 @@ export function poolState(totalProfit: number, paidOut: number, reserved: number
   };
 }
 
-/** Can one already-reserved withdrawal be sent now? Its amount is inside
-    `reserved`, so the pool only needs headroom for THIS send's network fee —
-    counted once per actual send, never once per pending request. */
-export function payoutGate(pool: PoolState) {
-  const headroom = round(pool.poolTotal - pool.paidOut - pool.reserved);
-  return {
-    covered: headroom >= PAYOUT_FEE_NOT,
-    headroom, feeNeeded: PAYOUT_FEE_NOT,
-    shortfall: round(Math.max(0, PAYOUT_FEE_NOT - headroom)),
-  };
-}
+/** NO pool gate (Hamza 2026-12-16): withdrawals are gated only by the
+    payout wallet balance (NOT + native gas) in payout.server.ts. Pool
+    numbers below are admin-only accounting and never block a send. */
 
 /** Prize for ONE contest: up to 10,000 NOT, never more than 5% of period
  *  profit — both contests together stay inside the 10% payout share. */
