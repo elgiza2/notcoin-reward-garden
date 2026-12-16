@@ -20,10 +20,13 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const { set } = useZro();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = () => act(() => zroTasks({ data: { initData: initData() } })).then((t) => t && setTasks(t as Task[]));
+  const [loading, setLoading] = useState(true);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const [adDone, setAdDone] = useState(0);
+  const load = () => { setLoading(true); act(() => zroTasks({ data: { initData: initData() } })).then((t) => { if (t) setTasks(t as Task[]); setLoading(false); }); };
   useEffect(() => { load(); }, []);
   const claim = async (t: Task) => {
-    if (t.url) window.open(t.url, "_blank");
+    if (t.url && !opened.has(t.id)) { window.open(t.url, "_blank"); setOpened(new Set(opened).add(t.id)); toast("Finish it, then tap Verify"); return; }
     setBusy(t.id);
     const me = await act(() => zroClaimTask({ data: { initData: initData(), taskId: t.id } }));
     if (me) { set(me); toast(`+${t.rewardNot} NOT`); load(); }
@@ -34,7 +37,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
     const ad = await showAd();
     if (ad) {
       const me = await act(() => zroAd({ data: { initData: initData(), purpose: "task", clicked: ad.clicked } }));
-      if (me) { set(me as never); toast("+3 NOT"); }
+      if (me) { set(me as never); toast("+3 NOT"); setAdDone(adDone + 1); }
     }
     setBusy(null);
   };
@@ -47,7 +50,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
       </div>
       <Section title="Sponsored">
         <div className="flex flex-col gap-2">
-          {Array.from({ length: 10 }, (_, i) => (
+          {Array.from({ length: 10 }, (_, k) => { const i = adDone + k; return (
             <div key={i} className="surface flex items-center gap-3 rounded-[20px] p-3">
               <img src={ICONS.tv} alt="" className="h-11 w-11 object-contain" />
               <p className="flex-1 truncate font-display text-sm font-bold">Watch a sponsored ad</p>
@@ -57,12 +60,14 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
                 {busy === `ad-${i}` ? "…" : "Start"}
               </button>
             </div>
-          ))}
+          ); })}
         </div>
+        {adDone > 0 && <p className="text-center text-xs font-bold text-muted-foreground">{adDone} sponsored tasks done — a fresh one appears each time</p>}
       </Section>
       <Section title="Quests">
         <div className="flex flex-col gap-2">
-          {tasks.length === 0 && <p className="surface rounded-[20px] p-4 text-center text-sm text-muted-foreground">No quests right now — sponsored tasks above always pay.</p>}
+          {loading && <p className="surface animate-pulse rounded-[20px] p-4 text-center text-sm font-bold">Loading quests…</p>}
+          {!loading && tasks.length === 0 && <p className="surface rounded-[20px] p-4 text-center text-sm text-muted-foreground">No quests right now — sponsored tasks above always pay.</p>}
           {tasks.map((t) => (
             <div key={t.id} className="surface flex items-center gap-3 rounded-[20px] p-3">
               <img src={t.done ? ICONS.check : ICONS.tasks} alt="" className="h-11 w-11 object-contain" />
@@ -70,7 +75,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
               <span className="figgo-chip flex items-center gap-1 text-xs">+{t.rewardNot} <img src={NOT_ICON} alt="" className="h-4 w-4 rounded-full object-cover" /></span>
               <button type="button" disabled={t.done || busy !== null} onClick={() => claim(t)}
                 className="btn-glossy btn-accent pressable rounded-full px-4 py-2 font-display text-sm font-extrabold disabled:opacity-50">
-                {t.done ? "Done" : busy === t.id ? "…" : "Verify"}
+                {t.done ? "Done" : busy === t.id ? "…" : t.url && !opened.has(t.id) ? "Open" : "Verify"}
               </button>
             </div>
           ))}

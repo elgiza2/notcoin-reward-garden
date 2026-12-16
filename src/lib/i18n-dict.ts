@@ -1143,5 +1143,16 @@ const DICT: Record<string, { en: string; ru: string; fa: string }> = {
  "العرض خلص": {"en": "The offer has ended", "ru": "Предложение закончилось", "fa": "پیشنهاد تمام شد"},
  "لسه موصلتش لأول مستوى (10 إحالات موثقة)": {"en": "You have not reached the first tier yet (10 verified referrals)", "ru": "Вы ещё не достигли первого уровня (10 подтверждённых приглашений)", "fa": "هنوز به سطح اول نرسیده‌ای (۱۰ دعوت تأییدشده)"},
  "؟": {"en": "?", "ru": "?", "fa": "؟"},
+ "الشخصيات بتتشري بـGRAM بس، NOT للسحب بس": {"en": "Figures are bought with GRAM only, NOT is for withdrawal only", "ru": "Figures are bought with GRAM only, NOT is for withdrawal only", "fa": "Figures are bought with GRAM only, NOT is for withdrawal only"},
+ "تعذر تحميل لوحة الأدمن": {"en": "Could not load the admin panel", "ru": "Could not load the admin panel", "fa": "Could not load the admin panel"},
+ "بنحمل المهام…": {"en": "Loading tasks…", "ru": "Loading tasks…", "fa": "Loading tasks…"},
+ "تعذر التحميل — حاول تاني": {"en": "Could not load — try again", "ru": "Could not load — try again", "fa": "Could not load — try again"},
+ "مفيش مهام لسه، اعمل أول مهمة": {"en": "No tasks yet, create the first one", "ru": "No tasks yet, create the first one", "fa": "No tasks yet, create the first one"},
+ "المبلغ أكبر من رصيدك": {"en": "Amount is more than your balance", "ru": "Amount is more than your balance", "fa": "Amount is more than your balance"},
+ "اكتب مبلغ السحب": {"en": "Enter the withdrawal amount", "ru": "Enter the withdrawal amount", "fa": "Enter the withdrawal amount"},
+ "اتنسخ عنوان محفظتك — ابعت عليه GRAM لشراء الشخصيات": {"en": "Wallet address copied — send GRAM to it to buy figures", "ru": "Wallet address copied — send GRAM to it to buy figures", "fa": "Wallet address copied — send GRAM to it to buy figures"},
+ "بنحمل سجل السحب…": {"en": "Loading withdrawal history…", "ru": "Loading withdrawal history…", "fa": "Loading withdrawal history…"},
+ "السحب بلا حد أدنى وبدون رسوم، وبيتبعت تلقائيًا على محفظتك.": {"en": "No minimum and no fees, sent automatically to your wallet.", "ru": "No minimum and no fees, sent automatically to your wallet.", "fa": "No minimum and no fees, sent automatically to your wallet."},
+ "نسخ العنوان": {"en": "Copy address", "ru": "Copy address", "fa": "Copy address"},
 };
 export default DICT;

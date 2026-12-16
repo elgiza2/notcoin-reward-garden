@@ -6,7 +6,7 @@ import { act, initData, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
 import { FAR_CROWD, SERVER_IMAGES, ICONS, NOT_ICON, GRAM_ICON } from "@/lib/zro-assets";
 import { formatNot } from "@/lib/zro-format";
-import { MERGE_COST, RARITY, SERVERS } from "@/lib/nrg-economy";
+import { MERGE_COST, RARITY, SERVERS, SET_BONUS } from "@/lib/nrg-economy";
 import { zroBuyFigure, zroMerge, zroMiningClaim } from "@/lib/zro.functions";
 import { usePay } from "@/hooks/use-pay";
 
@@ -54,6 +54,8 @@ export default function MinePage() {
       <div className="surface flex flex-col gap-3 rounded-[28px] p-5 text-center">
         <p className="text-xs text-muted-foreground">NOT mined by your collection, ready to collect</p>
         <p dir="ltr" className="font-display text-4xl font-extrabold tabular-nums text-accent">{pending.toFixed(2)}</p>
+        {owned === 0 && <p className="text-sm font-bold">No figures yet — get BUBBLE free below or open a blind box to start mining.</p>}
+        {owned > 0 && pending <= 0 && <p className="text-xs text-muted-foreground">Your figures are mining. Come back soon to collect.</p>}
         <button type="button" disabled={busy || pending <= 0} onClick={claim}
           className="btn-glossy btn-accent pressable flex h-14 items-center justify-center rounded-full font-display text-lg font-extrabold disabled:opacity-60">
           Collect NOT
@@ -62,6 +64,19 @@ export default function MinePage() {
           <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a blind box{me?.dailyBox ? " — daily box ready!" : ""}
         </Link>
       </div>
+      <Section title="Sets bonus">
+        <div className="surface flex flex-col gap-2 rounded-[24px] p-4">
+          {Object.entries(SET_BONUS).map(([set, bonus]) => {
+            const tiers = SERVERS.map((sv, i) => (sv.set === set ? i : -1)).filter((i) => i >= 0);
+            const have = tiers.filter((i) => (counts[i] ?? 0) > 0).length;
+            return <div key={set} className="flex items-center gap-3">
+              <p className="flex-1 font-display text-sm font-extrabold">{set}</p>
+              <p className="text-xs font-bold text-muted-foreground">{have}/{tiers.length} figures</p>
+              <span className="figgo-chip text-xs">{have === tiers.length ? `+${bonus * 100}% active` : `+${bonus * 100}% when complete`}</span>
+            </div>;
+          })}
+        </div>
+      </Section>
       <Section title="Buy figures">
         <div className="grid grid-cols-2 gap-3">
           {SERVERS.map((sv, i) => {

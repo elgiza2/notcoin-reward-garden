@@ -38,7 +38,7 @@ export function useZro() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ME_KEY, queryFn: async () => zroMe({ data: { initData: await waitInitData() } }), retry: 3, staleTime: 30_000 });
   const set = useCallback((m: ZroMe) => qc.setQueryData(ME_KEY, m), [qc]);
-  return { me: q.data ?? null, set };
+  return { me: q.data ?? null, set, loading: q.isLoading, error: q.error, refetch: q.refetch };
 }
 
 /** Runs a server action and shows its Arabic error message as a toast. */

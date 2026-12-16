@@ -23,7 +23,7 @@ async function hmac(key: BufferSource, msg: string) {
 }
 
 export async function verifyUser(initData: string): Promise<{ user: TgUser; ref: number | null }> {
-  const token = process.env["NRG_BOT_TOKEN"];
+  const token = process.env["NRG_BOT_TOKEN"]?.trim();
   if (!initData) {
     // Browser preview only (outside Telegram): a fixed test player. Never in the published app.
     if (process.env["NODE_ENV"] !== "production") return { user: { id: PREVIEW_PLAYER_ID, first_name: "Player" }, ref: null };
@@ -33,6 +33,7 @@ export async function verifyUser(initData: string): Promise<{ user: TgUser; ref:
   const params = new URLSearchParams(initData);
   const hash = params.get("hash") ?? "";
   params.delete("hash");
+  params.delete("signature"); // Ed25519 third-party field, not part of HMAC check string
   const check = [...params.entries()].map(([k, x]) => `${k}=${x}`).sort().join("\n");
   const secret = await hmac(new TextEncoder().encode("WebAppData"), token);
   const sig = [...(await hmac(secret, check))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -598,7 +599,7 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
     const { data: t } = await sb.from("nrg_tasks").select("*").eq("id", data.taskId).eq("active", true).maybeSingle();
     if (!t || (t.expires_at && new Date(t.expires_at) <= new Date())) throw new Error("المهمة مش موجودة");
     if (t.chat_id) {
-      const token = process.env["NRG_BOT_TOKEN"];
+      const token = process.env["NRG_BOT_TOKEN"]?.trim();
       const r = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(t.chat_id)}&user_id=${row.tg_id}`);
       const j = (await r.json()) as { ok: boolean; result?: { status: string } };
       // If the bot isn't admin there Telegram refuses; then we can't check and we trust the tap.
@@ -695,7 +696,7 @@ export const OWNER_USERNAMES = ["eigiza", "torker", "torekr"];
 
 async function notifyOwners(html: string) {
   try {
-    const token = process.env["NRG_BOT_TOKEN"];
+    const token = process.env["NRG_BOT_TOKEN"]?.trim();
     const sb = await db();
     const { data } = await sb.from("nrg_users").select("tg_id,username").not("username", "is", null);
     const ids = [...new Set([...OWNER_TG_IDS,

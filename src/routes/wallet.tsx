@@ -3,7 +3,6 @@ import { toast } from "@/lib/notify";
 import { dateLocale } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
-import ActivationCard from "@/components/zro/ActivationCard";
 import { act, initData, useZro } from "@/hooks/use-zro";
 import { NOT_ICON, ICONS, WALLET_ICON } from "@/lib/zro-assets";
 import { formatNot } from "@/lib/zro-format";
@@ -30,10 +29,11 @@ function WalletPage() {
   const [sheet, setSheet] = useState(false);
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [histLoading, setHistLoading] = useState(true);
   const [history, setHistory] = useState<Array<{ id: string; amount: number; status: string; reason: string | null; createdAt: string; txHash: string | null }>>([]);
 
   const loadHistory = () => {
-    act(() => zroWithdrawals({ data: { initData: initData() } })).then((rows) => rows && setHistory(rows));
+    act(() => zroWithdrawals({ data: { initData: initData() } })).then((rows) => { if (rows) setHistory(rows); setHistLoading(false); });
   };
   useEffect(() => {
     loadHistory();
@@ -48,7 +48,10 @@ function WalletPage() {
     }
   }, [wallet.address, me?.wallet]);
 
+  const amt = Number(amount);
+  const amtError = !amount ? "" : !(amt > 0) ? "اكتب مبلغ صحيح" : amt > (me?.not ?? 0) ? "المبلغ أكبر من رصيدك" : !wallet.address && !me?.wallet ? "اربط محفظتك الأول" : "";
   const withdraw = async () => {
+    if (amtError || !(amt > 0)) { toast(amtError || "اكتب مبلغ السحب"); return; }
     setBusy(true);
     const m = await act(() => zroWithdraw({ data: { initData: initData(), amount: Number(amount) } }));
     if (m) {
@@ -70,8 +73,7 @@ function WalletPage() {
         </p>
       </div>
 
-      {me && !me.verified && <ActivationCard />}
-
+      
       {!wallet.address && (
         <button type="button" onClick={wallet.connect} className="btn-glossy btn-invite pressable flex h-14 items-center justify-center rounded-[20px] font-display text-base font-bold">
           ربط المحفظة
@@ -82,7 +84,7 @@ function WalletPage() {
         <button type="button" onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
           <img src={ICONS.share} alt="" className="h-7 w-7 object-contain" /> سحب
         </button>
-        <button type="button" onClick={wallet.address ? () => toast("المحفظة مربوطة، أي دفع بيتم منها على طول") : wallet.connect} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
+        <button type="button" onClick={wallet.address ? async () => { try { await navigator.clipboard.writeText(wallet.address!); toast("اتنسخ عنوان محفظتك — ابعت عليه GRAM لشراء الشخصيات"); } catch { toast(wallet.address!); } } : wallet.connect} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
           <img src={ICONS.wallet} alt="" className="h-7 w-7 object-contain" /> إيداع
         </button>
       </div>
@@ -100,7 +102,8 @@ function WalletPage() {
 
       <Section title="سجل السحب">
         <div className="surface flex flex-col divide-y divide-border rounded-[24px] px-4">
-          {history.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">لسه ما سحبتش حاجة</p>}
+          {histLoading && <p className="py-4 text-center text-xs font-bold text-muted-foreground">بنحمل سجل السحب…</p>}
+          {!histLoading && history.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">لسه ما سحبتش حاجة</p>}
           {history.map((w) => {
             const label = w.status === "paid" ? "وصل ✓"
               : w.status === "rejected" ? "اترفض ورجع الرصيد"
@@ -141,8 +144,12 @@ function WalletPage() {
               <button type="button" aria-label="إغلاق" onClick={() => setSheet(false)} className="surface pressable grid h-9 w-9 place-items-center rounded-full"><span className="font-display text-lg font-extrabold">×</span></button>
             </div>
             <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.0" className="surface h-12 rounded-2xl px-4 text-right font-display text-lg font-bold outline-none" />
-            <p className="text-xs text-muted-foreground">السحب بلا حد أدنى، وبيتبعت تلقائيًا على محفظتك المربوطة.</p>
-            <button type="button" disabled={busy} onClick={withdraw} className="btn-glossy btn-accent pressable mb-2 h-12 rounded-full font-display text-lg font-extrabold">اسحب</button>
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>السحب بلا حد أدنى وبدون رسوم، وبيتبعت تلقائيًا على محفظتك.</span>
+              <button type="button" onClick={() => setAmount(String(me?.not ?? 0))} className="font-display font-extrabold text-accent underline">الكل ({formatNot(me?.not ?? 0)})</button>
+            </div>
+            {amtError && <p className="text-xs font-bold text-destructive">{amtError}</p>}
+            <button type="button" disabled={busy || !(amt > 0) || !!amtError} onClick={withdraw} className="btn-glossy btn-accent pressable mb-2 h-12 rounded-full font-display text-lg font-extrabold">اسحب</button>
           </div>
         </div>
       )}

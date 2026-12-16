@@ -68,7 +68,7 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
     <ZroPage embedded={embedded}>
       <div className="figgo-card relative overflow-hidden rounded-[24px] bg-[#7A35E0] p-5 text-center">
         <p dir="ltr" className="figgo-word text-[44px] leading-none">SPIN & WIN</p>
-        <p className="figgo-chip mt-2 text-xs">One free spin every day. Win up to 0.01 NOT.</p>
+        <p className="figgo-chip mt-2 text-xs">One free spin every day. Win up to 30 NOT.</p>
         <div className="relative mx-auto mt-4 h-64 w-64">
           <div className="absolute left-1/2 top-[-6px] z-10 -translate-x-1/2 text-2xl text-black">▼</div>
           <div

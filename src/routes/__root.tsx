@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { waitInitData } from "@/hooks/use-zro";
+import { initData, waitInitData } from "@/hooks/use-zro";
 import { zroMe } from "@/lib/zro.functions";
 import {
   Outlet,
@@ -154,6 +154,7 @@ function TelegramChrome() {
     let stop = false;
     const check = () => {
       if (stop) return true;
+      initData(); // capture+cache before any navigation strips the hash
       const sp = parseStartParam({
         sdkStartParam: (window as any).Telegram?.WebApp?.initDataUnsafe?.start_param,
         search: window.location.search, hash: window.location.hash,

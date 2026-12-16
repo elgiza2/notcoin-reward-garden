@@ -47,7 +47,7 @@ function WelcomePage() {
   const last = tab === TABS.length - 1;
   const next = () => {
     if (!last) return setTab(tab + 1);
-    localStorage.setItem("zro_welcomed", "1");
+    try { localStorage.setItem("zro_welcomed", "1"); } catch {}
     navigate({ to: "/" });
   };
   const t = TABS[tab]!;
@@ -68,6 +68,7 @@ function WelcomePage() {
             className={`h-2 rounded-full transition-all ${i === tab ? "w-7 bg-foreground" : "w-2 bg-foreground/25"}`} />
         ))}
       </div>
+      {!last && <button type="button" onClick={() => { try { localStorage.setItem("zro_welcomed", "1"); } catch {} navigate({ to: "/" }); }} className="mb-2 font-display text-sm font-bold text-muted-foreground underline">Skip</button>}
       <button type="button" onClick={next} disabled={last && progress < 1}
         className="btn-glossy btn-invite pressable mb-6 flex h-14 items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold disabled:opacity-70">
         {last ? (progress < 1 ? `بنجهز التطبيق ${Math.round(progress * 100)}%` : "يلا نبدأ") : "التالي"}

@@ -18,9 +18,10 @@ const EMPTY: Task = { title: "", url: "", chat_id: "", active: true };
 
 function AdminPage() {
   const me = useQuery({ queryKey: ["zro-admin-me"], queryFn: () => adminMe({ data: { initData: initData() } }) });
-  if (me.isLoading) return <ZroPage><p className="text-center text-sm text-muted-foreground">…</p></ZroPage>;
+  if (me.isLoading) return <ZroPage gate={false}><p className="surface animate-pulse rounded-[20px] p-6 text-center font-display font-bold">Loading admin…</p></ZroPage>;
+  if (me.isError) return <ZroPage gate={false}><div className="surface rounded-[20px] p-5 text-center"><p className="font-bold">تعذر تحميل لوحة الأدمن</p><button type="button" onClick={() => me.refetch()} className="btn-glossy btn-accent pressable mt-3 rounded-full px-5 py-2 font-display font-bold">حاول تاني</button></div></ZroPage>;
   if (!me.data?.role) return (
-    <ZroPage>
+    <ZroPage gate={false}>
       <div className="surface flex flex-col items-center gap-3 rounded-[20px] p-5 text-center">
         <p className="text-sm text-muted-foreground">لوحة الأدمن بتفتح من تيليجرام بس علشان نتأكد إنك المالك.</p>
         <a href="https://t.me/tuoisbot?startapp=101" className="btn-glossy btn-invite pressable rounded-full px-5 py-2.5 font-display text-sm font-bold">افتح لوحة الأدمن من تيليجرام</a>
@@ -28,7 +29,7 @@ function AdminPage() {
     </ZroPage>
   );
   return (
-    <ZroPage>
+    <ZroPage gate={false}>
       <p dir="ltr" className="pb-1 text-center text-[11px] text-muted-foreground">Not Garden admin · {me.data.version}</p>
       {me.data.role === "owner" && <><Stats /><Pool /></>}
       <Tasks />
@@ -72,7 +73,7 @@ function Stats() {
         <div className="surface flex flex-col gap-2 rounded-[20px] p-3">
           <div className="flex gap-2">
             <input value={name} onChange={(e) => setName(e.target.value)} dir="ltr" placeholder="@username" className="min-w-0 flex-1 rounded-2xl bg-muted px-3 py-2 text-sm outline-none" />
-            <button type="button" onClick={() => name && setAdmin(name)} className="btn-glossy btn-invite pressable rounded-full px-4 font-display text-sm font-bold">أضف</button>
+            <button type="button" disabled={!name.trim()} onClick={() => name.trim() && setAdmin(name.trim())} className="btn-glossy btn-invite pressable rounded-full px-4 font-display text-sm font-bold">أضف</button>
           </div>
           {(d?.admins ?? []).map((a: any) => (
             <div key={a.tg_id} className="flex items-center justify-between text-sm">
@@ -112,7 +113,7 @@ function Tasks() {
           <p className="text-xs text-muted-foreground">مكافأة كل مهمة ثابتة: 3 NOT</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> ظاهرة</label>
           <div className="flex gap-2">
-            <button type="button" onClick={save} className="btn-glossy btn-success pressable flex-1 rounded-full py-2 font-display text-sm font-bold">احفظ</button>
+            <button type="button" disabled={!edit.title.trim() || !edit.url.trim()} onClick={save} className="btn-glossy btn-success pressable flex-1 rounded-full py-2 font-display text-sm font-bold">احفظ</button>
             <button type="button" onClick={() => setEdit(null)} className="surface pressable flex-1 rounded-full py-2 font-display text-sm font-bold">إلغاء</button>
           </div>
         </div>
@@ -120,6 +121,9 @@ function Tasks() {
         <button type="button" onClick={() => setEdit({ ...EMPTY })} className="btn-glossy btn-invite pressable w-full rounded-full py-2.5 font-display text-sm font-bold">مهمة جديدة</button>
       )}
       <div className="surface mt-3 flex flex-col divide-y divide-border rounded-[20px] px-3">
+        {q.isLoading && <p className="py-3 text-center text-xs text-muted-foreground">بنحمل المهام…</p>}
+        {q.isError && <button type="button" onClick={() => q.refetch()} className="py-3 font-display text-sm font-bold underline">تعذر التحميل — حاول تاني</button>}
+        {q.data && q.data.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">مفيش مهام لسه، اعمل أول مهمة</p>}
         {(q.data ?? []).map((t: any) => (
           <div key={t.id} className="flex items-center gap-2 py-2.5">
             <div className="min-w-0 flex-1">
@@ -178,7 +182,7 @@ function Pool() {
         )}
         <div className="surface mt-3 flex gap-2 rounded-[20px] p-3">
           <input value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" inputMode="decimal" placeholder="أرباح إعلانات NOT" className="min-w-0 flex-1 rounded-2xl bg-muted px-3 py-2 text-sm outline-none" />
-          <button type="button" onClick={addProfit} className="btn-glossy btn-invite pressable rounded-full px-4 font-display text-sm font-bold">سجّل ربح</button>
+          <button type="button" disabled={!(Number(amount) > 0)} onClick={addProfit} className="btn-glossy btn-invite pressable rounded-full px-4 font-display text-sm font-bold">سجّل ربح</button>
         </div>
       </Section>
       <Section title="قناة إثبات السحوبات">

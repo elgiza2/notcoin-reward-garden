@@ -14,11 +14,27 @@ export function Wordmark() {
 }
 
 /** Shell for every page: wordmark on top, profile row, scrolling content. */
-export default function ZroPage({ children, profile = true, embedded = false }: { children: ReactNode; profile?: boolean; embedded?: boolean }) {
+export default function ZroPage({ children, profile = true, embedded = false, gate = true }: { children: ReactNode; profile?: boolean; embedded?: boolean; gate?: boolean }) {
   const [user, setUser] = useState<TelegramUserInfo | null>(null);
   useEffect(() => setUser(getTelegramUserSync()), []);
-  const { me } = useZro();
+  const { me, loading, error, refetch } = useZro();
   if (embedded) return <div className="flex flex-col gap-4">{children}</div>;
+  if (gate && loading && !me) return (
+    <div className="pt-tg-safe mx-auto flex min-h-screen max-w-[430px] flex-col gap-4 px-4 pb-32">
+      <Wordmark />
+      <div className="surface animate-pulse rounded-[24px] p-8 text-center font-display font-extrabold">Loading your figures…</div>
+      <div className="grid grid-cols-2 gap-3">{[0,1,2,3].map(i=><div key={i} className="surface h-40 animate-pulse rounded-[24px]" />)}</div>
+    </div>);
+  if (gate && error && !me) return (
+    <div className="pt-tg-safe mx-auto flex min-h-screen max-w-[430px] flex-col gap-4 px-4 pb-32">
+      <Wordmark />
+      <div className="surface flex flex-col items-center gap-3 rounded-[24px] p-6 text-center">
+        <p className="font-display text-lg font-extrabold">Could not load your account</p>
+        <p className="text-sm text-muted-foreground">Open FIGGO Mine from Telegram, or try again.</p>
+        <button type="button" onClick={() => refetch()} className="btn-glossy btn-accent pressable rounded-full px-6 py-3 font-display font-extrabold">Try again</button>
+        <a href="https://t.me/tuoisbot" className="font-display text-sm font-bold underline">Open in Telegram</a>
+      </div>
+    </div>);
   return (
     <div className="pt-tg-safe mx-auto flex min-h-screen max-w-[430px] flex-col gap-4 px-4 pb-32">
       <Wordmark />
