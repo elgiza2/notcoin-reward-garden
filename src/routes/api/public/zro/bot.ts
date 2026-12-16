@@ -130,7 +130,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           const w = welcome(esc(from.first_name ?? ""), fancy, from.id);
           return fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ chat_id: msg.chat.id, parse_mode: "HTML", photo: `${SITE}/figgo-start.jpg`, caption: w.text, reply_markup: w.reply_markup }),
+            body: JSON.stringify({ chat_id: msg.chat.id, parse_mode: "HTML", photo: `${SITE}/figgo-start.jpg?v=13`, caption: w.text, reply_markup: w.reply_markup }),
           });
         };
         const r = await send(true);
