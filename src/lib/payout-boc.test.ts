@@ -44,7 +44,7 @@ describe("buildPayoutExternal BOC structure", () => {
       const relaxed = loadMessageRelaxed(inner);
       expect(relaxed.info.type).toBe("internal");
       expect((relaxed.info as any).dest.equals(Address.parse(DEST))).toBe(true);
-      expect((relaxed.info as any).value.coins).toBe(50000000n); // 0.05 native gas for jetton transfer
+      expect((relaxed.info as any).value.coins).toBe(40000000n); // 0.04 native gas attached
       expect((relaxed.info as any).bounce).toBe(true);
     } else {
       const bits = body.bits.length;

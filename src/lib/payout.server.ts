@@ -8,7 +8,7 @@
 // so a normal payout is: 1 balance call + 1 seqno call + 1 broadcast.
 import { Address, SendMode, WalletContractV4, WalletContractV5R1, beginCell, external, internal, storeMessage, toNano } from "@ton/ton";
 import { derivePayoutKey } from "./payout-key";
-import { chainBalance, chainEvents, chainJettonWallet, chainResolvePayoutTx, chainSendBoc, chainSeqno, chainWalletState, sleep } from "./ton-chain";
+import { chainBalance, chainEvents, chainJettonWallet, chainResolvePayoutTx, chainSendBoc, chainSeqnoFresh, chainWalletState, notePayoutBroadcast, sleep } from "./ton-chain";
 
 export type PayoutVersion = "v4" | "v5";
 type Version = PayoutVersion;
@@ -23,7 +23,7 @@ const makeWallet = makePayoutWallet;
 /** Build the signed external message cell exactly as TonClient's provider
     does: external({to, init only when undeployed, body: createTransfer}).
     NOT is a jetton: internal message to the sender's NOT jetton wallet
-    with a TEP-74 transfer body (op 0xf8a7ea5), 0.05 native TON attached
+    with a TEP-74 transfer body (op 0xf8a7ea5), 0.04 native TON attached
     for gas (excess returns to the payout wallet). Exported for tests. */
 export function buildPayoutExternal(args: {
   version: Version; publicKey: Buffer; secretKey: Buffer;
@@ -38,7 +38,7 @@ export function buildPayoutExternal(args: {
     .storeBit(false).storeCoins(1n)
     .storeBit(true).storeRef(beginCell().storeUint(0, 32).storeStringTail("FIGGO Mine payout").endCell())
     .endCell();
-  const message = internal({ to: args.jettonWallet ?? args.address, value: "0.05", bounce: true, body });
+  const message = internal({ to: args.jettonWallet ?? args.address, value: "0.04", bounce: true, body });
   const transfer = args.version === "v5"
     ? (wallet as WalletContractV5R1).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, sendMode: SendMode.PAY_GAS_SEPARATELY, messages: [message] })
     : (wallet as WalletContractV4).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, messages: [message] });
@@ -58,11 +58,13 @@ export async function payoutWalletInfo() {
   const words = (process.env["PAYOUT_WALLET_MNEMONIC"] ?? "").trim().split(/\s+/).filter(Boolean);
   const key = await derivePayoutKey(words);
   const out: Record<string, unknown> = { scheme: key.scheme };
-  for (const version of ["v4", "v5"] as Version[]) {
+  for (const version of ["v5", "v4"] as Version[]) {
     const wallet = makeWallet(version, key.publicKey);
     const address = wallet.address.toString({ bounceable: false });
     try {
-      const [balance, state] = await Promise.all([chainBalance(address), chainWalletState(address)]);
+      // Sequential on purpose: parallel v4+v5 bursts tripped anonymous 429s.
+      const balance = await chainBalance(address);
+      const state = await chainWalletState(address);
       let notBalance: number | null = null;
       try { notBalance = Number((await chainJettonWallet(address)).balance) / 1e9; } catch { /* no NOT yet */ }
       out[version] = { address, nativeBalance: Number(balance) / 1e9, notBalance, deployed: state.deployed, seqno: state.seqno };
@@ -80,26 +82,36 @@ export async function payoutWalletInfo() {
 export async function sendNotPayout(address: string, amountNot: number): Promise<string> {
   const words = (process.env["PAYOUT_WALLET_MNEMONIC"] ?? "").trim().split(/\s+/).filter(Boolean);
   const key = await derivePayoutKey(words);
-  const neededNot = BigInt(Math.round(amountNot * 1e9)); const neededGas = toNano("0.06");
+  const neededNot = BigInt(Math.round(amountNot * 1e9)); const neededGas = toNano("0.045");
   const envVersion = process.env["PAYOUT_WALLET_VERSION"];
   const order: Version[] = cachedVersion ? [cachedVersion]
     : envVersion === "v4" || envVersion === "v5" ? [envVersion]
-    : ["v4", "v5"]; // sequential: one balance call when V4 is the funded one
+    : ["v5", "v4"]; // funded wallet is V5 (302 NOT, 2026-12-16); cached after first success
   let chosen: { version: Version; wallet: ReturnType<typeof makeWallet>; balance: bigint; notBal: bigint; jettonWallet: string } | null = null;
   const seen: string[] = [];
+  let readable = false;
   for (const version of order) {
     const wallet = makeWallet(version, key.publicKey);
-    const balance = await chainBalance(wallet.address.toString());
-    let notBal = 0n; let jettonWallet = "";
-    try { const j = await chainJettonWallet(wallet.address.toString()); notBal = j.balance; jettonWallet = j.wallet; } catch { /* no NOT */ }
+    let balance: bigint; let notBal: bigint; let jettonWallet: string;
+    try {
+      balance = await chainBalance(wallet.address.toString());
+      const j = await chainJettonWallet(wallet.address.toString());
+      notBal = j.balance; jettonWallet = j.wallet; readable = true;
+    } catch (e) {
+      // A 429 lookup failure is NOT zero balance — record and try the
+      // other version; never report "underfunded" on unreadable data.
+      seen.push(`${version} unreadable: ${e instanceof Error ? e.message : e}`);
+      continue;
+    }
     seen.push(`${version} ${wallet.address.toString()} = ${Number(notBal) / 1e9} NOT, ${Number(balance) / 1e9} native`);
     const cand = { version, wallet, balance, notBal, jettonWallet };
     if (notBal >= neededNot && balance >= neededGas) { chosen = cand; break; }
     if (!chosen || notBal > chosen.notBal) chosen = cand;
   }
+  if (!readable) throw new Error(`cannot read payout wallet balances (providers rate-limited?): ${seen.join("; ")}`);
   if (!chosen || chosen.notBal < neededNot || chosen.balance < neededGas) {
     cachedVersion = null; // re-detect next time; funding may land on the other version
-    throw new Error(`payout wallet underfunded (${key.scheme}): ${seen.join("; ")}; needs ${amountNot} NOT + 0.06 native gas`);
+    throw new Error(`payout wallet underfunded (${key.scheme}): ${seen.join("; ")}; needs ${amountNot} NOT + 0.045 native gas`);
   }
   cachedVersion = chosen.version;
   const from = chosen.wallet.address.toString();
@@ -115,6 +127,7 @@ export async function sendNotPayout(address: string, amountNot: number): Promise
   const seenEvents = new Set<string>();
   try { for (const e of await chainEvents(from, 10)) seenEvents.add(e.event_id); } catch { /* best effort */ }
   await chainSendBoc(bocBase64);
+  notePayoutBroadcast(from, seqno); // next payout uses seqno+1 even if reads 429
   const destRaw = Address.parse(address).toRawString();
   const destFriendly = Address.parse(address).toString();
   const nano = Number(toNano(amountNot.toFixed(9)));
@@ -123,7 +136,7 @@ export async function sendNotPayout(address: string, amountNot: number): Promise
   // wallet-history links broke (2026-12-15); never store it as tx_hash.
   for (let i = 0; i < 10; i++) {
     await sleep(1200);
-    try { if ((await chainSeqno(from)) > seqno) break; } catch { /* keep waiting */ }
+    try { if ((await chainSeqnoFresh(from)) > seqno) break; } catch { /* keep waiting */ }
   }
   const tx = await chainResolvePayoutTx(from, destRaw, destFriendly, nano, seenEvents);
   if (tx) return tx;

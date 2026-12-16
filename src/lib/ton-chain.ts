@@ -1,16 +1,20 @@
-// TON chain access, FAST path (2026-12-15: payouts took minutes — 7 rows in
-// parallel x 6 providers x long backoff). TONCENTER_API_KEY is set, so
-// toncenter goes FIRST everywhere; tonapi is fallback. Single attempt per
-// provider (max 2 on reads), 4-5s per-request timeout, tiny backoff, hard
-// ~15s broadcast deadline. A failed payout returns to pending and the next
-// wallet load retries — never sit in processing for minutes.
+// TON chain access, resilient keyless path (2026-12-16: FIGGO has NO
+// TONCENTER_API_KEY, so anonymous tonapi/toncenter-v2 429s killed every
+// payout — NOT balance was tonapi-only, a 429 read as "0 NOT underfunded").
+// Every read/broadcast now rotates toncenter-v3 (keyless OK, verified
+// live) + toncenter-v2 + tonapi, a 429 puts that provider on 60s cooldown
+// so the next call goes straight to a working one, seqno/jetton-wallet are
+// cached, and lookup failures are reported as failures — never as zero.
+// With a key, keyed toncenter-v2 still goes first. A failed payout returns
+// to pending and the next wallet load retries.
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Backoff for retry `attempt` (0-based): 0.6s, 1.2s, 2.4s, 4.8s… + jitter. */
+/** Backoff for retry `attempt` (0-based): 0.4s, 0.8s, 1.6s, 3.2s + jitter.
+    Anonymous tiers need a real pause after 429, not a 400ms retry. */
 export function backoffMs(attempt: number, retryAfterSec?: number | null, rand = Math.random): number {
-  if (retryAfterSec && retryAfterSec > 0) return Math.min(retryAfterSec * 1000, 2_000);
-  return Math.min(400 * 2 ** attempt, 1_500) + Math.floor(rand() * 200);
+  if (retryAfterSec && retryAfterSec > 0) return Math.min(retryAfterSec * 1000, 5_000);
+  return Math.min(400 * 2 ** attempt, 3_200) + Math.floor(rand() * 200);
 }
 
 type FetchFn = typeof fetch;
@@ -66,61 +70,147 @@ async function toncenter(path: string, init: RequestInit = {}): Promise<any> {
   if (j?.ok === false) throw new Error(`toncenter ${path}: ${j.error ?? "error"}`);
   return j.result;
 }
-
-/** Balance in nanoNOT. One tonapi call; toncenter only if tonapi is down. */
-export async function chainBalance(address: string): Promise<bigint> {
-  const viaToncenter = async () => BigInt(await toncenter(`getAddressBalance?address=${encodeURIComponent(address)}`));
-  const viaTonapi = async () => BigInt((await tonapi(`/v2/accounts/${encodeURIComponent(address)}`)).balance ?? 0);
-  const [first, second] = toncenterApiKey() ? [viaToncenter, viaTonapi] : [viaTonapi, viaToncenter];
-  try { return await first(); } catch { return second(); }
+// toncenter v3 works keyless (verified live 2026-12-16: account, jetton
+// wallets, runGetMethod, message) and has its own rate-limit bucket.
+async function toncenterV3(path: string, init: RequestInit = {}): Promise<any> {
+  const r = await fetchRetry(`https://toncenter.com/api/v3/${path}`, {
+    ...init,
+    headers: { ...(init.headers as object), ...(toncenterApiKey() ? { "X-API-Key": toncenterApiKey()! } : {}) },
+  });
+  if (!r.ok) throw new Error(`toncenter-v3 ${path} -> ${r.status}: ${(await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)}`);
+  return r.json();
 }
+
+// Provider cooldown: a 429 means "don't ask me again for a minute" —
+// rotating straight to the next provider beats retrying the limited one.
+const cooldownUntil = new Map<string, number>();
+export const COOLDOWN_MS = 60_000;
+export function providerCooling(name: string, now = Date.now()): boolean {
+  return (cooldownUntil.get(name) ?? 0) > now;
+}
+function noteProviderError(name: string, e: unknown) {
+  if (/\b429\b/.test(e instanceof Error ? e.message : String(e)))
+    cooldownUntil.set(name, Date.now() + COOLDOWN_MS);
+}
+
+/** Try providers in order, skipping cooled-down ones (unless all are).
+    Throws one combined error naming every failure. Exported for tests. */
+export async function firstOk<T>(attempts: [string, () => Promise<T>][]): Promise<T> {
+  const live = attempts.filter(([name]) => !providerCooling(name));
+  const errors: string[] = [];
+  for (const [name, fn] of live.length ? live : attempts) {
+    try { return await fn(); }
+    catch (e) {
+      noteProviderError(name, e);
+      errors.push(`${name}: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  throw new Error(errors.join("; "));
+}
+
+/** Native balance in nano. Rotates v3/v2/tonapi; keyed v2 first with a key. */
+export async function chainBalance(address: string): Promise<bigint> {
+  const a = encodeURIComponent(address);
+  const attempts: [string, () => Promise<bigint>][] = [
+    ["toncenter-v3", async () => BigInt((await toncenterV3(`account?address=${a}`)).balance ?? 0)],
+    ["toncenter-v2", async () => BigInt(await toncenter(`getAddressBalance?address=${a}`))],
+    ["tonapi", async () => BigInt((await tonapi(`/v2/accounts/${a}`)).balance ?? 0)],
+  ];
+  if (toncenterApiKey()) attempts.unshift(attempts.splice(1, 1)[0]);
+  return firstOk(attempts);
+}
+
+// Seqno cache + floor: after a broadcast is accepted the next payout must
+// use seqno+1 even if every provider 429s or its indexer lags. The payout
+// wallet is dedicated, so our own broadcasts are the only seqno movers.
+const stateCache = new Map<string, { deployed: boolean; seqno: number; at: number }>();
+const seqnoFloor = new Map<string, number>();
+export function notePayoutBroadcast(address: string, seqno: number) {
+  seqnoFloor.set(address, Math.max(seqnoFloor.get(address) ?? 0, seqno + 1));
+  stateCache.set(address, { deployed: true, seqno: seqno + 1, at: Date.now() });
+}
+const parseStackNum = (v: unknown): number => {
+  const n = typeof v === "number" ? v
+    : parseInt(String(v), /^-?0x/i.test(String(v)) ? 16 : 10);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`bad stack number ${v}`);
+  return n;
+};
 
 /** Wallet deployed state + seqno. NEVER guesses seqno 0 for a deployed
     wallet: a wrong seqno (or StateInit on an active contract) makes every
     provider reject the external message with an opaque 500. Undeployed
-    (state != active) => seqno 0 and the caller must attach StateInit.
-    Deployed but seqno unreadable => throw, payout stays pending. */
+    => seqno 0 and the caller must attach StateInit. Rotates v3/v2/tonapi;
+    if all fail, a <10min cached state (or our broadcast floor) is used —
+    that is a real earlier read, not a guess. */
 export async function chainWalletState(address: string): Promise<{ deployed: boolean; seqno: number }> {
-  const viaToncenter = async () => {
-    const info = await toncenter(`getAddressInformation?address=${encodeURIComponent(address)}`);
-    if (info?.state !== "active") return { deployed: false, seqno: 0 };
-    // runGetMethod is POST-only on toncenter v2: GET returns 404 for every
-    // address form (UQ/EQ/raw — verified live 2026-12-15, seqno 0x36=54,
-    // matching tonapi /v2/wallet/{addr}/seqno which is the fallback below).
-    const j = await toncenter("runGetMethod", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ address, method: "seqno", stack: [] }),
-    });
-    if (j?.exit_code != null && j.exit_code !== 0) throw new Error(`toncenter seqno exit_code ${j.exit_code}`);
-    const v = j?.stack?.[0]?.[1];
-    if (v == null) throw new Error("toncenter seqno: empty stack");
-    const seqno = typeof v === "number" ? v : parseInt(String(v), String(v).startsWith("0x") || String(v).startsWith("-0x") ? 16 : 10);
-    if (!Number.isFinite(seqno) || seqno < 0) throw new Error(`toncenter seqno: bad value ${v}`);
-    return { deployed: true, seqno };
-  };
-  const viaTonapi = async () => {
-    const acct = await tonapi(`/v2/accounts/${encodeURIComponent(address)}`);
-    if (acct?.status !== "active") return { deployed: false, seqno: 0 };
-    const seqno = Number((await tonapi(`/v2/wallet/${encodeURIComponent(address)}/seqno`)).seqno);
-    if (!Number.isFinite(seqno)) throw new Error("tonapi seqno: bad value");
-    return { deployed: true, seqno };
-  };
-  const [first, second] = toncenterApiKey() ? [viaToncenter, viaTonapi] : [viaTonapi, viaToncenter];
-  try { return await first(); }
-  catch (e) {
-    try { return await second(); }
-    catch { throw new Error(`cannot read payout wallet seqno/state: ${e instanceof Error ? e.message : e}`); }
+  const a = encodeURIComponent(address);
+  const attempts: [string, () => Promise<{ deployed: boolean; seqno: number }>][] = [
+    ["toncenter-v3", async () => {
+      const acct = await toncenterV3(`account?address=${a}`);
+      if (acct?.status !== "active") return { deployed: false, seqno: 0 };
+      const j = await toncenterV3("runGetMethod", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, method: "seqno", stack: [] }),
+      });
+      if (j?.exit_code != null && j.exit_code !== 0) throw new Error(`seqno exit_code ${j.exit_code}`);
+      return { deployed: true, seqno: parseStackNum(j?.stack?.[0]?.value) };
+    }],
+    ["toncenter-v2", async () => {
+      const info = await toncenter(`getAddressInformation?address=${a}`);
+      if (info?.state !== "active") return { deployed: false, seqno: 0 };
+      // runGetMethod is POST-only on toncenter v2 (GET 404s, verified 2026-12-15).
+      const j = await toncenter("runGetMethod", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address, method: "seqno", stack: [] }),
+      });
+      if (j?.exit_code != null && j.exit_code !== 0) throw new Error(`seqno exit_code ${j.exit_code}`);
+      return { deployed: true, seqno: parseStackNum(j?.stack?.[0]?.[1]) };
+    }],
+    ["tonapi", async () => {
+      const acct = await tonapi(`/v2/accounts/${a}`);
+      if (acct?.status !== "active") return { deployed: false, seqno: 0 };
+      const seqno = Number((await tonapi(`/v2/wallet/${a}/seqno`)).seqno);
+      if (!Number.isFinite(seqno)) throw new Error("seqno: bad value");
+      return { deployed: true, seqno };
+    }],
+  ];
+  if (toncenterApiKey()) attempts.unshift(attempts.splice(1, 1)[0]);
+  try {
+    const state = await firstOk(attempts);
+    const floor = seqnoFloor.get(address) ?? 0;
+    const merged = state.deployed && floor > state.seqno
+      ? { deployed: true, seqno: floor } : state;
+    stateCache.set(address, { ...merged, at: Date.now() });
+    return merged;
+  } catch (e) {
+    const cached = stateCache.get(address);
+    if (cached && Date.now() - cached.at < 10 * 60_000)
+      return { deployed: cached.deployed, seqno: Math.max(cached.seqno, seqnoFloor.get(address) ?? 0) };
+    throw new Error(`cannot read payout wallet seqno/state: ${e instanceof Error ? e.message : e}`);
   }
 }
 
 export async function chainSeqno(address: string): Promise<number> {
   return (await chainWalletState(address)).seqno;
 }
+/** Seqno ignoring our broadcast floor/cache — for "did it land yet?" polls. */
+export async function chainSeqnoFresh(address: string): Promise<number> {
+  const a = encodeURIComponent(address);
+  return firstOk([
+    ["toncenter-v3", async () => parseStackNum((await toncenterV3("runGetMethod", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address, method: "seqno", stack: [] }),
+    }))?.stack?.[0]?.value)],
+    ["tonapi", async () => Number((await tonapi(`/v2/wallet/${a}/seqno`)).seqno)],
+  ]);
+}
 
 /** Broadcast a signed external message (base64 BoC). Tries, in order:
     toncenter v2 sendBoc (keyed, first), toncenter v3 message, tonapi,
-    TonHub v4, Orbs TON Access, dton.io. ONE attempt per provider, 4s
-    timeout each, 15s total deadline — fail fast back to pending. */
+    TonHub v4, Orbs TON Access, dton.io. Keyless: v3 first (own rate
+    bucket); keyed v2 first with a key. Cooled-down (429) providers are
+    skipped. ONE attempt per provider, 20s deadline. Re-sending the same
+    signed BoC via another provider cannot double-pay (seqno). */
 export async function chainSendBoc(bocBase64: string): Promise<void> {
   const errors: string[] = [];
   const post = async (name: string, url: string, body: unknown, headers: Record<string, string> = {}) => {
@@ -139,7 +229,6 @@ export async function chainSendBoc(bocBase64: string): Promise<void> {
     if (j?.ok === false) throw new Error(`${name}: ${detail || "rejected"}`);
     if (Array.isArray(j?.errors) && j.errors.length) throw new Error(`${name}: ${j.errors[0]?.message ?? "error"}`);
   };
-  // Keyed toncenter FIRST (key set in Lovable 2026-12-15); tonapi fallback.
   const attempts: [string, () => Promise<void>][] = [
     ["toncenter-v2", () => post("toncenter-v2", `https://toncenter.com/api/v2/sendBoc${toncenterKey() ? `?${toncenterKey().slice(1)}` : ""}`, { boc: bocBase64 })],
     ["toncenter-v3", () => post("toncenter-v3", "https://toncenter.com/api/v3/message", { boc: bocBase64 },
@@ -161,11 +250,13 @@ export async function chainSendBoc(bocBase64: string): Promise<void> {
       variables: { boc: bocBase64 },
     })],
   ];
-  const deadline = Date.now() + 15_000;
-  for (const [name, fn] of attempts) {
-    if (Date.now() > deadline) { errors.push("deadline 15s"); break; }
+  if (!toncenterApiKey()) attempts.unshift(attempts.splice(1, 1)[0]); // v3 first keyless
+  const live = attempts.filter(([name]) => !providerCooling(name));
+  const deadline = Date.now() + 20_000;
+  for (const [name, fn] of live.length ? live : attempts) {
+    if (Date.now() > deadline) { errors.push("deadline 20s"); break; }
     try { await fn(); return; }
-    catch (e) { errors.push(`${name}: ${e instanceof Error ? e.message : e}`); }
+    catch (e) { noteProviderError(name, e); errors.push(`${name}: ${e instanceof Error ? e.message : e}`); }
   }
   throw new Error(`payout broadcast failed (${errors.join("; ")})`);
 }
@@ -243,10 +334,39 @@ export async function chainResolvePayoutTx(from: string, destRaw: string, destFr
 /** NOT (Notcoin) jetton master on TON, 9 decimals (verified via tonviewer). */
 export const NOT_JETTON_MASTER = "EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT";
 
-/** Owner's NOT jetton wallet address + balance (nanoNOT) via tonapi. */
+// Jetton wallet address is deterministic per owner — cache it forever
+// (module life); balance then only needs get_wallet_data on that contract.
+const jettonWalletCache = new Map<string, string>();
+
+/** Owner's NOT jetton wallet address + balance (nanoNOT). Rotates
+    toncenter-v3 jetton/wallets + tonapi + get_wallet_data on the cached
+    jetton wallet. Throws when unreadable — callers must NOT read that
+    as zero balance (the 2026-12-16 "underfunded" false alarm). */
 export async function chainJettonWallet(owner: string): Promise<{ wallet: string; balance: bigint }> {
-  const j = await tonapi(`/v2/accounts/${encodeURIComponent(owner)}/jettons/${NOT_JETTON_MASTER}`);
-  const wallet = j?.wallet_address?.address;
-  if (!wallet) throw new Error("NOT jetton wallet not found for payout wallet (no NOT held?)");
-  return { wallet, balance: BigInt(j?.balance ?? 0) };
+  const attempts: [string, () => Promise<{ wallet: string; balance: bigint }>][] = [
+    ["toncenter-v3", async () => {
+      const j = await toncenterV3(`jetton/wallets?owner_address=${encodeURIComponent(owner)}&jetton_address=${NOT_JETTON_MASTER}`);
+      const w = j?.jetton_wallets?.[0];
+      if (!w?.address) throw new Error("no NOT jetton wallet (no NOT held?)");
+      return { wallet: w.address, balance: BigInt(w.balance ?? 0) };
+    }],
+    ["tonapi", async () => {
+      const j = await tonapi(`/v2/accounts/${encodeURIComponent(owner)}/jettons/${NOT_JETTON_MASTER}`);
+      const wallet = j?.wallet_address?.address;
+      if (!wallet) throw new Error("no NOT jetton wallet (no NOT held?)");
+      return { wallet, balance: BigInt(j?.balance ?? 0) };
+    }],
+  ];
+  const cached = jettonWalletCache.get(owner);
+  if (cached) attempts.push(["toncenter-v3", async () => {
+    const j = await toncenterV3("runGetMethod", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address: cached, method: "get_wallet_data", stack: [] }),
+    });
+    if (j?.exit_code != null && j.exit_code !== 0) throw new Error(`get_wallet_data exit_code ${j.exit_code}`);
+    return { wallet: cached, balance: BigInt(j?.stack?.[0]?.value ?? 0) };
+  }]);
+  const out = await firstOk(attempts);
+  jettonWalletCache.set(owner, out.wallet);
+  return out;
 }

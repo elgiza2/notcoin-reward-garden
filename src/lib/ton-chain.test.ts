@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { b64HashToHex, backoffMs, fetchRetry, matchPayoutEvent } from "./ton-chain";
+import { b64HashToHex, backoffMs, fetchRetry, firstOk, matchPayoutEvent, providerCooling } from "./ton-chain";
 
 describe("backoffMs", () => {
   it("grows exponentially and honors Retry-After", () => {
     expect(backoffMs(0, null, () => 0)).toBe(400);
-    expect(backoffMs(2, null, () => 0)).toBe(1_500);
-    expect(backoffMs(9, null, () => 0)).toBe(1_500);
+    expect(backoffMs(2, null, () => 0)).toBe(1_600);
+    expect(backoffMs(9, null, () => 0)).toBe(3_200);
     expect(backoffMs(0, 1)).toBe(1000);
-    expect(backoffMs(0, 999)).toBe(2_000);
+    expect(backoffMs(0, 999)).toBe(5_000);
   });
 });
 
@@ -41,5 +41,24 @@ describe("matchPayoutEvent", () => {
   it("converts toncenter base64 tx hash to explorer hex", () => {
     expect(b64HashToHex("qls2EthqbBWqY577VrsZre86HhQ8GcT3rxc4u/KkIkc="))
       .toBe("aa5b3612d86a6c15aa639efb56bb19adef3a1e143c19c4f7af1738bbf2a42247");
+  });
+});
+
+describe("firstOk provider rotation", () => {
+  it("falls through a 429 to the next provider and cools the first down", async () => {
+    const bad = vi.fn().mockRejectedValue(new Error("tonapi -> 429: rate limit"));
+    const good = vi.fn().mockResolvedValue(42);
+    await expect(firstOk([["tonapi", bad], ["toncenter-v3", good]])).resolves.toBe(42);
+    expect(providerCooling("tonapi")).toBe(true);
+    // Next call skips the cooled provider entirely.
+    bad.mockClear();
+    await expect(firstOk([["tonapi", bad], ["toncenter-v3", good]])).resolves.toBe(42);
+    expect(bad).not.toHaveBeenCalled();
+  });
+  it("throws a combined error when every provider fails", async () => {
+    await expect(firstOk([
+      ["a", async () => { throw new Error("x -> 500"); }],
+      ["b", async () => { throw new Error("y -> 503"); }],
+    ])).rejects.toThrow(/a: x.*b: y/);
   });
 });
