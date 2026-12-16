@@ -602,9 +602,27 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
     }));
   });
 
+const CEYO_TASKS = [
+  { title: "Upvote Ceyo on Product Hunt", url: "https://www.producthunt.com/products/ceyo-2?launch=ceyo-2", chat_id: null, sort: 1 },
+  { title: "Follow @ceyo_ai on X", url: "https://x.com/ceyo_ai", chat_id: null, sort: 2 },
+  { title: "Join Bo Community on Telegram", url: "https://t.me/oraien", chat_id: "@oraien", sort: 3 },
+  { title: "Visit Ceyo", url: "https://ceyo.si", chat_id: null, sort: 4 },
+];
+/** Seed Ceyo tasks once (by URL). Telegram join is really verified via
+ *  getChatMember in zroClaimTask; Product Hunt/X/site have no public API
+ *  to check an upvote/follow, so those use timed open+return in the UI
+ *  and claim-once here — not a fake API verification. */
+async function ensureCeyoTasks(sb: Sb, table: string) {
+  const { data } = await sb.from(table as any).select("url").in("url", CEYO_TASKS.map((t) => t.url));
+  const have = new Set((data ?? []).map((r: any) => r.url));
+  const missing = CEYO_TASKS.filter((t) => !have.has(t.url));
+  if (missing.length) await sb.from(table as any).insert(missing.map((t) => ({ ...t, reward_energy: 5, active: true })));
+}
+
 export const zroTasks = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
+    await ensureCeyoTasks(sb, "nrg_tasks");
     const [{ data: tasks, error: tasksError }, { data: done, error: doneError }] = await Promise.all([
       sb.from("nrg_tasks").select("id,title,url").eq("active", true)
         .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("sort"),
@@ -627,8 +645,8 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
       const token = process.env["NRG_BOT_TOKEN"]?.trim();
       const r = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(t.chat_id)}&user_id=${row.tg_id}`);
       const j = (await r.json()) as { ok: boolean; result?: { status: string } };
-      // If the bot isn't admin there Telegram refuses; then we can't check and we trust the tap.
-      if (j.ok && ["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
+      if (!j.ok && t.chat_id === "@oraien") throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
+      if (["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
     }
     const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });
     if (c.error) throw new Error("خدت المكافأة قبل كده");

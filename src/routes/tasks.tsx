@@ -22,7 +22,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const [opened, setOpened] = useState<Map<string, number>>(new Map());
   const [adDone, setAdDone] = useState(0);
   const load = () => { setLoading(true); setLoadFailed(false); act(() => zroTasks({ data: { initData: initData() } })).then((t) => { if (t) setTasks(t as Task[]); else setLoadFailed(true); setLoading(false); }); };
   useEffect(() => { load(); }, []);
@@ -32,8 +32,9 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
       if (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(t.url)) tg.openTelegramLink(t.url);
       else if (tg?.openLink) tg.openLink(t.url);
       else window.open(t.url, "_blank");
-      setOpened(new Set(opened).add(t.id)); toast("Finish it, then tap Verify"); return;
+      setOpened(new Map(opened).set(t.id, Date.now())); toast("Finish it, wait 15s, then tap Verify"); return;
     }
+    if (t.url && !t.url.includes('t.me/') && Date.now() - (opened.get(t.id) ?? 0) < 15000) { toast('Wait 15 seconds after opening, then Verify'); return; }
     setBusy(t.id);
     const me = await act(() => zroClaimTask({ data: { initData: initData(), taskId: t.id } }));
     if (me) { set(me); toast(`+${t.rewardNot} NOT`); load(); }
