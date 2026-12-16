@@ -18,7 +18,7 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no withdrawal fees", l4: "Verify once with 0.05 GRAM to start earning.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", admin: "Admin panel" };
+const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no withdrawal fees", l4: "Verify once with 0.05 GRAM to start earning.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", community: "Community", withdrawals: "Withdrawals", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;
@@ -27,11 +27,14 @@ function welcome(name: string, fancy: boolean, tg: number) {
     `${e("gem", "🧸")} <b>${c.hi} ${APP_NAME}, ${name || c.you}!</b>\n\n` +
     `${e("rocket", "🎁")} <b>${c.l1}</b>\n` +
     `${e("star", "🧩")} <b>${c.l2}</b>\n` +
-    `${e("wallet", "⛏️")} <b>${c.l3}</b> 💰\n\n${c.l4}`;
+    `${e("wallet", "⛏️")} <b>${c.l3}</b> 💰\n\n${c.l4}\n\n` +
+    `<b>Community:</b> <a href="https://t.me/adeyiio">@adeyiio</a>\n` +
+    `<b>Withdrawals:</b> <a href="https://t.me/teslaiio">@teslaiio</a>`;
   const share = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}?startapp=ref_${tg}`)}&text=${encodeURIComponent("Collect vinyl figures and mine NOT with me in FIGGO Mine!")}`;
   const defs: TgButton[][] = [
     [tgButton(`[${c.play} #g]`, { web_app: { url: APP_URL } }, E.rocket)],
     [tgButton(`[${c.invite} #p]`, { url: share }, E.gem)],
+    [tgButton(`[${c.community} #p]`, { url: "https://t.me/adeyiio" }, E.star), tgButton(`[${c.withdrawals} #g]`, { url: "https://t.me/teslaiio" }, E.wallet)],
   ];
   if (OWNER_TG_IDS.includes(tg)) defs.push([tgButton(`[${c.admin} #p]`, { web_app: { url: `${SITE}/101` } }, E.star)]);
   const rows = fancy ? defs : defs.map((row) => row.map(plainButton));
