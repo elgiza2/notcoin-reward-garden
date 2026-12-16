@@ -38,8 +38,8 @@ describe("contests", () => {
 describe("mining servers", () => {
   it("accrues per hour and caps at storage", () => {
     const s0 = serverTier("s0");
-    expect(minedNot(s0, 0, 10 * 3_600_000)).toBeCloseTo(0.2, 6);
-    expect(minedNot(s0, 0, 1000 * 3_600_000)).toBeCloseTo(0.48, 6);
+    expect(minedNot(s0, 0, 10 * 3_600_000)).toBeCloseTo(1, 6);
+    expect(minedNot(s0, 0, 1000 * 3_600_000)).toBeCloseTo(2.4, 6);
     expect(serverTier("nope").id).toBe("s0");
   });
   it("has 10 tiers with rising price, rate and power tied to the rate", () => {
@@ -60,7 +60,7 @@ describe("ad milestone", () => {
     expect(AD_MILESTONE_ADS).toBe(1000);
     expect(AD_MILESTONE_NOT).toBe(50);
     // Sponsored ad tasks pay the same flat reward as normal tasks.
-    expect(TASK_REWARD_NOT).toBe(2.5);
+    expect(TASK_REWARD_NOT).toBe(0.5);
     expect(milestoneProgress(999)).toBe(999);
     expect(milestoneProgress(1000)).toBe(0);
     expect(milestoneProgress(2500)).toBe(500);
@@ -125,6 +125,6 @@ describe("paid shop offers", () => {
     const inside = Date.parse("2026-12-17T00:00:00Z");
     expect(shopOfferActive(inside)).toBe(true);
     expect(figureOfferGram(SV[1]!, inside)).toBe(0.25);
-    expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(2.5);
+    expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(0.5);
   });
 });
