@@ -66,9 +66,24 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           const { error, count } = await supabaseAdmin.from("nrg_users").select("tg_id,gram", { count: "exact", head: true });
           dbCheck = error ? { ok: false, error: error.message } : { ok: true, users: count };
         } catch (e) { dbCheck = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+        // Diagnostic: which bot does the configured token actually belong to?
+        // id/username only, never the token. Expected @tuoisbot = 9164636878;
+        // a mismatch means NRG_BOT_TOKEN is another bot's token, which makes
+        // every initData hash check fail with "invalid telegram data".
+        let botId: number | null = null;
+        let botUsername: string | null = null;
+        const healthToken = process.env["NRG_BOT_TOKEN"]?.trim();
+        if (healthToken) {
+          try {
+            const r = await fetch(`https://api.telegram.org/bot${healthToken}/getMe`, { signal: AbortSignal.timeout(5000) });
+            const j = (await r.json()) as any;
+            if (j?.ok) { botId = j.result?.id ?? null; botUsername = j.result?.username ?? null; }
+          } catch { /* diagnostic only */ }
+        }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
-          botToken: !!process.env["NRG_BOT_TOKEN"], payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
+          botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
+          payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
           payout, channel,
         });
       },

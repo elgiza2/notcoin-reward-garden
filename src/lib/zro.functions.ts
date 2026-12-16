@@ -33,14 +33,26 @@ export async function verifyUser(initData: string): Promise<{ user: TgUser; ref:
   const params = new URLSearchParams(initData);
   const hash = params.get("hash") ?? "";
   params.delete("hash");
-  params.delete("signature"); // Ed25519 third-party field, not part of HMAC check string
-  const check = [...params.entries()].map(([k, x]) => `${k}=${x}`).sort().join("\n");
+  // Telegram's HMAC check string is ALL received fields except `hash` —
+  // `signature` (Ed25519, Bot API 8.0) STAYS IN for the bot-token hash check;
+  // it is excluded only in the third-party Ed25519 flow. Deleting it here
+  // rejected every real client that sends it ("invalid telegram data"),
+  // while Bo (which keeps it) validates fine. Accept the excluded variant
+  // too as a fallback: both are HMACs keyed by the bot token over user +
+  // auth_date, so neither can be forged without the token.
+  const entries = [...params.entries()];
+  const checkWith = entries.map(([k, x]) => `${k}=${x}`).sort().join("\n");
+  const checkWithout = entries.filter(([k]) => k !== "signature").map(([k, x]) => `${k}=${x}`).sort().join("\n");
   const secret = await hmac(new TextEncoder().encode("WebAppData"), token);
-  const sig = [...(await hmac(secret, check))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const hex = async (msg: string) => [...(await hmac(secret, msg))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const sigs = checkWith === checkWithout ? [await hex(checkWith)] : [await hex(checkWith), await hex(checkWithout)];
   // Constant-time compare; replay window 24h, no future auth_date.
-  let diff = sig.length ^ hash.length;
-  for (let i = 0; i < Math.max(sig.length, hash.length); i++) diff |= (sig.charCodeAt(i) || 0) ^ (hash.charCodeAt(i) || 0);
-  if (diff !== 0) throw new Error("invalid telegram data");
+  const matches = sigs.some((sig) => {
+    let diff = sig.length ^ hash.length;
+    for (let i = 0; i < Math.max(sig.length, hash.length); i++) diff |= (sig.charCodeAt(i) || 0) ^ (hash.charCodeAt(i) || 0);
+    return diff === 0;
+  });
+  if (!matches) throw new Error("invalid telegram data");
   const authDate = Number(params.get("auth_date") ?? 0);
   const age = Date.now() / 1000 - authDate;
   if (!authDate || age > 86400 || age < -300) throw new Error("session expired");
