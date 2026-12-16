@@ -54,14 +54,14 @@ export default function MinePage() {
       <div className="surface flex flex-col gap-3 rounded-[28px] p-5 text-center">
         <p className="text-xs text-muted-foreground">NOT mined by your collection, ready to collect</p>
         <p dir="ltr" className="font-display text-4xl font-extrabold tabular-nums text-accent">{pending.toFixed(2)}</p>
-        {owned === 0 && <p className="text-sm font-bold">No figures yet — get BUBBLE free below or open a blind box to start mining.</p>}
+        {owned === 0 && <p className="text-sm font-bold">No figures yet — get BUBBLE free below to start mining.</p>}
         {owned > 0 && pending < 0.01 && <p className="text-xs text-muted-foreground">Your figures are mining. Collect unlocks at 0.01 NOT.</p>}
         <button type="button" disabled={busy || pending < 0.01} onClick={claim}
           className="btn-glossy btn-accent pressable flex h-14 items-center justify-center rounded-full font-display text-lg font-extrabold disabled:opacity-60">
           Collect NOT
         </button>
         <Link to="/boxes" className="pressable flex items-center justify-center gap-2 rounded-full border border-border py-3 font-display text-sm font-bold">
-          <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a blind box{me?.dailyBox ? " — daily box ready!" : ""}
+          <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a NOT box{me?.dailyBox ? " — daily box ready!" : ""}
         </Link>
       </div>
       <Section title="Sets bonus">

@@ -70,9 +70,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "theme-color", content: "#06231a" },
       { title: "FIGGO Mine — Mine NOT" },
-      { name: "description", content: "Open blind boxes, collect vinyl figures, merge duplicates, complete sets and mine NOT. Free to start, no fees." },
+      { name: "description", content: "Collect vinyl figures, open NOT boxes and mine NOT. Free to start, no fees." },
       { property: "og:title", content: "FIGGO Mine — Mine NOT" },
-      { property: "og:description", content: "Collect vinyl figures and mine NOT in Telegram. Free daily blind box, no activation or withdrawal fees." },
+      { property: "og:description", content: "Collect vinyl figures and mine NOT in Telegram. Free daily NOT box, no activation or withdrawal fees." },
       { property: "og:image", content: "https://notcoin-reward-garden.lovable.app/figgo-start.jpg" },
     ],
     links: [

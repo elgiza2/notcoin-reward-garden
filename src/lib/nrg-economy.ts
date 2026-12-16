@@ -13,9 +13,9 @@ export const VERIFY_FEE_NOT = 0; // No activation fee (Hamza 2026-12-16): free f
 /** Withdrawals have no minimum: any positive amount up to the balance. */
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
-export const TASK_REWARD_NOT = 3;
+export const TASK_REWARD_NOT = 0.5;
 /** Flat NOT reward paid to the inviter for each invited friend. */
-export const INVITE_REWARD_NOT = 3;
+export const INVITE_REWARD_NOT = 1;
 
 /** 7-day referral offer (Hamza 2026-12-15 21:18 Cairo -> Dec 22 21:18 Cairo).
  *  Cumulative milestones per 100 verified referrals (invitee paid the
@@ -26,19 +26,19 @@ export const INVITE_REWARD_NOT = 3;
 export const OFFER_START = "2026-12-16T00:30:00.000Z";
 export const OFFER_END = "2026-12-23T00:30:00.000Z";
 export const OFFER_TIERS = [
-  { at: 10, total: 300 },
-  { at: 20, total: 750 },
-  { at: 50, total: 1800 },
-  { at: 100, total: 4500 },
+  { at: 10, total: 5 },
+  { at: 20, total: 12 },
+  { at: 50, total: 35 },
+  { at: 100, total: 80 },
 ] as const;
 export const offerActive = (now = Date.now()) =>
   now >= Date.parse(OFFER_START) && now < Date.parse(OFFER_END);
 /** Highest tier claimable at n verified referrals since last claim, or null. */
 export function offerClaimTier(n: number): { at: number; not: number } | null {
-  if (n >= 100) return { at: 100, not: 4500 };
-  if (n >= 50) return { at: 50, not: 1800 };
-  if (n >= 20) return { at: 20, not: 750 };
-  if (n >= 10) return { at: 10, not: 300 };
+  if (n >= 100) return { at: 100, not: 80 };
+  if (n >= 50) return { at: 50, not: 35 };
+  if (n >= 20) return { at: 20, not: 12 };
+  if (n >= 10) return { at: 10, not: 5 };
   return null;
 }
 /** Price of listing your own task for 24 hours, in NOT. */
@@ -52,11 +52,11 @@ export const CONTEST_PRIZE_CAP_NOT = 10_000_000;
 export const CONTEST_DAYS = 14;
 /** Top-10 split of a contest prize pool (percent, sums to 100). */
 export const CONTEST_SPLIT = [40, 25, 15, 10, 5, 2, 1, 1, 0.5, 0.5] as const;
-/** Ad milestone: every 1000 click-verified ads pay 900 NOT, repeatable.
+/** Ad milestone: every 1000 click-verified ads pay 50 NOT, repeatable.
  *  Sponsored ad tasks additionally pay TASK_REWARD_NOT each, like normal
  *  tasks. (The every-10-ads chest was cancelled 2026-12-15 — «هنخسر».) */
 export const AD_MILESTONE_ADS = 1000;
-export const AD_MILESTONE_NOT = 900;
+export const AD_MILESTONE_NOT = 50;
 export const milestoneProgress = (clickedAds: number): number =>
   ((Math.trunc(clickedAds) % AD_MILESTONE_ADS) + AD_MILESTONE_ADS) % AD_MILESTONE_ADS;
 
@@ -156,16 +156,14 @@ export function isStuckProcessing(w: { payout_error?: string | null; created_at?
   return !!w.created_at && now - new Date(w.created_at).getTime() > 120_000;
 }
 
-/** Blind-box figure collection (FIGGO Mine): figures are NOT bought like
- *  servers — they drop randomly from boxes. Rarity by tier, duplicates
- *  merge 3 -> 1 of the next tier, complete sets multiply mining. */
+/** Figure collection (FIGGO Mine): figures are bought with GRAM only
+ *  (free BUBBLE starter once, 0.48 NOT/day — negligible). Boxes NEVER drop
+ *  figures (Hamza 2026-12-16: a free figure is a perpetual mining
+ *  liability, not a one-time prize) — boxes pay NOT coins only, see
+ *  BOX_PRIZES below. Duplicates (from buying) merge 3 -> 1 next tier,
+ *  complete sets multiply mining. Figures already dropped by the old
+ *  boxes stay owned; no new free figures are issued. */
 export const RARITY = ["Common","Common","Common","Rare","Rare","Rare","Epic","Epic","Legend","Legend"] as const;
-export const BOX_WEIGHTS = [340, 260, 180, 90, 55, 35, 18, 12, 6, 4] as const; // per 1000
-export function rollFigure(rand = Math.random()): number {
-  let x = rand * BOX_WEIGHTS.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < BOX_WEIGHTS.length; i++) { x -= BOX_WEIGHTS[i]!; if (x < 0) return i; }
-  return 0;
-}
 export const SET_BONUS: Record<string, number> = { "Starter Set": 0.2, "Street Set": 0.5, "Legend Set": 1.0 };
 /** counts[i] = copies owned of tier i. Multiplier from complete sets. */
 export function setMultiplier(counts: number[]): number {
@@ -180,39 +178,50 @@ export const collectionRate = (counts: number[]): number =>
   round(SERVERS.reduce((a, s, i) => a + s.ratePerHour * (counts[i] ?? 0), 0) * setMultiplier(counts));
 export const MERGE_COST = 3;
 
+/** NOT box (daily free + ad box): NOT coins only, never figures.
+ *  EV 0.438 NOT — see ECONOMICS.md. Daily box is a retention cost with no
+ *  ad attached; ad box EV + milestones (0.10/ad) stays under half the
+ *  low-end ad revenue (~2.17 NOT/ad at $0.5 CPM, NOT $0.00023). */
+export const BOX_PRIZES = [0.1, 0.3, 0.6, 1, 2, 5, 15] as const;
+export const BOX_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const; // per 1000
+export const boxEv = (): number =>
+  round(BOX_PRIZES.reduce<number>((a, p, i) => a + p * BOX_WEIGHTS[i]!, 0) / 1000);
+
 /** Luck features (Hamza 2026-12-16): spin wheel, lucky boxes, daily streak,
  *  ad milestones. Amounts are deliberately tiny/sustainable: ad CPM is
  *  ~$0.5-1.5/1000 and NOT ~$0.00023 (2026-12-16), so one ad earns roughly 2-6 NOT; every ad-gated prize below has expected value well under that. */
-export const SPIN_PRIZES = [0, 0.6, 1.5, 3, 6, 15, 30] as const;
-export const SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const; // per 1000, EV=1.035 NOT
+export const SPIN_PRIZES = [0, 0.3, 0.6, 1.5, 3, 6, 15] as const;
+export const SPIN_WEIGHTS = [400, 300, 180, 80, 30, 9, 1] as const; // per 1000, EV=0.477 NOT
 export function rollWeighted(weights: readonly number[], rand = Math.random()): number {
   let x = rand * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < weights.length; i++) { x -= weights[i]!; if (x < 0) return i; }
   return 0;
 }
 export const rollSpin = (rand = Math.random()): number => rollWeighted(SPIN_WEIGHTS, rand);
+export const rollBox = (rand = Math.random()): number => BOX_PRIZES[rollWeighted(BOX_WEIGHTS, rand)]!;
 export const spinEv = (): number =>
   round(SPIN_PRIZES.reduce<number>((a, p, i) => a + p * SPIN_WEIGHTS[i]!, 0) / 1000);
 
-/** Lucky box (ad-opened): mostly small NOT, sometimes a low-tier figure. */
-export type LuckyPrize = { not: number; figure: number | null };
-export const LUCKY_TABLE: { not: number; figure: number | null; weight: number }[] = [
-  { not: 0.6, figure: null, weight: 300 },
-  { not: 1.5, figure: null, weight: 220 },
-  { not: 3, figure: null, weight: 120 },
-  { not: 6, figure: null, weight: 45 },
-  { not: 15, figure: null, weight: 15 },
-  { not: 0, figure: 0, weight: 200 },
-  { not: 0, figure: 1, weight: 70 },
-  { not: 0, figure: 2, weight: 30 },
-]; // per 1000; NOT EV = 1.365
+/** Lucky box (ad-opened): NOT coins only, never figures. EV 0.645 NOT. */
+export type LuckyPrize = { not: number };
+export const LUCKY_TABLE: { not: number; weight: number }[] = [
+  { not: 0.1, weight: 300 },
+  { not: 0.3, weight: 300 },
+  { not: 0.6, weight: 200 },
+  { not: 1, weight: 120 },
+  { not: 2, weight: 55 },
+  { not: 5, weight: 20 },
+  { not: 15, weight: 5 },
+]; // per 1000; EV = 0.645 NOT
+export const luckyEv = (): number =>
+  round(LUCKY_TABLE.reduce((a, x) => a + x.not * x.weight, 0) / 1000);
 export function rollLucky(rand = Math.random()): LuckyPrize {
   const t = LUCKY_TABLE[rollWeighted(LUCKY_TABLE.map((x) => x.weight), rand)]!;
-  return { not: t.not, figure: t.figure };
+  return { not: t.not };
 }
 
 /** Daily streak: 7-day cycle, claim once per UTC day, miss a day = restart. */
-export const STREAK_REWARDS = [0.6, 0.9, 1.5, 2.1, 3, 4.5, 9] as const;
+export const STREAK_REWARDS = [0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 1.25] as const; // 3 NOT/week
 /** Given last claim date (YYYY-MM-DD UTC) and current streak length, the
  *  streak length a claim today would reach; 0 = already claimed today. */
 export function streakNext(lastClaimDay: string | null, streak: number, today: string): number {
@@ -224,9 +233,9 @@ export function streakNext(lastClaimDay: string | null, streak: number, today: s
 export const streakReward = (day: number): number => STREAK_REWARDS[Math.min(Math.max(day, 1), 7) - 1]!;
 
 /** Small ad milestone on top of the 1000-ad one: every 100 click-verified
- *  ads pay 15 NOT (0.15/ad — sustainable), repeatable. */
+ *  ads pay 5 NOT (0.05/ad; with the 1000-ad milestone = 0.10/ad total). */
 export const AD_MILESTONE100_ADS = 100;
-export const AD_MILESTONE100_NOT = 15;
+export const AD_MILESTONE100_NOT = 5;
 export const milestone100Progress = (clickedAds: number): number =>
   ((Math.trunc(clickedAds) % AD_MILESTONE100_ADS) + AD_MILESTONE100_ADS) % AD_MILESTONE100_ADS;
 /** Extra NOT due when the lifetime clicked-ad counter reaches `total`. */

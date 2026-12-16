@@ -1,5 +1,10 @@
 // Translations keyed by the Arabic source text.
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
+ "مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية": { "en": "Could not verify your join right now, try again in a bit", "ru": "Could not verify your join right now, try again in a bit", "fa": "Could not verify your join right now, try again in a bit" },
+ "مكافأة كل مهمة ثابتة: 0.5 NOT": { "en": "Flat reward per task: 0.5 NOT", "ru": "Flat reward per task: 0.5 NOT", "fa": "Flat reward per task: 0.5 NOT" },
+ "صندوق NOT مجاني كل يوم، وصناديق زيادة من الإعلانات. مفيش رسوم تفعيل.": { "en": "A free NOT box every day, plus more boxes from ads. No activation fee.", "ru": "A free NOT box every day, plus more boxes from ads. No activation fee.", "fa": "A free NOT box every day, plus more boxes from ads. No activation fee." },
+ "اجمع الشخصيات": { "en": "Collect the figures", "ru": "Collect the figures", "fa": "Collect the figures" },
+ "الشخصيات بتتشري بـGRAM وبتعدن NOT. ادمج 3 نسخ عشان تطوّر، وكمل المجموعات عشان تضاعف التعدين.": { "en": "Figures are bought with GRAM and mine NOT. Merge 3 copies to evolve, complete sets to multiply mining.", "ru": "Figures are bought with GRAM and mine NOT. Merge 3 copies to evolve, complete sets to multiply mining.", "fa": "Figures are bought with GRAM and mine NOT. Merge 3 copies to evolve, complete sets to multiply mining." },
  "شخصية غير معروفة": { "en": "Unknown figure", "ru": "Unknown figure", "fa": "Unknown figure" },
  "عندك الشخصية المجانية دي خلاص": { "en": "You already own this free figure", "ru": "You already own this free figure", "fa": "You already own this free figure" },
  "السبين المجاني خلص، ارجع بكرة أو شوف إعلان": { "en": "Free spin used, come back tomorrow or watch an ad", "ru": "Free spin used, come back tomorrow or watch an ad", "fa": "Free spin used, come back tomorrow or watch an ad" },

@@ -18,7 +18,7 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome to", you: "friend", l1: "Open blind boxes and pull vinyl figures", l2: "Merge duplicates, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no fees", l4: "Free daily box. No activation fee. Start mining now.", play: "Play FIGGO Mine", invite: "Invite friends (+3 NOT)", admin: "Admin panel" };
+const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no fees", l4: "Free daily box. No activation fee. Start mining now.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;
@@ -109,7 +109,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
             const ins = await supabaseAdmin.from("nrg_users").insert({
               tg_id: from.id, username: from.username ?? null, first_name: from.first_name ?? null, ref_by: refBy,
             });
-            // Invite reward (+3 NOT) is paid on join, exactly once: only the
+            // Invite reward (+1 NOT) is paid on join, exactly once: only the
             // insert that actually creates the row pays it. (Bot-first joins
             // used to skip this — loadUser only pays for app-first joins.)
             if (!ins.error && refBy) {

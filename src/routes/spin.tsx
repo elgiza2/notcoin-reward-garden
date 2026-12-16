@@ -3,10 +3,10 @@ import { useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData, showAd, useZro } from "@/hooks/use-zro";
-import { ICONS, SERVER_IMAGES } from "@/lib/zro-assets";
+import { ICONS } from "@/lib/zro-assets";
 import {
   AD_MILESTONE100_ADS, AD_MILESTONE100_NOT, AD_MILESTONE_ADS, AD_MILESTONE_NOT,
-  SERVERS, SPIN_PRIZES, STREAK_REWARDS,
+  SPIN_PRIZES, STREAK_REWARDS,
 } from "@/lib/nrg-economy";
 import { zroClaimStreak, zroLuckyBox, zroSpin } from "@/lib/zro.functions";
 
@@ -19,7 +19,7 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
   const [rotation, setRotation] = useState(0);
-  const [lucky, setLucky] = useState<{ not: number; figure: number | null } | null>(null);
+  const [lucky, setLucky] = useState<{ not: number } | null>(null);
 
   const spin = async (source: "daily" | "ad") => {
     setBusy(true);
@@ -48,8 +48,8 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
     if (!ad) { setBusy(false); return; }
     const r = await act(() => zroLuckyBox({ data: { initData: initData(), clicked: ad.clicked } }));
     if (r) {
-      set(r.me); setLucky({ not: r.not, figure: r.figure });
-      toast(r.figure !== null ? `Lucky! You pulled ${SERVERS[r.figure]!.name}` : `Lucky box: +${fmt(r.not)} NOT`);
+      set(r.me); setLucky({ not: r.not });
+      toast(`Lucky box: +${fmt(r.not)} NOT`);
     }
     setBusy(false);
   };
@@ -68,7 +68,7 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
     <ZroPage embedded={embedded}>
       <div className="figgo-card relative overflow-hidden rounded-[24px] bg-[#7A35E0] p-5 text-center">
         <p dir="ltr" className="figgo-word text-[44px] leading-none">SPIN & WIN</p>
-        <p className="figgo-chip mt-2 text-xs">One free spin every day. Win up to 30 NOT.</p>
+        <p className="figgo-chip mt-2 text-xs">One free spin every day. Win up to 15 NOT.</p>
         <div className="relative mx-auto mt-4 h-64 w-64">
           <div className="absolute left-1/2 top-[-6px] z-10 -translate-x-1/2 text-2xl text-black">▼</div>
           <div
@@ -104,16 +104,9 @@ export function LuckSection({ embedded = false }: { embedded?: boolean }) {
 
       <Section title="Lucky box">
         <div className="figgo-card rounded-[24px] bg-[#4FB81C] p-4 text-center">
-          {lucky?.figure !== null && lucky?.figure !== undefined ? (
-            <>
-              <img src={SERVER_IMAGES[SERVERS[lucky.figure]!.id]} alt={SERVERS[lucky.figure]!.name} className="mx-auto h-36 object-contain drop-shadow-[6px_6px_0_rgba(0,0,0,0.35)]" />
-              <p dir="ltr" className="figgo-word text-[32px]">{SERVERS[lucky.figure]!.name}</p>
-            </>
-          ) : (
-            <img src={ICONS.lucky} alt="" className="mx-auto h-28 object-contain" />
-          )}
+          <img src={ICONS.lucky} alt="" className="mx-auto h-28 object-contain" />
           <p className="figgo-chip mt-2 text-xs">
-            {lucky && lucky.figure === null ? `+${fmt(lucky.not)} NOT` : "Small NOT or a surprise figure inside"}
+            {lucky ? `+${fmt(lucky.not)} NOT` : "NOT coins inside — win up to 15 NOT"}
           </p>
           <button type="button" disabled={busy} onClick={openLucky}
             className="btn-glossy pressable mx-auto mt-3 flex h-12 items-center justify-center gap-2 rounded-full bg-black px-6 font-display text-base font-extrabold text-white disabled:opacity-60">

@@ -73,11 +73,11 @@ describe("mining servers", () => {
 });
 
 describe("ad milestone", () => {
-  it("1000 clicked ads pay 900 NOT, cycle repeats (chest cancelled)", () => {
+  it("1000 clicked ads pay 50 NOT, cycle repeats (chest cancelled)", () => {
     expect(AD_MILESTONE_ADS).toBe(1000);
-    expect(AD_MILESTONE_NOT).toBe(900);
+    expect(AD_MILESTONE_NOT).toBe(50);
     // Sponsored ad tasks pay the same flat reward as normal tasks.
-    expect(TASK_REWARD_NOT).toBe(3);
+    expect(TASK_REWARD_NOT).toBe(0.5);
     expect(milestoneProgress(999)).toBe(999);
     expect(milestoneProgress(1000)).toBe(0);
     expect(milestoneProgress(2500)).toBe(500);
@@ -91,20 +91,27 @@ describe("liabilities guardrail", () => {
   });
 });
 
-import { SPIN_PRIZES, SPIN_WEIGHTS, spinEv, rollSpin, rollLucky, LUCKY_TABLE, streakNext, streakReward, adMilestoneReward } from "./nrg-economy";
+import { SPIN_PRIZES, SPIN_WEIGHTS, spinEv, rollSpin, rollLucky, LUCKY_TABLE, luckyEv, BOX_PRIZES, BOX_WEIGHTS, boxEv, rollBox, streakNext, streakReward, adMilestoneReward } from "./nrg-economy";
 describe("luck features", () => {
   it("spin EV is sustainable (< ad revenue)", () => {
     expect(SPIN_WEIGHTS.reduce((a, b) => a + b, 0)).toBe(1000);
-    expect(spinEv()).toBeLessThan(1.5);
+    expect(spinEv()).toBeCloseTo(0.477, 6);
     expect(rollSpin(0)).toBe(0);
-    expect(SPIN_PRIZES[rollSpin(0.9999)]).toBe(30);
+    expect(SPIN_PRIZES[rollSpin(0.9999)]).toBe(15);
   });
-  it("lucky box weights sum to 1000, not EV small", () => {
+  it("lucky box pays NOT only (never figures), EV small", () => {
     expect(LUCKY_TABLE.reduce((a, x) => a + x.weight, 0)).toBe(1000);
-    const ev = LUCKY_TABLE.reduce((a, x) => a + x.not * x.weight, 0) / 1000;
-    expect(ev).toBeLessThan(1.5);
-    expect(rollLucky(0).not).toBe(0.6);
-    expect(rollLucky(0.999).figure).toBe(2);
+    expect(luckyEv()).toBeCloseTo(0.645, 6);
+    expect(rollLucky(0).not).toBe(0.1);
+    expect(rollLucky(0.999).not).toBe(15);
+    expect(LUCKY_TABLE.every((x) => !("figure" in x))).toBe(true);
+  });
+  it("NOT box pays NOT only (never figures), EV under half low-end ad revenue", () => {
+    expect(BOX_WEIGHTS.reduce((a, b) => a + b, 0)).toBe(1000);
+    expect(boxEv()).toBeCloseTo(0.438, 6);
+    expect(rollBox(0)).toBe(0.1);
+    expect(rollBox(0.9999)).toBe(15);
+    expect(Math.max(...BOX_PRIZES)).toBe(15);
   });
   it("streak logic", () => {
     expect(streakNext(null, 0, "2026-12-16")).toBe(1);
@@ -112,11 +119,11 @@ describe("luck features", () => {
     expect(streakNext("2026-12-15", 3, "2026-12-16")).toBe(4);
     expect(streakNext("2026-12-15", 7, "2026-12-16")).toBe(1);
     expect(streakNext("2026-12-10", 5, "2026-12-16")).toBe(1);
-    expect(streakReward(7)).toBe(9);
+    expect(streakReward(7)).toBe(1.25);
   });
   it("ad milestones", () => {
     expect(adMilestoneReward(99)).toBe(0);
-    expect(adMilestoneReward(100)).toBe(15);
-    expect(adMilestoneReward(1000)).toBe(915);
+    expect(adMilestoneReward(100)).toBe(5);
+    expect(adMilestoneReward(1000)).toBe(55);
   });
 });

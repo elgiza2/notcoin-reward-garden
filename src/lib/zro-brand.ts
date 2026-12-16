@@ -7,7 +7,7 @@ export const SITE_URL = "https://notcoin-reward-garden.lovable.app";
 /** Telegram bot profile, applied by POST /api/public/zro/setup. */
 export const BOT_NAME = "FIGGO Mine";
 export const BOT_DESCRIPTION =
-  "FIGGO Mine — open blind boxes, collect vinyl figures, merge duplicates, complete sets and mine NOT. Free to start, no activation or withdrawal fees. Tap Start to play.";
+  "FIGGO Mine — collect vinyl figures, open NOT boxes and mine NOT. Free to start, no activation or withdrawal fees. Tap Start to play.";
 export const BOT_SHORT_DESCRIPTION =
-  "Collect vinyl figures and mine NOT. Free blind box every day, no fees.";
+  "Collect vinyl figures and mine NOT. Free NOT box every day, no fees.";
 export const BOT_MENU_TEXT = "Mine NOT";

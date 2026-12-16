@@ -33,7 +33,7 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
         <p dir="ltr" className="figgo-word text-[44px] leading-none">FRIENDS</p>
         <p className="figgo-chip mt-2 text-xs">Every friend who joins pays you instantly. No fees.</p>
         <p className="mt-3 flex items-center justify-center gap-2 font-display text-2xl font-extrabold text-white">
-          +3 <img src={NOT_ICON} alt="" className="h-7 w-7 rounded-full object-cover" /> <span className="text-sm font-bold">per friend</span>
+          +1 <img src={NOT_ICON} alt="" className="h-7 w-7 rounded-full object-cover" /> <span className="text-sm font-bold">per friend</span>
         </p>
       </div>
       <div className="surface rounded-[24px] p-4 text-center">
@@ -67,7 +67,7 @@ export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
         <div className="surface flex flex-col gap-2 rounded-[24px] p-4 text-sm font-bold">
           <p>1. Share your link anywhere.</p>
           <p>2. Your friend opens FIGGO Mine — no activation fee for them.</p>
-          <p>3. You get +3 NOT the moment they join.</p>
+          <p>3. You get +1 NOT the moment they join.</p>
         </div>
       </Section>
     </ZroPage>

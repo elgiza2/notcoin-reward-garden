@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  isStuckProcessing, minedNot, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollFigure, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  isStuckProcessing, minedNot, payoutGate, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -646,7 +646,7 @@ export const zroTasks = createServerFn({ method: "POST" }).inputValidator((i: In
     return (tasks ?? []).map((t) => ({ ...t, rewardNot: TASK_REWARD_NOT, done: set.has(t.id) }));
   });
 
-/** Completing a task credits a flat 3 NOT (TASK_REWARD_NOT). */
+/** Completing a task credits a flat TASK_REWARD_NOT (0.5 NOT). */
 export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ taskId: string }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
@@ -828,26 +828,31 @@ export const zroContests = createServerFn({ method: "POST" }).inputValidator((i:
     return out;
   });
 
-/** Open a blind box: free daily box, or an ad box (click-verified ad first).
- *  Random figure by rarity weights; duplicates stay for merging. */
+/** Open a NOT box: free daily box, or an ad box (click-verified ad first).
+ *  Pays NOT coins only — never figures (figures are GRAM-only purchases;
+ *  a free figure would mine forever). Kind B with ref "not" keeps the
+ *  daily-box/boxes-opened accounting; old kind B rows with a tier ref are
+ *  legacy figure drops and still count in the collection. */
 export const zroOpenBox = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => v<{ source: "daily" | "ad"; clicked?: boolean }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
     const col = await loadCollection(sb, Number(row.tg_id));
+    let cur = row;
     if (data.source === "daily") {
       if (!col.dailyBox) throw new Error("الصندوق اليومي اتفتح، ارجع بكرة");
     } else if (data.source === "ad") {
-      await creditAd(sb, row, "box", data.clicked);
+      cur = (await creditAd(sb, row, "box", data.clicked)).saved;
     } else throw new Error("صندوق غير معروف");
-    const tier = rollFigure();
+    const prize = rollBox();
     const memo = data.source === "daily"
       ? `BOX-D-${row.tg_id}-${utcDay()}`
       : `BOX-A-${row.tg_id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const ins = await sb.from("nrg_payments").insert({ memo, tg_id: row.tg_id, kind: "B", ref: String(tier), amount: 0 });
-    if (ins.error) throw new Error("حاول تاني");
-    const { data: fresh } = await sb.from("nrg_users").select("*").eq("tg_id", row.tg_id).single();
-    return { me: await dto(sb, fresh as Row), figure: tier, duplicate: (col.counts[tier] ?? 0) > 0 };
+    const ins = await sb.from("nrg_payments").insert({ memo, tg_id: row.tg_id, kind: "B", ref: "not", amount: -prize });
+    if (ins.error) throw new Error(data.source === "daily" ? "الصندوق اليومي اتفتح، ارجع بكرة" : "حاول تاني");
+    cur = await creditNot(sb, cur, prize);
+    return { me: await dto(sb, cur), not: prize };
   });
 
 /** Merge 3 copies of a figure into 1 of the next tier (evolve). */
@@ -868,7 +873,7 @@ export const zroMerge = createServerFn({ method: "POST" })
   });
 
 /** Spin wheel: one free spin per UTC day + ad spins. Prize is rolled
- *  server-side (SPIN_WEIGHTS, EV 1.035 NOT); client only animates to
+ *  server-side (SPIN_WEIGHTS, EV 0.477 NOT); client only animates to
  *  the segment index returned here. */
 export const zroSpin = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => v<{ source: "daily" | "ad"; clicked?: boolean }>(i))
@@ -894,8 +899,8 @@ export const zroSpin = createServerFn({ method: "POST" })
     return { me: await dto(sb, cur), segment: seg, prize };
   });
 
-/** Lucky box: watch a click-verified ad, get small NOT or a low-tier
- *  figure (kind B drop, same as blind boxes). Server-side roll. */
+/** Lucky box: watch a click-verified ad, get NOT coins only (never a
+ *  figure). Server-side roll. */
 export const zroLuckyBox = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => v<{ clicked?: boolean }>(i))
   .handler(async ({ data }) => {
@@ -906,17 +911,11 @@ export const zroLuckyBox = createServerFn({ method: "POST" })
     const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const luckyIns = await sb.from("nrg_payments").insert({
       memo: `LUCKY-${row.tg_id}-${nonce}`, tg_id: row.tg_id, kind: "L",
-      ref: prize.figure !== null ? String(prize.figure) : "not", amount: -prize.not,
+      ref: "not", amount: -prize.not,
     });
     if (luckyIns.error) throw new Error("حاول تاني");
-    let cur = saved;
-    if (prize.figure !== null) {
-      const dropIns = await sb.from("nrg_payments").insert({
-        memo: `BOX-L-${row.tg_id}-${nonce}`, tg_id: row.tg_id, kind: "B", ref: String(prize.figure), amount: 0,
-      });
-      if (dropIns.error) throw new Error("حاول تاني");
-    } else if (prize.not > 0) cur = await creditNot(sb, cur, prize.not);
-    return { me: await dto(sb, cur), not: prize.not, figure: prize.figure };
+    const cur = await creditNot(sb, saved, prize.not);
+    return { me: await dto(sb, cur), not: prize.not };
   });
 
 /** Daily streak claim: once per UTC day, 7-day cycle (STREAK_REWARDS),
