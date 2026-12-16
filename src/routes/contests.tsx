@@ -1,14 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData } from "@/hooks/use-zro";
 import { ICONS, NOT_ICON } from "@/lib/zro-assets";
 import { zroContests } from "@/lib/zro.functions";
 
-export const Route = createFileRoute("/contests")({
-  component: () => (<ZroPage><ContestsSection embedded /></ZroPage>),
-  head: () => ({ meta: [{ title: "Contests — FIGGO Mine" }, { name: "description", content: "Two 14-day contests: top inviters and top ad watchers win NOT." }] }),
-});
+export const Route = createFileRoute("/contests")({ beforeLoad: () => { throw redirect({ to: "/friends" }); } });
 
 type Board = { rank: number; name: string; photo: string | null; score: number; me: boolean };
 type Contest = { kind: "invites" | "ads"; startsAt: string; endsAt: string; board: Board[]; myScore: number; myRank: number | null };

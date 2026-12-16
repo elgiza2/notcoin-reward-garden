@@ -51,6 +51,7 @@ export const NAV_ITEMS = [
   { to: "/", label: "Figures", icon: iconCollection },
   { to: "/tasks", label: "Tasks", icon: iconTasks },
   { to: "/boxes", label: "Boxes", icon: iconBoxes },
+  { to: "/friends", label: "Friends", icon: iconFriends },
   { to: "/wallet", label: "Wallet", icon: iconWallet },
 ] as const;
 

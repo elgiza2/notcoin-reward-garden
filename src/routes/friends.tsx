@@ -1,4 +1,5 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { ContestsSection } from "./contests";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "@/components/zro/ZroPage";
@@ -9,7 +10,10 @@ import { zroClaimOffer, zroInvites } from "@/lib/zro.functions";
 import { OFFER_TIERS, offerClaimTier } from "@/lib/nrg-economy";
 import { useZro } from "@/hooks/use-zro";
 
-export const Route = createFileRoute("/friends")({ beforeLoad: () => { throw redirect({ to: "/tasks" }); } });
+export const Route = createFileRoute("/friends")({
+  component: () => (<ZroPage><FriendsSection embedded /><ContestsSection embedded /></ZroPage>),
+  head: () => ({ meta: [{ title: "Friends & Contests — FIGGO Mine" }, { name: "description", content: "Invite friends, referral offer and 14-day contests — win NOT, no fees." }] }),
+});
 
 export function FriendsSection({ embedded = false }: { embedded?: boolean }) {
   const { set } = useZro();

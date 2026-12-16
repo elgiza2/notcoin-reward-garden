@@ -1,5 +1,6 @@
 // Translations keyed by the Arabic source text.
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
+ "افتح تطبيق Bo الأول وبعدين اضغط تحقق": { "en": "Open the Bo app first, then tap Verify", "ru": "Open the Bo app first, then tap Verify", "fa": "Open the Bo app first, then tap Verify" },
  "<b>أهلًا بيك في FIGGO Mine</b>": { "en": "<b>Welcome to FIGGO Mine</b>", "ru": "<b>Welcome to FIGGO Mine</b>", "fa": "<b>Welcome to FIGGO Mine</b>" },
  "عدّن NOT من داخل تليجرام، واجمع الشخصيات وافتح الصناديق وشارك في مسابقات الـ14 يوم.": { "en": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests.", "ru": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests.", "fa": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests." },
  "مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية": { "en": "Could not verify your join right now, try again in a bit", "ru": "Could not verify your join right now, try again in a bit", "fa": "Could not verify your join right now, try again in a bit" },
