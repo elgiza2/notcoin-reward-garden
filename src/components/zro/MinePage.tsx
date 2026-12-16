@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "./ZroPage";
+import CrossPromo from "./CrossPromo";
 import { act, initData, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
 import { FAR_CROWD, SERVER_IMAGES, ICONS, NOT_ICON, GRAM_ICON } from "@/lib/zro-assets";
@@ -64,6 +65,7 @@ export default function MinePage() {
           <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a NOT box{me?.dailyBox ? " — daily box ready!" : ""}
         </Link>
       </div>
+      <CrossPromo />
       {shopOfferActive() && (
         <div className="figgo-card rounded-[24px] bg-[#FFD60A] p-4 text-center">
           <p dir="ltr" className="figgo-word text-[32px] text-black">50% OFF FIGURES</p>
