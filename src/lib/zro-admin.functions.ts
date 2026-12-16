@@ -117,11 +117,11 @@ export const adminPool = createServerFn({ method: "POST" }).inputValidator((i: I
         .in("status", ["pending", "processing"]).order("created_at"));
     }
     const [{ data: balances }, { data: outs }] = await Promise.all([
-      sb.from("nrg_users").select("not"),
+      sb.from("nrg_users").select("gram"),
       sb.from("nrg_withdrawals").select("amount").in("status", ["pending", "processing"]).eq("coin", "not"),
     ]);
     const liabilities = liabilitiesState(
-      (balances ?? []).reduce((a: number, r: any) => a + Number(r.not), 0),
+      (balances ?? []).reduce((a: number, r: any) => a + Number(r.gram), 0),
       (outs ?? []).reduce((a: number, r: any) => a + Number(r.amount), 0),
       pool.poolTotal, pool.paidOut);
     return { pool, pending: pending ?? [], liabilities, withdrawalsChannel: process.env["WITHDRAWALS_CHANNEL_ID"] || "(not set)" };

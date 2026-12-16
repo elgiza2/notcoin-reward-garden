@@ -57,6 +57,8 @@ export async function db() {
 }
 
 type Row = Record<string, any>;
+/** DB column is `gram` (legacy schema); app currency is NOT. Map once here. */
+const norm = (r: Row): Row => { if (r) r.not = Number(r.gram ?? r.not ?? 0); return r; };
 
 async function loadUser(initData: string) {
   const { user, ref } = await verifyUser(initData);
@@ -75,9 +77,9 @@ async function loadUser(initData: string) {
       row = ins.data;
       // Referral reward on join (no activation fee anymore): pay inviter instantly.
       if (ref) {
-        const { data: inv } = await sb.from("nrg_users").select("not").eq("tg_id", ref).maybeSingle();
-        if (inv) await sb.from("nrg_users").update({ not: round(Number(inv.not) + INVITE_REWARD_NOT) })
-          .eq("tg_id", ref).eq("not", inv.not);
+        const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", ref).maybeSingle();
+        if (inv) await sb.from("nrg_users").update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
+          .eq("tg_id", ref).eq("gram", inv.gram);
       }
     }
   }
@@ -96,15 +98,17 @@ async function loadUser(initData: string) {
     await sb.from("nrg_users").update(profile as any).eq("tg_id", user.id);
     Object.assign(row, profile);
   }
-  return { sb, row: row as Row, tg: user.id };
+  return { sb, row: norm(row as Row), tg: user.id };
 }
 
 /** Writes only if nobody changed the row since we read it (stops double-spend from parallel taps). */
-async function save(sb: Awaited<ReturnType<typeof db>>, r: Row, patch: Row) {
+async function save(sb: Awaited<ReturnType<typeof db>>, r: Row, patchIn: Row) {
+  const patch: Row = { ...patchIn };
+  if ("not" in patch) { patch.gram = patch.not; delete patch.not; }
   const { data, error } = await sb.from("nrg_users").update(patch as any).eq("tg_id", r.tg_id).eq("updated_at", r.updated_at).select("*");
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("حاول تاني");
-  return data[0] as Row;
+  return norm(data[0] as Row);
 }
 
 type Sb = Awaited<ReturnType<typeof db>>;
@@ -150,7 +154,7 @@ async function dto(sb: Sb, r: Row) {
   const rate = collectionRate(col.counts);
   const hours = r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
   return {
-    not: Number(r.not),
+    not: Number(r.not ?? r.gram ?? 0),
     verified: r.verified as boolean,
     ads: r.ads_watched as number,
     wallet: (r.wallet_address as string | null) ?? null,
@@ -243,10 +247,10 @@ export async function contestsTick(sb: Sb) {
           if (!(amount > 0)) continue;
           await tbl(sb, "nrg_contest_winners").insert({ contest_id: cur.id, tg_id: w.tg, rank: i + 1, score: w.score, amount_gram: amount });
           for (let attempt = 0; attempt < 3; attempt++) { // conditional credit, no lost update
-            const { data: u } = await sb.from("nrg_users").select("not").eq("tg_id", w.tg).maybeSingle();
+            const { data: u } = await sb.from("nrg_users").select("gram").eq("tg_id", w.tg).maybeSingle();
             if (!u) break;
             const { data: done } = await sb.from("nrg_users")
-              .update({ not: round(Number(u.not) + amount) }).eq("tg_id", w.tg).eq("not", u.not).select("tg_id");
+              .update({ gram: round(Number(u.gram) + amount) }).eq("tg_id", w.tg).eq("gram", u.gram).select("tg_id");
             if (done?.length) break;
           }
         }
@@ -733,9 +737,9 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
       patch = { verified: true, verified_at: new Date().toISOString(), mining_from: new Date().toISOString() };
       // Invite reward only on real activation (fake signups earn nothing).
       if (row.ref_by) {
-        const { data: inv } = await sb.from("nrg_users").select("not").eq("tg_id", row.ref_by).maybeSingle();
-        if (inv) await sb.from("nrg_users").update({ not: round(Number(inv.not) + INVITE_REWARD_NOT) })
-          .eq("tg_id", row.ref_by).eq("not", inv.not);
+        const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", row.ref_by).maybeSingle();
+        if (inv) await sb.from("nrg_users").update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
+          .eq("tg_id", row.ref_by).eq("gram", inv.gram);
       }
     }
     if (kind === "S") {

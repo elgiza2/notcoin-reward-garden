@@ -60,8 +60,14 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           const { withdrawalsChannelHealth } = await import("@/lib/withdrawal-channel.server");
           channel = await withdrawalsChannelHealth();
         } catch (e) { channel = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+        let dbCheck: unknown = null;
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { error, count } = await supabaseAdmin.from("nrg_users").select("tg_id,gram", { count: "exact", head: true });
+          dbCheck = error ? { ok: false, error: error.message } : { ok: true, users: count };
+        } catch (e) { dbCheck = { ok: false, error: e instanceof Error ? e.message : String(e) }; }
         return Response.json({
-          ok: true, app: APP_NAME, version: APP_VERSION,
+          ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
           botToken: !!process.env["NRG_BOT_TOKEN"], payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
           payout, channel,
         });
