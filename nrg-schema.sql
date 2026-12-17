@@ -114,7 +114,7 @@ create table if not exists public.nrg_draw_entries (
 
 -- Real-payout layer -------------------------------------------------------
 
--- Every real GRAM earned (servers, figures, boxes, contest entry, task listing, ad revenue
+-- Every real GRAM earned (activation, servers, task listing, ad revenue
 -- logged in /101). 10% of the total funds payouts. Internal only.
 create table if not exists public.nrg_profit_ledger (
   id uuid primary key default gen_random_uuid(),
@@ -136,7 +136,7 @@ create table if not exists public.nrg_ad_views (
 create index if not exists nrg_ad_views_clicked_at on public.nrg_ad_views (clicked, created_at);
 create index if not exists nrg_users_verified_at on public.nrg_users (verified_at);
 
--- Two automatic biweekly contests: 'invites' (invitees who joined)
+-- Two automatic biweekly contests: 'invites' (invitees who paid activation)
 -- and 'ads' (click-verified views). Prize = min(10000, 10% of period profit).
 create table if not exists public.nrg_contests (
   id uuid primary key default gen_random_uuid(),

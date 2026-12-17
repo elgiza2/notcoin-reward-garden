@@ -8,9 +8,9 @@ export const Route = createFileRoute("/welcome")({
   head: () => ({
     meta: [
       { title: "Welcome to FIGGO Mine — Mine NOT" },
-      { name: "description", content: "Collect vinyl figures, open NOT boxes and mine NOT. Start earning free — no verification or withdrawal fees." },
+      { name: "description", content: "Collect vinyl figures, open NOT boxes and mine NOT. Verify once with 0.05 GRAM. No withdrawal fees." },
       { property: "og:title", content: "Welcome to FIGGO Mine — Mine NOT" },
-      { property: "og:description", content: "Collect vinyl figures, open NOT boxes and mine NOT. Start earning free — no verification or withdrawal fees." },
+      { property: "og:description", content: "Collect vinyl figures, open NOT boxes and mine NOT. Verify once with 0.05 GRAM. No withdrawal fees." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/welcome")({
 });
 
 const TABS = [
-  { icon: NOT_ICON, title: "افتح الصندوق", body: "صندوق NOT مجاني كل يوم، وصناديق زيادة من الإعلانات. ابدأ الكسب مجانًا من غير رسوم تحقق." },
+  { icon: NOT_ICON, title: "افتح الصندوق", body: "صندوق NOT مجاني كل يوم، وصناديق زيادة من الإعلانات. التحقق مرة واحدة بـ0.05 GRAM." },
   { icon: GIFT, title: "اجمع الشخصيات", body: "الشخصيات بتتشري بـGRAM وبتعدن NOT. ادمج 3 نسخ عشان تطوّر، وكمل المجموعات عشان تضاعف التعدين." },
   { icon: WALLET_ICON, title: "اسحب على محفظتك", body: "شخصياتك تعدّن NOT، واسحبه على محفظتك من غير رسوم سحب." },
 ];
