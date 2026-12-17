@@ -27,14 +27,88 @@ export const isAdminReviewWithdrawal = (amount: number) =>
 export const ADMIN_REVIEW_REASON_AR = "مراجعة مالك/أدمن: السحب 20 NOT أو أكثر — لا يُرسل تلقائيًا";
 export const ADMIN_REVIEW_HOLD_REASON =
   "held: owner/admin review required for withdrawal >= 20 NOT (approve/send or reject in /101)";
+/** Consecutive withdrawals (Hamza 2026-12-18, after repeated 19 NOT splits):
+ *  a second withdrawal request from the same user within 24 hours of the
+ *  previous one is NEVER auto-sent, even under 20 NOT — it goes to
+ *  owner/admin review in /101. Only an explicit owner approve/send sends it. */
+export const CONSECUTIVE_WITHDRAWAL_WINDOW_MS = 86_400_000; // 24h
+export const CONSECUTIVE_REVIEW_REASON_AR = "مراجعة مالك/أدمن: سحب تاني ورا اللي قبله خلال 24 ساعة — لا يُرسل تلقائيًا";
+export const CONSECUTIVE_REVIEW_HOLD_REASON =
+  "held: owner/admin review required for consecutive withdrawal within 24h of the previous one (approve/send or reject in /101)";
+export function isConsecutiveWithdrawal(previousCreatedAt: string | number | Date, currentCreatedAt: string | number | Date): boolean {
+  const prev = new Date(previousCreatedAt).getTime();
+  const cur = new Date(currentCreatedAt).getTime();
+  return Number.isFinite(prev) && Number.isFinite(cur) && cur >= prev && cur - prev < CONSECUTIVE_WITHDRAWAL_WINDOW_MS;
+}
+/** Repeated just-under-threshold splitting freeze (Hamza 2026-12-18: one
+ *  user withdrew 19 NOT four times back-to-back to dodge the 20 NOT review
+ *  gate). Three withdrawals of 18–<20 NOT inside 24 hours freeze the account
+ *  temporarily: earning and withdrawals stop, pending rows are held, and the
+ *  only way back is buying the verification character for exactly 2 GRAM
+ *  (pay kind K, grants PIXEL). A qualifying purchase after the trigger
+ *  unfreezes; withdrawals before that purchase no longer count, so a fresh
+ *  repeat after unfreezing freezes again and needs a new purchase. */
+export const CHARACTER_VERIFY_GRAM = 2;
+export const CHARACTER_VERIFY_NOT = CHARACTER_VERIFY_GRAM * NOT_PER_NATIVE;
+export const CHARACTER_VERIFY_TIER = 3; // PIXEL
+export const FREEZE_NEAR_THRESHOLD_MIN_NOT = 18;
+export const FREEZE_NEAR_THRESHOLD_COUNT = 3;
+export const FREEZE_WINDOW_MS = 86_400_000; // 24h
+export const FREEZE_REASON_AR =
+  "حسابك متوقف مؤقتًا بسبب سحوبات متكررة قريبة من حد 20 NOT. اشتري شخصية التحقق بـ2 GRAM لإكمال التحقق وفك التوقف.";
+export const FREEZE_HOLD_REASON =
+  "held: account frozen for repeated near-threshold withdrawals; buy the 2 GRAM verification character to unfreeze";
+export type FreezeState = {
+  frozen: boolean;
+  count: number;
+  totalNot: number;
+  triggerAt: string | null;
+  requiredGram: number;
+};
+export function repeatedNearThresholdFreeze(
+  withdrawals: Array<{ amount: number; status?: string | null; created_at: string }>,
+  characterVerifyPayments: Array<{ amount: number; created_at: string }> = [],
+): FreezeState {
+  const lastVerifyMs = Math.max(
+    0,
+    ...characterVerifyPayments
+      .filter((p) => Number(p.amount) >= CHARACTER_VERIFY_NOT)
+      .map((p) => new Date(p.created_at).getTime())
+      .filter(Number.isFinite),
+  );
+  const rows = withdrawals
+    .filter((w) => {
+      const amount = Number(w.amount);
+      const at = new Date(w.created_at).getTime();
+      return Number.isFinite(at) && at > lastVerifyMs
+        && amount >= FREEZE_NEAR_THRESHOLD_MIN_NOT && amount < AUTO_SEND_THRESHOLD_NOT
+        && ["pending", "processing", "paid"].includes(String(w.status ?? "paid"));
+    })
+    .map((w) => ({ amount: Number(w.amount), at: new Date(w.created_at).getTime() }))
+    .sort((a, b) => a.at - b.at);
+  for (let i = 0; i < rows.length; i++) {
+    const window = rows.filter((r) => r.at >= rows[i]!.at && r.at - rows[i]!.at < FREEZE_WINDOW_MS);
+    if (window.length >= FREEZE_NEAR_THRESHOLD_COUNT) {
+      const trigger = window[FREEZE_NEAR_THRESHOLD_COUNT - 1]!;
+      return {
+        frozen: true,
+        count: window.length,
+        totalNot: round(window.reduce((a, r) => a + r.amount, 0)),
+        triggerAt: new Date(trigger.at).toISOString(),
+        requiredGram: CHARACTER_VERIFY_GRAM,
+      };
+    }
+  }
+  return { frozen: false, count: rows.length, totalNot: round(rows.reduce((a, r) => a + r.amount, 0)), triggerAt: null, requiredGram: CHARACTER_VERIFY_GRAM };
+}
 export type WithdrawalPayoutGate = "send" | "admin-review" | "invalid-amount";
 /** Central payout gate. `ownerOverride` is only an explicit owner action in
  *  /101 after review — automatic paths (new withdrawal, wallet retry,
  *  health drain, keyed retry) must never pass it. */
-export function withdrawalPayoutGate(amount: number, ownerOverride = false): WithdrawalPayoutGate {
+export function withdrawalPayoutGate(amount: number, ownerOverride = false, consecutive = false): WithdrawalPayoutGate {
   if (!Number.isFinite(amount) || amount <= 0) return "invalid-amount";
   if (ownerOverride) return "send";
-  return isAdminReviewWithdrawal(amount) ? "admin-review" : "send";
+  return isAdminReviewWithdrawal(amount) || consecutive ? "admin-review" : "send";
 }
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */

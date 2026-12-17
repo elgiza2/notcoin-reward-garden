@@ -10,7 +10,9 @@ import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
   ADMIN_REVIEW_HOLD_REASON, ADMIN_REVIEW_REASON_AR, AUTO_SEND_THRESHOLD_NOT,
-  isAdminReviewWithdrawal, isStuckProcessing, withdrawalPayoutGate, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  CONSECUTIVE_REVIEW_HOLD_REASON, CONSECUTIVE_REVIEW_REASON_AR, CONSECUTIVE_WITHDRAWAL_WINDOW_MS,
+  CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, CHARACTER_VERIFY_TIER, FREEZE_HOLD_REASON, FREEZE_REASON_AR, repeatedNearThresholdFreeze, type FreezeState,
+  isAdminReviewWithdrawal, isConsecutiveWithdrawal, isStuckProcessing, withdrawalPayoutGate, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -168,9 +170,46 @@ export async function loadLuck(sb: Sb, tg: number) {
     streakReward: next ? streakReward(next) : 0 };
 }
 
+/** Freeze state derived from withdrawal history + kind-K character
+ *  verification purchases (no schema change). Three 18–<20 NOT withdrawals
+ *  in 24h freeze the account until a 2 GRAM character purchase lands. */
+export async function loadFreezeState(sb: Sb, tg: number): Promise<FreezeState> {
+  const [{ data: outs }, { data: pays }] = await Promise.all([
+    (sb.from("nrg_withdrawals") as any).select("amount,status,created_at")
+      .eq("tg_id", tg).eq("coin", "not").order("created_at", { ascending: false }).limit(200),
+    sb.from("nrg_payments").select("amount,created_at").eq("tg_id", tg).eq("kind", "K")
+      .order("created_at", { ascending: false }).limit(20),
+  ]);
+  return repeatedNearThresholdFreeze(outs ?? [], pays ?? []);
+}
+
+/** Tell the frozen user once per freeze trigger (unique ledger memo claim)
+ *  to buy the 2 GRAM verification character. Never throws. */
+export async function notifyFrozenUser(sb: Sb, tg: number, freeze: FreezeState): Promise<void> {
+  if (!freeze.frozen || !freeze.triggerAt) return;
+  try {
+    const claim = await (sb as any).from("nrg_profit_ledger").insert({
+      source: "freeze-notice", amount_gram: 0, tg_id: tg,
+      memo: `freeze-notice:${tg}:${freeze.triggerAt}`,
+    });
+    if (claim.error) return; // already notified for this trigger
+    const token = process.env["NRG_BOT_TOKEN"]?.trim();
+    if (!token) return;
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: tg, parse_mode: "HTML",
+        text: `⛔ <b>Your FIGGO account is temporarily frozen</b>\nRepeated withdrawals close to the 20 NOT limit were detected.\n\nTo complete verification and unfreeze your account, buy the verification character for <b>${CHARACTER_VERIFY_GRAM} GRAM</b> inside the app.`,
+        reply_markup: { inline_keyboard: [[{ text: "Open FIGGO Mine", web_app: { url: "https://notcoin-reward-garden.lovable.app" } }]] },
+      }),
+    });
+  } catch (e) { console.error("freeze notice failed", e); }
+}
+
 async function dto(sb: Sb, r: Row) {
   const col = await loadCollection(sb, Number(r.tg_id));
   const luck = await loadLuck(sb, Number(r.tg_id));
+  const freeze = await loadFreezeState(sb, Number(r.tg_id)).catch(() => null);
   const rate = collectionRate(col.counts);
   const hours = r.verified && r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
   return {
@@ -188,12 +227,24 @@ async function dto(sb: Sb, r: Row) {
     mined: round(rate * hours),
     adMilestone: milestoneProgress(Number(r.ads_watched ?? 0)),
     adMilestone100: milestone100Progress(Number(r.ads_watched ?? 0)),
+    accountFrozen: !!freeze?.frozen,
+    freezeRequiredGram: CHARACTER_VERIFY_GRAM,
     ...luck,
   };
 }
 export type ZroMe = Awaited<ReturnType<typeof dto>>;
 
 const needVerified = (r: Row) => { if (!r.verified) throw new Error("فعّل حسابك الأول"); };
+
+/** Frozen accounts cannot earn or withdraw until the 2 GRAM verification
+ *  character is bought (pay confirm stays open — that is the way out). */
+async function needNotFrozen(sb: Sb, r: Row): Promise<void> {
+  const freeze = await loadFreezeState(sb, Number(r.tg_id));
+  if (freeze.frozen) {
+    await notifyFrozenUser(sb, Number(r.tg_id), freeze);
+    throw new Error(FREEZE_REASON_AR);
+  }
+}
 
 // --- Internal payout layer: profit ledger, pool, biweekly contests (nrg_*) ---
 // Pool numbers are internal data: server + admin /101 only, never the UI.
@@ -356,6 +407,7 @@ export const zroMiningClaim = createServerFn({ method: "POST" }).inputValidator(
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const col = await loadCollection(sb, Number(row.tg_id));
     const rate = collectionRate(col.counts);
     const hours = row.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(row.mining_from).getTime()) / 3_600_000)) : 0;
@@ -372,6 +424,7 @@ export const zroAd = createServerFn({ method: "POST" }).inputValidator((i: unkno
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     if (data.purpose !== "credit" && data.purpose !== "task") throw new Error("إعلان غير معروف");
     const { saved, milestoneNot } = await creditAd(sb, row, data.purpose, data.clicked,
       data.purpose === "task" ? TASK_REWARD_NOT : 0);
@@ -467,6 +520,37 @@ async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
   return aiReview(facts, scoreReview(facts));
 }
 
+/** Consecutive-withdrawal check (Hamza 2026-12-18): true when this user
+ *  already requested another withdrawal (pending/processing/paid — not
+ *  rejected) within 24h before this row. The second back-to-back request
+ *  goes to owner/admin review and never auto-sends, even under 20 NOT.
+ *  Rows are already inserted before this runs, so parallel requests still
+ *  order correctly: the later row sees the earlier one as previous. */
+export async function isConsecutiveWithdrawalRow(
+  sb: Sb, w: { id: string; tg_id?: number | null; created_at?: string | null },
+): Promise<boolean> {
+  if (!w.tg_id) return false;
+  let createdAt = w.created_at ?? null;
+  if (!createdAt) {
+    const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+      .select("created_at").eq("id", w.id).maybeSingle();
+    createdAt = cur?.created_at ?? new Date().toISOString();
+  }
+  const curMs = new Date(createdAt!).getTime();
+  const { data: prev } = await (sb.from("nrg_withdrawals") as any)
+    .select("id,created_at,status")
+    .eq("coin", "not").eq("tg_id", w.tg_id).neq("id", w.id)
+    .in("status", ["pending", "processing", "paid"])
+    .gt("created_at", new Date(curMs - CONSECUTIVE_WITHDRAWAL_WINDOW_MS).toISOString())
+    .lte("created_at", new Date(curMs).toISOString())
+    .order("created_at", { ascending: false }).limit(5);
+  return (prev ?? []).some((r: Row) =>
+    // Same-timestamp tie-break by id so exactly one of a simultaneous pair
+    // is the "first" and the other is the consecutive one.
+    (new Date(r.created_at).getTime() < curMs || String(r.id) < String(w.id))
+    && isConsecutiveWithdrawal(r.created_at, createdAt!));
+}
+
 /** NOT withdrawals, no minimum. Under 20 NOT auto-pays on-chain gated ONLY
     by the payout wallet balance; 20 NOT or more is held for owner/admin
     review in /101 and never auto-sends. On send failure an under-20 row
@@ -476,6 +560,7 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     if (!row.wallet_address) throw new Error("اربط محفظتك الأول");
     const amount = round(Number(data.amount));
     if (!Number.isFinite(amount) || amount <= 0) throw new Error("اكتب مبلغ صحيح");
@@ -488,17 +573,21 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
       await creditNot(sb, saved, amount).catch((e) => console.error("withdraw refund failed", e));
       throw new Error(w.error.message);
     }
-    // Anti-scam review is audit/context. Under 20 NOT is auto-accepted;
-    // 20+ is always an owner/admin hold regardless of the fraud verdict.
-    const adminReview = isAdminReviewWithdrawal(amount);
+    // Anti-scam review is audit/context. Under 20 NOT is auto-accepted
+    // UNLESS it is a consecutive second request within 24h (Hamza
+    // 2026-12-18); 20+ is always an owner/admin hold regardless.
+    const consecutive = await isConsecutiveWithdrawalRow(sb, { id: w.data.id, tg_id: row.tg_id }).catch(() => false);
+    const adminReview = isAdminReviewWithdrawal(amount) || consecutive;
+    const reviewReasonAr = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_REASON_AR : CONSECUTIVE_REVIEW_REASON_AR;
+    const holdReason = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_HOLD_REASON : CONSECUTIVE_REVIEW_HOLD_REASON;
     let review = { score: 0, reasons: [] as string[], verdict: "approve" };
     try {
       review = await reviewWithdrawal(sb, row, amount);
-      const reasons = adminReview ? [ADMIN_REVIEW_REASON_AR, ...review.reasons] : review.reasons;
+      const reasons = adminReview ? [reviewReasonAr, ...review.reasons] : review.reasons;
       await sb.from("nrg_withdrawals").update({
         risk_score: review.score, risk_reasons: reasons.join(" · ") || null,
         review_verdict: adminReview ? "hold" : "approve",
-        ...(adminReview ? { payout_error: ADMIN_REVIEW_HOLD_REASON } : {}),
+        ...(adminReview ? { payout_error: holdReason } : {}),
       } as any).eq("id", w.data.id);
     } catch (e) {
       console.error("withdrawal review failed, row stays pending", e);
@@ -506,8 +595,8 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
         // The amount gate in tryAutoPayout still blocks the send; persist
         // the hold marker even when fraud review itself failed.
         await sb.from("nrg_withdrawals").update({
-          risk_reasons: ADMIN_REVIEW_REASON_AR, review_verdict: "hold",
-          payout_error: ADMIN_REVIEW_HOLD_REASON,
+          risk_reasons: reviewReasonAr, review_verdict: "hold",
+          payout_error: holdReason,
         } as any).eq("id", w.data.id);
       }
     }
@@ -526,7 +615,7 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     if (adminReview) {
       await notifyOwners(
         `🛑 <b>FIGGO withdrawal needs admin review</b>\n` +
-        `<b>${amount} NOT</b> (20+ never auto-sends)\n` +
+        `<b>${amount} NOT</b> (${isAdminReviewWithdrawal(amount) ? "20+ never auto-sends" : "consecutive withdrawal within 24h"})\n` +
         `👤 ${row.username ? "@" + row.username : row.tg_id} · id <code>${w.data.id}</code>\n` +
         `Approve/send or reject in /101.`,
       );
@@ -680,21 +769,25 @@ export type PayoutTry = { paid: boolean; skipped?: string };
 /** Persist the owner/admin hold marker on a pending 20+ row (existing rows
     included) without overwriting fraud-review reasons. Visible in /101 via
     review_verdict=hold + risk_reasons + payout_error. Never sends. */
-export async function markAdminReviewHold(sb: Sb, w: Row): Promise<void> {
+export async function markAdminReviewHold(
+  sb: Sb, w: Row,
+  reasonAr: string = ADMIN_REVIEW_REASON_AR,
+  holdReason: string = ADMIN_REVIEW_HOLD_REASON,
+): Promise<void> {
   const reasons = String(w.risk_reasons ?? "");
   const already = w.review_verdict === "hold"
-    && reasons.includes(ADMIN_REVIEW_REASON_AR)
+    && reasons.includes(reasonAr)
     && String(w.payout_error ?? "").startsWith("held: owner/admin review");
   if (already) return;
   const { error } = await sb.from("nrg_withdrawals").update({
     review_verdict: "hold",
-    risk_reasons: reasons.includes(ADMIN_REVIEW_REASON_AR) ? reasons
-      : [ADMIN_REVIEW_REASON_AR, reasons].filter(Boolean).join(" · "),
-    payout_error: ADMIN_REVIEW_HOLD_REASON,
+    risk_reasons: reasons.includes(reasonAr) ? reasons
+      : [reasonAr, reasons].filter(Boolean).join(" · "),
+    payout_error: holdReason,
   } as any).eq("id", w.id).eq("status", "pending");
   if (error) {
     console.error("admin-review hold mark failed", error.message);
-    await logPayoutSkip(sb, w.id, ADMIN_REVIEW_HOLD_REASON);
+    await logPayoutSkip(sb, w.id, holdReason);
   }
 }
 
@@ -707,16 +800,24 @@ export async function markAdminReviewHold(sb: Sb, w: Row): Promise<void> {
     after review; automatic paths must never pass it. */
 export async function tryAutoPayout(
   sb: Sb,
-  w: { id: string; tg_id?: number | null; address: string; amount: number; review_verdict?: string | null; risk_score?: number | null; risk_reasons?: string | null; payout_error?: string | null },
+  w: { id: string; tg_id?: number | null; address: string; amount: number; created_at?: string | null; review_verdict?: string | null; risk_score?: number | null; risk_reasons?: string | null; payout_error?: string | null },
   opts: { ownerOverride?: boolean } = {},
 ): Promise<PayoutTry> {
-  const gate = withdrawalPayoutGate(Number(w.amount), !!opts.ownerOverride);
+  // Consecutive second request within 24h -> admin review (Hamza
+  // 2026-12-18), checked centrally so new withdrawals, wallet retry,
+  // health drain and keyed retry all hold it. Owner override skips it.
+  const consecutive = !opts.ownerOverride && Number(w.amount) > 0 && Number(w.amount) < AUTO_SEND_THRESHOLD_NOT
+    ? await isConsecutiveWithdrawalRow(sb, w).catch(() => false)
+    : false;
+  const gate = withdrawalPayoutGate(Number(w.amount), !!opts.ownerOverride, consecutive);
   if (gate === "admin-review") {
+    const reasonAr = isAdminReviewWithdrawal(Number(w.amount)) ? ADMIN_REVIEW_REASON_AR : CONSECUTIVE_REVIEW_REASON_AR;
+    const holdReason = isAdminReviewWithdrawal(Number(w.amount)) ? ADMIN_REVIEW_HOLD_REASON : CONSECUTIVE_REVIEW_HOLD_REASON;
     // Re-read reasons so an existing row's fraud context is preserved.
     const { data: cur } = await (sb.from("nrg_withdrawals") as any)
       .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
-    await markAdminReviewHold(sb, cur ?? w);
-    return { paid: false, skipped: ADMIN_REVIEW_HOLD_REASON };
+    await markAdminReviewHold(sb, cur ?? w, reasonAr, holdReason);
+    return { paid: false, skipped: holdReason };
   }
   if (gate === "invalid-amount") {
     const reason = `held: invalid withdrawal amount ${String(w.amount)}`;
@@ -763,7 +864,7 @@ export async function drainPendingAutoPayouts(
   for (const w of held ?? []) await markAdminReviewHold(sb, w);
 
   let rowsQ = (sb.from("nrg_withdrawals") as any)
-    .select("id,tg_id,amount,address,review_verdict,risk_score,risk_reasons,payout_error")
+    .select("id,tg_id,amount,address,created_at,review_verdict,risk_score,risk_reasons,payout_error")
     .eq("coin", "not").eq("status", "pending")
     .gt("amount", 0).lt("amount", AUTO_SEND_THRESHOLD_NOT)
     .order("created_at").limit(limit);
@@ -779,7 +880,7 @@ export async function drainPendingAutoPayouts(
   return {
     attempted: results.length,
     paid: results.filter((r) => r.paid).length,
-    adminReviewHeld: held?.length ?? 0,
+    adminReviewHeld: (held?.length ?? 0) + results.filter((r) => !r.paid && (r.skipped ?? "").startsWith("held: owner/admin review")).length,
     results,
   };
 }
@@ -807,7 +908,7 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
       id: w.id as string,
       amount: Number(w.amount),
       status: w.status as string,
-      reason: w.status === "pending" && isAdminReviewWithdrawal(Number(w.amount)) ? "review" : null,
+      reason: w.status === "pending" && (isAdminReviewWithdrawal(Number(w.amount)) || w.review_verdict === "hold") ? "review" : null,
       createdAt: w.created_at as string,
       txHash: (w.tx_hash as string | null) ?? null,
     }));
@@ -869,6 +970,7 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const { data: t } = await sb.from("nrg_tasks").select("*").eq("id", data.taskId).eq("active", true).maybeSingle();
     if (!t || (t.expires_at && new Date(t.expires_at) <= new Date())) throw new Error("المهمة مش موجودة");
     if (t.url?.includes("t.me/Ceyominibot")) {
@@ -915,6 +1017,7 @@ export const zroClaimOffer = createServerFn({ method: "POST" }).inputValidator((
   .handler(async ({ data }) => {
     const { sb, row, tg } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     if (!offerActive()) throw new Error("العرض خلص");
     const progress = await offerProgress(sb, tg);
     const tier = offerClaimTier(progress);
@@ -1099,6 +1202,7 @@ export const zroUseContestTicket = createServerFn({ method: "POST" }).inputValid
   .handler(async ({ data }) => {
     const { sb, row, tg } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     if (!paidContestActive()) throw new Error("Contest is not open");
     const { data: existing } = await sb.from("nrg_payments").select("memo")
       .in("kind", ["C", "F"]).eq("ref", PAID_CONTEST_REF).eq("tg_id", tg).limit(1);
@@ -1142,6 +1246,7 @@ export const zroOpenBox = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const col = await loadCollection(sb, Number(row.tg_id));
     let cur = row;
     if (data.source === "daily") {
@@ -1184,6 +1289,7 @@ export const zroSpin = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const seg = rollSpin();
     const prize = SPIN_PRIZES[seg]!;
     let cur = row;
@@ -1210,6 +1316,7 @@ export const zroLuckyBox = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const { saved } = await creditAd(sb, row, "lucky", data.clicked);
     const prize = rollLucky();
     const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -1228,6 +1335,7 @@ export const zroClaimStreak = createServerFn({ method: "POST" }).inputValidator(
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const luck = await loadLuck(sb, Number(row.tg_id));
     if (luck.streakClaimedToday) throw new Error("خدت مكافأة النهاردة، ارجع بكرة");
     const day = luck.streakNextDay;
@@ -1248,6 +1356,7 @@ export const zroBuyFigure = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
+    await needNotFrozen(sb, row);
     const tier = Math.trunc(Number(data.tier));
     const fig = FIGURES[tier];
     if (!fig) throw new Error("شخصية غير معروفة");

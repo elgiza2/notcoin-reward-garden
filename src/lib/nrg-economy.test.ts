@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, isConsecutiveWithdrawal, CONSECUTIVE_WITHDRAWAL_WINDOW_MS, repeatedNearThresholdFreeze, CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -28,6 +28,31 @@ describe("auto-send under 20 NOT; admin review at 20+ (Hamza 2026-12-17)", () =>
   it("only an explicit owner override (reviewed in /101) can send 20+", () => {
     expect(withdrawalPayoutGate(20, true)).toBe("send");
     expect(withdrawalPayoutGate(500, true)).toBe("send");
+  });
+  it("holds a consecutive second withdrawal for admin review, even under 20 (Hamza 2026-12-18)", () => {
+    const t0 = Date.parse("2026-12-18T00:00:00Z");
+    expect(CONSECUTIVE_WITHDRAWAL_WINDOW_MS).toBe(86_400_000);
+    expect(isConsecutiveWithdrawal(t0, t0 + 60_000)).toBe(true); // back-to-back
+    expect(isConsecutiveWithdrawal(t0, t0 + 86_399_999)).toBe(true);
+    expect(isConsecutiveWithdrawal(t0, t0 + 86_400_000)).toBe(false); // exactly 24h later is fine
+    expect(isConsecutiveWithdrawal(t0, t0 - 1)).toBe(false);
+    expect(withdrawalPayoutGate(19, false, true)).toBe("admin-review");
+    expect(withdrawalPayoutGate(19, false, false)).toBe("send");
+    expect(withdrawalPayoutGate(19, true, true)).toBe("send"); // explicit owner approve in /101
+  });
+  it("freezes repeated 19 NOT splits until a 2 GRAM character purchase (Hamza 2026-12-18)", () => {
+    const t0 = Date.parse("2026-12-18T00:00:00Z");
+    const w = (h: number, amount = 19, status = "paid") => ({ amount, status, created_at: new Date(t0 + h * 3_600_000).toISOString() });
+    expect(CHARACTER_VERIFY_GRAM).toBe(2);
+    expect(CHARACTER_VERIFY_NOT).toBe(14_400);
+    expect(repeatedNearThresholdFreeze([w(0), w(1)]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0), w(1), w(2), w(3)]).frozen).toBe(true); // the reported 19 x4
+    expect(repeatedNearThresholdFreeze([w(0), w(1), w(2)], [{ amount: CHARACTER_VERIFY_NOT, created_at: new Date(t0 + 4 * 3_600_000).toISOString() }]).frozen).toBe(false);
+    // A purchase before the abuse does not excuse a fresh repeat.
+    expect(repeatedNearThresholdFreeze([w(5), w(6), w(7)], [{ amount: CHARACTER_VERIFY_NOT, created_at: new Date(t0 + 4 * 3_600_000).toISOString() }]).frozen).toBe(true);
+    expect(repeatedNearThresholdFreeze([w(0, 17.999), w(1), w(2)]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0), w(1), w(2, 19, "rejected")]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0), w(13), w(25)]).frozen).toBe(false); // spread over >24h
   });
   it("never sends invalid amounts, even with owner override", () => {
     expect(isAutoSendWithdrawal(0)).toBe(false);
@@ -198,3 +223,4 @@ describe("paid shop offers", () => {
     expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(0.1);
   });
 });
+
