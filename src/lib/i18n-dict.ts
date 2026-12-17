@@ -1177,6 +1177,10 @@ const DICT: Record<string, { en: string; ru: string; fa: string }> = {
  "اتنسخ عنوان محفظتك — ابعت عليه GRAM لشراء الشخصيات": {"en": "Wallet address copied — send GRAM to it to buy figures", "ru": "Wallet address copied — send GRAM to it to buy figures", "fa": "Wallet address copied — send GRAM to it to buy figures"},
  "بنحمل سجل السحب…": {"en": "Loading withdrawal history…", "ru": "Loading withdrawal history…", "fa": "Loading withdrawal history…"},
  "السحب بلا حد أدنى وبدون رسوم، وبيتبعت تلقائيًا على محفظتك.": {"en": "No minimum and no withdrawal fees, sent automatically to your wallet.", "ru": "No minimum and no withdrawal fees, sent automatically to your wallet.", "fa": "No minimum and no withdrawal fees, sent automatically to your wallet."},
+ "السحب بلا حد أدنى وبدون رسوم. أقل من 20 NOT بيتبعت تلقائيًا على محفظتك، و20 NOT أو أكثر بيروح لمراجعة الأدمن.": {"en": "No minimum and no withdrawal fees. Under 20 NOT is sent automatically to your wallet; 20 NOT or more goes to admin review.", "ru": "Без минимальной суммы и комиссий. Меньше 20 NOT отправляется автоматически на ваш кошелёк; 20 NOT и больше — на проверку администратора.", "fa": "بدون حداقل و بدون کارمزد برداشت. کمتر از 20 NOT به‌صورت خودکار به کیف پول شما ارسال می‌شود؛ 20 NOT یا بیشتر برای بررسی مدیر می‌رود."},
+ "مراجعة مالك/أدمن: السحب 20 NOT أو أكثر — لا يُرسل تلقائيًا": {"en": "Owner/admin review: withdrawal of 20 NOT or more — never auto-sent", "ru": "Проверка владельца/администратора: вывод 20 NOT и больше — никогда не отправляется автоматически", "fa": "بررسی مالک/مدیر: برداشت 20 NOT یا بیشتر — هرگز خودکار ارسال نمی‌شود"},
+ "🛑 مراجعة مالك/أدمن — 20 NOT أو أكثر، لا يُرسل تلقائيًا": {"en": "🛑 Owner/admin review — 20 NOT or more, never auto-sent", "ru": "🛑 Проверка владельца/администратора — 20 NOT и больше, никогда не отправляется автоматически", "fa": "🛑 بررسی مالک/مدیر — 20 NOT یا بیشتر، هرگز خودکار ارسال نمی‌شود"},
+ "اعتماد وإرسال": {"en": "Approve & send", "ru": "Одобрить и отправить", "fa": "تأیید و ارسال"},
  "نسخ العنوان": {"en": "Copy address", "ru": "Copy address", "fa": "Copy address"},
 };
 export default DICT;

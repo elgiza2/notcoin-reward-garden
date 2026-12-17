@@ -6,6 +6,7 @@ import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData } from "@/hooks/use-zro";
 import { toast } from "@/lib/notify";
 import { t } from "@/lib/i18n";
+import { isAdminReviewWithdrawal } from "@/lib/nrg-economy";
 import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminTestChannelPost } from "@/lib/zro-admin.functions";
 
 export const Route = createFileRoute("/101")({
@@ -217,13 +218,16 @@ function Pool() {
               <div className="min-w-0 flex-1">
                 <p dir="ltr" className="text-start font-display text-sm font-extrabold">{Number(w.amount)} {String(w.coin).toUpperCase()}</p>
                 <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">{w.tg_id} · {w.address}</p>
+                {isAdminReviewWithdrawal(Number(w.amount)) && (
+                  <p className="text-[11px] font-extrabold text-destructive">🛑 مراجعة مالك/أدمن — 20 NOT أو أكثر، لا يُرسل تلقائيًا</p>
+                )}
                 {w.risk_reasons && <p className="text-[11px] font-bold text-destructive">مراجعة ({w.risk_score}): {w.risk_reasons}</p>}
-                                {!w.risk_reasons && (
+                {!w.risk_reasons && !isAdminReviewWithdrawal(Number(w.amount)) && (
                   <p className="text-[11px] font-bold text-destructive">مستني: الإرسال التلقائي فشل (محفظة الدفع/الرصيد) — راجع الأسرار واشحن المحفظة</p>
                 )}
                 {w.payout_error && <p dir="ltr" className="text-start text-[11px] font-bold text-destructive">payout_error: {w.payout_error}</p>}
               </div>
-              <button type="button" onClick={() => retry(w.id)} className="btn-glossy btn-invite pressable rounded-full px-3 py-1.5 font-display text-xs font-bold">إعادة إرسال</button>
+              <button type="button" onClick={() => retry(w.id)} className="btn-glossy btn-invite pressable rounded-full px-3 py-1.5 font-display text-xs font-bold">{isAdminReviewWithdrawal(Number(w.amount)) ? "اعتماد وإرسال" : "إعادة إرسال"}</button>
               <button type="button" onClick={() => decide(w.id, true)} className="btn-glossy btn-success pressable rounded-full px-3 py-1.5 font-display text-xs font-bold">اتدفع</button>
               <button type="button" onClick={() => decide(w.id, false)} className="surface pressable rounded-full px-3 py-1.5 font-display text-xs font-bold text-destructive">رفض</button>
             </div>

@@ -1,8 +1,8 @@
-// Anti-scam review before an automatic payout. Deterministic rules produce a
+// Anti-scam review context for a withdrawal. Deterministic rules produce a
 // risk score + reasons; when AI_REVIEW_API_KEY is configured an OpenAI-
-// compatible model also reviews borderline/large requests. High risk holds
-// the withdrawal pending in /101 with the reasons; low risk auto-sends.
-// Legit small withdrawals are never blocked by default.
+// compatible model also reviews borderline/large requests. Under 20 NOT is
+// auto-accepted/sent; 20+ is always held for owner/admin review in /101
+// regardless of this verdict (see withdrawalPayoutGate in nrg-economy.ts).
 import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, INVITE_REWARD_NOT, TASK_REWARD_NOT, serverTier } from "./nrg-economy";
 
 export type ReviewFacts = {

@@ -149,7 +149,7 @@ function WalletPage() {
             </div>
             <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.0" className="surface h-12 rounded-2xl px-4 text-right font-display text-lg font-bold outline-none" />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>السحب بلا حد أدنى وبدون رسوم، وبيتبعت تلقائيًا على محفظتك.</span>
+              <span>السحب بلا حد أدنى وبدون رسوم. أقل من 20 NOT بيتبعت تلقائيًا على محفظتك، و20 NOT أو أكثر بيروح لمراجعة الأدمن.</span>
               <button type="button" onClick={() => setAmount(String(me?.not ?? 0))} className="font-display font-extrabold text-accent underline">الكل ({formatNot(me?.not ?? 0)})</button>
             </div>
             {amtError && <p className="text-xs font-bold text-destructive">{amtError}</p>}

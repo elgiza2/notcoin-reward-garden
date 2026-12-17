@@ -9,7 +9,8 @@ import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed } from "./cross-promo-task
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  isAutoSendWithdrawal, isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  ADMIN_REVIEW_HOLD_REASON, ADMIN_REVIEW_REASON_AR, AUTO_SEND_THRESHOLD_NOT,
+  isAdminReviewWithdrawal, isStuckProcessing, withdrawalPayoutGate, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -466,9 +467,11 @@ async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
   return aiReview(facts, scoreReview(facts));
 }
 
-/** NOT withdrawals, no minimum. Auto-paid on-chain gated ONLY by the
-    payout wallet balance; on send failure it stays pending for retry.
-    No pool/profit gate. Pool numbers never leak to the UI. */
+/** NOT withdrawals, no minimum. Under 20 NOT auto-pays on-chain gated ONLY
+    by the payout wallet balance; 20 NOT or more is held for owner/admin
+    review in /101 and never auto-sends. On send failure an under-20 row
+    stays pending for drain/retry. No pool/profit gate. Pool numbers never
+    leak to the UI. */
 export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ amount: number }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
@@ -485,31 +488,52 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
       await creditNot(sb, saved, amount).catch((e) => console.error("withdraw refund failed", e));
       throw new Error(w.error.message);
     }
-    // Anti-scam review before any auto-send; high risk holds for /101.
+    // Anti-scam review is audit/context. Under 20 NOT is auto-accepted;
+    // 20+ is always an owner/admin hold regardless of the fraud verdict.
+    const adminReview = isAdminReviewWithdrawal(amount);
     let review = { score: 0, reasons: [] as string[], verdict: "approve" };
     try {
       review = await reviewWithdrawal(sb, row, amount);
+      const reasons = adminReview ? [ADMIN_REVIEW_REASON_AR, ...review.reasons] : review.reasons;
       await sb.from("nrg_withdrawals").update({
-        risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null,
-        // Under 10 NOT: auto-accepted (score/reasons audit-only), verdict
-        // stored as approve so no fraud hold blocks the send.
-        review_verdict: isAutoSendWithdrawal(amount) ? "approve" : review.verdict,
+        risk_score: review.score, risk_reasons: reasons.join(" · ") || null,
+        review_verdict: adminReview ? "hold" : "approve",
+        ...(adminReview ? { payout_error: ADMIN_REVIEW_HOLD_REASON } : {}),
       } as any).eq("id", w.data.id);
-    } catch (e) { console.error("withdrawal review failed, row stays pending", e); }
-    // Send (wallet-balance gate only). Every skip reason is logged.
+    } catch (e) {
+      console.error("withdrawal review failed, row stays pending", e);
+      if (adminReview) {
+        // The amount gate in tryAutoPayout still blocks the send; persist
+        // the hold marker even when fraud review itself failed.
+        await sb.from("nrg_withdrawals").update({
+          risk_reasons: ADMIN_REVIEW_REASON_AR, review_verdict: "hold",
+          payout_error: ADMIN_REVIEW_HOLD_REASON,
+        } as any).eq("id", w.data.id);
+      }
+    }
+    // Central gate: under 20 sends (wallet-balance gate only); 20+ is held
+    // and logged, never broadcast. Every skip reason is recorded.
     let paid = false;
     try {
       ({ paid } = await tryAutoPayout(sb, {
         id: w.data.id, tg_id: row.tg_id, address: row.wallet_address, amount,
-        review_verdict: review.verdict, risk_score: review.score,
+        review_verdict: adminReview ? "hold" : "approve", risk_score: review.score,
       }));
     } catch (e) {
       console.error("auto payout attempt failed, row stays pending", e);
       await logPayoutSkip(sb, w.data.id, `auto payout error: ${e instanceof Error ? e.message : String(e)}`);
     }
+    if (adminReview) {
+      await notifyOwners(
+        `🛑 <b>FIGGO withdrawal needs admin review</b>\n` +
+        `<b>${amount} NOT</b> (20+ never auto-sends)\n` +
+        `👤 ${row.username ? "@" + row.username : row.tg_id} · id <code>${w.data.id}</code>\n` +
+        `Approve/send or reject in /101.`,
+      );
+    }
     return {
       ...(await dto(sb, saved)), withdrawPaid: paid,
-      withdrawStatus: paid ? "paid" : !isAutoSendWithdrawal(amount) && review.verdict !== "approve" ? "review" : "processing",
+      withdrawStatus: paid ? "paid" : adminReview ? "review" : "processing",
     };
   });
 
@@ -652,18 +676,50 @@ export async function postWithdrawalProof(
 }
 
 export type PayoutTry = { paid: boolean; skipped?: string };
-/** Full auto-payout for one pending withdrawal: fraud verdict, then the
-    send. NO pool gate for anyone (Hamza 2026-12-16) — the only balance
-    gate is the payout wallet itself in sendNotPayout. EVERY skip is
-    written to payout_error. `ownerOverride` bypasses the fraud hold. */
+
+/** Persist the owner/admin hold marker on a pending 20+ row (existing rows
+    included) without overwriting fraud-review reasons. Visible in /101 via
+    review_verdict=hold + risk_reasons + payout_error. Never sends. */
+export async function markAdminReviewHold(sb: Sb, w: Row): Promise<void> {
+  const reasons = String(w.risk_reasons ?? "");
+  const already = w.review_verdict === "hold"
+    && reasons.includes(ADMIN_REVIEW_REASON_AR)
+    && String(w.payout_error ?? "").startsWith("held: owner/admin review");
+  if (already) return;
+  const { error } = await sb.from("nrg_withdrawals").update({
+    review_verdict: "hold",
+    risk_reasons: reasons.includes(ADMIN_REVIEW_REASON_AR) ? reasons
+      : [ADMIN_REVIEW_REASON_AR, reasons].filter(Boolean).join(" · "),
+    payout_error: ADMIN_REVIEW_HOLD_REASON,
+  } as any).eq("id", w.id).eq("status", "pending");
+  if (error) {
+    console.error("admin-review hold mark failed", error.message);
+    await logPayoutSkip(sb, w.id, ADMIN_REVIEW_HOLD_REASON);
+  }
+}
+
+/** Full payout attempt for one pending withdrawal. Under 20 NOT sends
+    (incl. pre-existing fraud-held rows); 20+ is held for owner/admin
+    review and NEVER auto-sends. NO pool gate for anyone (Hamza
+    2026-12-16) — the only balance gate is the payout wallet itself in
+    sendNotPayout. EVERY skip is written to payout_error.
+    `ownerOverride` is ONLY an explicit owner approve/send action in /101
+    after review; automatic paths must never pass it. */
 export async function tryAutoPayout(
   sb: Sb,
-  w: { id: string; tg_id?: number | null; address: string; amount: number; review_verdict?: string | null; risk_score?: number | null },
+  w: { id: string; tg_id?: number | null; address: string; amount: number; review_verdict?: string | null; risk_score?: number | null; risk_reasons?: string | null; payout_error?: string | null },
   opts: { ownerOverride?: boolean } = {},
 ): Promise<PayoutTry> {
-  // Under 10 NOT: bypass fraud hold (incl. pre-existing held rows on retry).
-  if (!opts.ownerOverride && !isAutoSendWithdrawal(Number(w.amount)) && w.review_verdict && w.review_verdict !== "approve") {
-    const reason = `held: fraud review verdict=${w.review_verdict} score=${w.risk_score ?? "?"} (admin retry can override)`;
+  const gate = withdrawalPayoutGate(Number(w.amount), !!opts.ownerOverride);
+  if (gate === "admin-review") {
+    // Re-read reasons so an existing row's fraud context is preserved.
+    const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
+    await markAdminReviewHold(sb, cur ?? w);
+    return { paid: false, skipped: ADMIN_REVIEW_HOLD_REASON };
+  }
+  if (gate === "invalid-amount") {
+    const reason = `held: invalid withdrawal amount ${String(w.amount)}`;
     await logPayoutSkip(sb, w.id, reason);
     return { paid: false, skipped: reason };
   }
@@ -673,31 +729,68 @@ export async function tryAutoPayout(
   // revenue is never auto-logged), so people requested and never received
   // (2026-12-16). The real gate is the payout wallet balance itself:
   // sendNotPayout throws "underfunded" and the row stays pending with the
-  // exact reason if the wallet cannot cover it. Fraud hold above still
-  // applies; pool numbers remain admin-only accounting in /101.
+  // exact reason if the wallet cannot cover it. The 20+ admin-review gate
+  // above still applies; pool numbers remain admin-only accounting in /101.
   return attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null);
 }
 
-/** Retry own pending approved withdrawals (wallet page load). No pool
-    gate; stuck processing rows
-    (sending >2 min) are recovered first,
-    and every skip reason is logged to payout_error. */
+export type DrainResult = {
+  attempted: number; paid: number; adminReviewHeld: number;
+  results: Array<{ id: string; amount: number; paid: boolean; skipped: string | null }>;
+};
+
+/** Drain pre-existing pending withdrawals under 20 NOT (oldest first) and
+    mark pending 20+ rows as owner/admin holds without sending them. The
+    under-20 query filter means held 20+ rows can never consume the drain
+    limit or block smaller rows behind them. Used by wallet page load,
+    the keyed payout-retry endpoint and the bot health trigger. */
+export async function drainPendingAutoPayouts(
+  sb: Sb, opts: { tgId?: number; limit?: number } = {},
+): Promise<DrainResult> {
+  const limit = Math.min(50, Math.max(1, opts.limit ?? 10));
+  let stuckQ = (sb.from("nrg_withdrawals") as any)
+    .select("id,payout_error,created_at").eq("coin", "not").eq("status", "processing").limit(10);
+  if (opts.tgId) stuckQ = stuckQ.eq("tg_id", opts.tgId);
+  const { data: stuck } = await stuckQ;
+  for (const w of stuck ?? []) await recoverStuckPayout(sb, w);
+
+  let heldQ = (sb.from("nrg_withdrawals") as any)
+    .select("id,risk_reasons,review_verdict,payout_error")
+    .eq("coin", "not").eq("status", "pending").gte("amount", AUTO_SEND_THRESHOLD_NOT)
+    .order("created_at").limit(50);
+  if (opts.tgId) heldQ = heldQ.eq("tg_id", opts.tgId);
+  const { data: held } = await heldQ;
+  for (const w of held ?? []) await markAdminReviewHold(sb, w);
+
+  let rowsQ = (sb.from("nrg_withdrawals") as any)
+    .select("id,tg_id,amount,address,review_verdict,risk_score,risk_reasons,payout_error")
+    .eq("coin", "not").eq("status", "pending")
+    .gt("amount", 0).lt("amount", AUTO_SEND_THRESHOLD_NOT)
+    .order("created_at").limit(limit);
+  if (opts.tgId) rowsQ = rowsQ.eq("tg_id", opts.tgId);
+  const { data: rows } = await rowsQ;
+  const results: DrainResult["results"] = [];
+  for (const [i, w] of (rows ?? []).entries()) {
+    // Sequential queue (lock in attemptAutoPayout); tiny spacing only.
+    if (i > 0) await new Promise((r) => setTimeout(r, 500));
+    const r = await tryAutoPayout(sb, w); // never ownerOverride: automatic drain
+    results.push({ id: w.id, amount: Number(w.amount), paid: r.paid, skipped: r.skipped ?? null });
+  }
+  return {
+    attempted: results.length,
+    paid: results.filter((r) => r.paid).length,
+    adminReviewHeld: held?.length ?? 0,
+    results,
+  };
+}
+
+/** Retry own pending withdrawals (wallet page load): drains own under-20
+    rows incl. pre-existing ones; own 20+ rows are marked admin-review. */
 export const zroRetryWithdrawals = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
-    const { data: stuck } = await (sb.from("nrg_withdrawals") as any)
-      .select("id,payout_error,created_at").eq("tg_id", tg).eq("coin", "not").eq("status", "processing").limit(5);
-    for (const w of stuck ?? []) await recoverStuckPayout(sb, w);
-    const { data: rows } = await (sb.from("nrg_withdrawals") as any)
-      .select("id,tg_id,amount,address,review_verdict,risk_score").eq("tg_id", tg).eq("coin", "not").eq("status", "pending")
-      .order("created_at").limit(10);
-    let paid = 0;
-    for (const [i, w] of (rows ?? []).entries()) {
-      // Sequential queue (lock in attemptAutoPayout); tiny spacing only.
-      if (i > 0) await new Promise((r) => setTimeout(r, 500));
-      if ((await tryAutoPayout(sb, w)).paid) paid++;
-    }
-    return { paid };
+    const r = await drainPendingAutoPayouts(sb, { tgId: tg, limit: 10 });
+    return { paid: r.paid, attempted: r.attempted, adminReviewHeld: r.adminReviewHeld };
   });
 
 /** Own withdrawal history for the wallet page: amount, status, date, and
@@ -714,7 +807,7 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
       id: w.id as string,
       amount: Number(w.amount),
       status: w.status as string,
-      reason: w.status === "pending" && !isAutoSendWithdrawal(Number(w.amount)) && w.review_verdict && w.review_verdict !== "approve" ? "review" : null,
+      reason: w.status === "pending" && isAdminReviewWithdrawal(Number(w.amount)) ? "review" : null,
       createdAt: w.created_at as string,
       txHash: (w.tx_hash as string | null) ?? null,
     }));

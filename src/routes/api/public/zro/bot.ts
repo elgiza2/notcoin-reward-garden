@@ -44,11 +44,32 @@ function welcome(name: string, fancy: boolean, tg: number) {
 
 const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!);
 
+// Health-trigger drain guard: one automatic under-20 drain at a time and
+// at most one per 30s per instance, so health polling cannot hammer chain
+// providers. The keyed payout-retry endpoint and wallet load also drain.
+let healthDrainInFlight = false;
+let lastHealthDrainAt = 0;
+
 export const Route = createFileRoute("/api/public/zro/bot")({
   server: {
     handlers: {
-      // Deploy health check: confirms the live build + that secrets exist (never values).
+      // Deploy health check: confirms the live build + that secrets exist
+      // (never values). It is also a payout trigger: pending withdrawals
+      // UNDER 20 NOT drain here (pre-existing rows included); 20+ rows are
+      // marked owner/admin-review holds and never auto-send.
       GET: async () => {
+        let payoutDrain: unknown = null;
+        if (healthDrainInFlight || Date.now() - lastHealthDrainAt < 30_000) {
+          payoutDrain = { skipped: "health drain cooldown/in-flight; use wallet load or keyed payout retry" };
+        } else {
+          healthDrainInFlight = true; lastHealthDrainAt = Date.now();
+          try {
+            const { db, drainPendingAutoPayouts } = await import("@/lib/zro.functions");
+            payoutDrain = await drainPendingAutoPayouts(await db(), { limit: 10 });
+          } catch (e) {
+            payoutDrain = { error: e instanceof Error ? e.message : String(e) };
+          } finally { healthDrainInFlight = false; }
+        }
         let payout: unknown = null;
         if (process.env["PAYOUT_WALLET_MNEMONIC"]) {
           try {
@@ -84,18 +105,26 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           } catch { /* diagnostic only */ }
         }
         let pendingWithdrawals: number | null = null;
+        let pendingAutoSend: number | null = null;
+        let pendingAdminReview: number | null = null;
         let toncenterKey = false;
         try {
           const { toncenterKeyConfigured } = await import("@/lib/ton-chain");
           toncenterKey = toncenterKeyConfigured();
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { count } = await (supabaseAdmin.from("nrg_withdrawals") as any)
+          const base = () => (supabaseAdmin.from("nrg_withdrawals") as any)
             .select("id", { count: "exact", head: true }).eq("coin", "not").eq("status", "pending");
-          pendingWithdrawals = count ?? null;
+          const [all, auto, review] = await Promise.all([
+            base(), base().gt("amount", 0).lt("amount", 20), base().gte("amount", 20),
+          ]);
+          pendingWithdrawals = all.count ?? null;
+          pendingAutoSend = auto.count ?? null;
+          pendingAdminReview = review.count ?? null;
         } catch { /* diagnostic only */ }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
-          pendingWithdrawals, toncenterKeyConfigured: toncenterKey,
+          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain,
+          toncenterKeyConfigured: toncenterKey,
           botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
           payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
           payout, channel,

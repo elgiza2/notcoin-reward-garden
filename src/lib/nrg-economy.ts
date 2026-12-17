@@ -12,13 +12,30 @@ export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 export const VERIFY_FEE_GRAM = 0.05; // Hamza 2026-12-16: verification fee gate before earning. Applies to ALL users incl. old unpaid (no grandfathering).
 export const VERIFY_FEE_NOT = VERIFY_FEE_GRAM * NOT_PER_NATIVE;
 /** Withdrawals have no minimum: any positive amount up to the balance. */
-/** Withdrawals UNDER 10 NOT are auto-accepted and sent (Hamza 2026-12-17:
- *  «ونفس الكلام ف not خلي كله يتبعت تحت 10») — no fraud-review hold, in
- *  new withdrawals and every retry path, incl. pre-existing held rows.
- *  Amounts >= 10 NOT keep fraud review. Payout-wallet NOT balance / native
- *  gas can still leave a send pending (reason logged). */
-export const AUTO_SEND_THRESHOLD_NOT = 10;
-export const isAutoSendWithdrawal = (amount: number) => amount > 0 && amount < AUTO_SEND_THRESHOLD_NOT;
+/** Withdrawals UNDER 20 NOT are auto-accepted and sent (Hamza 2026-12-17,
+ *  superseding the under-10 rule) — no fraud-review hold, in new withdrawals
+ *  and every drain/retry path, incl. pre-existing pending rows. Amounts
+ *  >= 20 NOT (exactly 20 included) NEVER auto-send: they are held for
+ *  owner/admin review in /101 until an owner explicitly approves/sends or
+ *  rejects them there. Payout-wallet NOT balance / native gas can still
+ *  leave an under-20 send pending (reason logged). */
+export const AUTO_SEND_THRESHOLD_NOT = 20;
+export const isAutoSendWithdrawal = (amount: number) =>
+  Number.isFinite(amount) && amount > 0 && amount < AUTO_SEND_THRESHOLD_NOT;
+export const isAdminReviewWithdrawal = (amount: number) =>
+  Number.isFinite(amount) && amount >= AUTO_SEND_THRESHOLD_NOT;
+export const ADMIN_REVIEW_REASON_AR = "مراجعة مالك/أدمن: السحب 20 NOT أو أكثر — لا يُرسل تلقائيًا";
+export const ADMIN_REVIEW_HOLD_REASON =
+  "held: owner/admin review required for withdrawal >= 20 NOT (approve/send or reject in /101)";
+export type WithdrawalPayoutGate = "send" | "admin-review" | "invalid-amount";
+/** Central payout gate. `ownerOverride` is only an explicit owner action in
+ *  /101 after review — automatic paths (new withdrawal, wallet retry,
+ *  health drain, keyed retry) must never pass it. */
+export function withdrawalPayoutGate(amount: number, ownerOverride = false): WithdrawalPayoutGate {
+  if (!Number.isFinite(amount) || amount <= 0) return "invalid-amount";
+  if (ownerOverride) return "send";
+  return isAdminReviewWithdrawal(amount) ? "admin-review" : "send";
+}
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
 export const TASK_REWARD_NOT = 0.5;

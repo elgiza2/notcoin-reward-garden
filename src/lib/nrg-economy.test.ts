@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAutoSendWithdrawal, isStuckProcessing, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -9,14 +9,31 @@ describe("payout pool", () => {
   });
 });
 
-describe("auto-send under 10 NOT (Hamza 2026-12-17)", () => {
-  it("auto-sends under 10, keeps review at 10 and above", () => {
-    expect(AUTO_SEND_THRESHOLD_NOT).toBe(10);
+describe("auto-send under 20 NOT; admin review at 20+ (Hamza 2026-12-17)", () => {
+  it("auto-sends strictly under 20, including pre-existing pending amounts", () => {
+    expect(AUTO_SEND_THRESHOLD_NOT).toBe(20);
     expect(isAutoSendWithdrawal(0.5)).toBe(true);
-    expect(isAutoSendWithdrawal(9.999999)).toBe(true);
-    expect(isAutoSendWithdrawal(10)).toBe(false); // exact 10 is not under 10
-    expect(isAutoSendWithdrawal(50)).toBe(false);
+    expect(isAutoSendWithdrawal(10)).toBe(true);
+    expect(isAutoSendWithdrawal(19.999999)).toBe(true);
+    expect(withdrawalPayoutGate(19.999999)).toBe("send");
+  });
+  it("holds exactly 20 and above for owner/admin review, never auto-send", () => {
+    expect(isAutoSendWithdrawal(20)).toBe(false); // exact 20 is review, not auto-send
+    expect(isAdminReviewWithdrawal(20)).toBe(true);
+    expect(isAdminReviewWithdrawal(20.000001)).toBe(true);
+    expect(isAdminReviewWithdrawal(19.999999)).toBe(false);
+    expect(withdrawalPayoutGate(20)).toBe("admin-review");
+    expect(withdrawalPayoutGate(500)).toBe("admin-review");
+  });
+  it("only an explicit owner override (reviewed in /101) can send 20+", () => {
+    expect(withdrawalPayoutGate(20, true)).toBe("send");
+    expect(withdrawalPayoutGate(500, true)).toBe("send");
+  });
+  it("never sends invalid amounts, even with owner override", () => {
     expect(isAutoSendWithdrawal(0)).toBe(false);
+    expect(withdrawalPayoutGate(0)).toBe("invalid-amount");
+    expect(withdrawalPayoutGate(-5, true)).toBe("invalid-amount");
+    expect(withdrawalPayoutGate(Number.NaN)).toBe("invalid-amount");
   });
 });
 

@@ -1,7 +1,9 @@
-// Keyed payout retry: sends the OLDEST pending withdrawal through the
-// normal gates (fraud verdict; wallet balance only, no pool gate) and returns the exact
-// result, so we can trigger + verify a real payout ourselves after publish
-// (Hamza 2026-12-15: «جرب تسحب الاول واتأكد بنفسك»).
+// Keyed payout retry: drains pending withdrawals UNDER 20 NOT (oldest
+// first, pre-existing rows included; wallet balance only, no pool gate)
+// and returns the exact result, so we can trigger + verify real payouts
+// ourselves after publish (Hamza 2026-12-15: «جرب تسحب الاول واتأكد بنفسك»).
+// Pending 20+ NOT rows are marked owner/admin-review holds and are NEVER
+// sent from here — only an explicit owner approve/send in /101 sends them.
 //   POST /api/public/payout/retry   header: x-retry-key: sha256("nrg-payout-retry:" + NRG_BOT_TOKEN)
 //   …or x-retry-key equal to the PAYOUT_RETRY_KEY secret, when that is set.
 import { createFileRoute } from "@tanstack/react-router";
@@ -25,33 +27,20 @@ export const Route = createFileRoute("/api/public/payout/retry")({
         if (!ok) {
           return new Response("Unauthorized", { status: 401 });
         }
-        const { db, recoverStuckPayout, tryAutoPayout } = await import("@/lib/zro.functions");
+        const { db, drainPendingAutoPayouts } = await import("@/lib/zro.functions");
         const sb = await db();
-        // Recover stuck processing rows first so the oldest can send.
-        const { data: stuck } = await (sb.from("nrg_withdrawals") as any)
-          .select("id,payout_error,created_at").eq("coin", "not").eq("status", "processing").limit(10);
-        for (const w of stuck ?? []) await recoverStuckPayout(sb, w);
-        const { data: rows } = await (sb.from("nrg_withdrawals") as any)
-          .select("id,tg_id,amount,address,review_verdict,risk_score")
-          .eq("coin", "not").eq("status", "pending")
-          .order("created_at").limit(10);
-        if (!rows?.length) return Response.json({ ok: true, pending: 0, paid: 0, note: "no pending withdrawals" });
-        // Drain the queue (sequential inside tryAutoPayout), not just one:
-        // people were stuck pending while each trigger paid a single row.
+        // Automatic drain only: NO ownerOverride here, so 20+ rows stay held.
+        const drain = await drainPendingAutoPayouts(sb, { limit: 10 });
         const results = [];
-        for (const w of rows) {
-          // Keyed endpoint = owner-triggered: override fraud hold like the
-          // admin /101 retry, otherwise held rows can never send from here.
-          const result = await tryAutoPayout(sb, w, { ownerOverride: true });
+        for (const r of drain.results) {
           const { data: after } = await (sb.from("nrg_withdrawals") as any)
-            .select("id,amount,status,tx_hash,payout_error").eq("id", w.id).maybeSingle();
-          results.push({ id: w.id, amount: Number(w.amount), paid: result.paid,
-            review_verdict: w.review_verdict ?? null, risk_score: w.risk_score ?? null,
-            skipped: result.skipped ?? null, status: after?.status ?? null,
+            .select("id,amount,status,tx_hash,payout_error,review_verdict").eq("id", r.id).maybeSingle();
+          results.push({ ...r, status: after?.status ?? null,
+            review_verdict: after?.review_verdict ?? null,
             tx_hash: after?.tx_hash ?? null, payout_error: after?.payout_error ?? null });
         }
-        return Response.json({ ok: true, pending: rows.length,
-          paid: results.filter((r) => r.paid).length, results });
+        return Response.json({ ok: true, pending: drain.attempted, paid: drain.paid,
+          adminReviewHeld: drain.adminReviewHeld, results });
       },
     },
   },
