@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  isAutoSendWithdrawal, isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  isAutoSendWithdrawal, isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -255,7 +255,55 @@ async function periodProfit(sb: Sb, starts: string, ends: string) {
  * period profit), top-10 split credited to NOT balance) and opens the next
  * 14-day pair. Safe to call from the tick endpoint and lazily on page loads.
  */
+/** Paid NOT contest: kind C = paid entry 0.5 GRAM (grows pool), kind F =
+ *  free referral-ticket entry (entrant only), ref paidnot, one per user. */
+async function paidContestBoard(sb: Sb) {
+  const { data: pays } = await sb.from("nrg_payments").select("tg_id,created_at,kind")
+    .in("kind", ["C", "F"]).eq("ref", PAID_CONTEST_REF).order("created_at", { ascending: true });
+  const entrants = paidContestEntrants(pays ?? []);
+  const paidCount = paidContestEntrants((pays ?? []).filter((p: Row) => p.kind === "C")).length;
+  const ids = new Set(entrants.map((e: Row) => Number(e.tg_id)));
+  const { data: ads } = ids.size
+    ? await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true)
+        .gte("created_at", PAID_CONTEST_START).lt("created_at", PAID_CONTEST_END)
+    : { data: [] };
+  const score = new Map<number, number>();
+  for (const r of ads ?? []) { const id = Number(r.tg_id); if (ids.has(id)) score.set(id, (score.get(id) ?? 0) + 1); }
+  const entryAt = new Map(entrants.map((e: Row) => [Number(e.tg_id), String(e.created_at ?? "")]));
+  const board = entrants.map((e: Row) => ({ tg: Number(e.tg_id), score: score.get(Number(e.tg_id)) ?? 0 }))
+    .sort((a, b) => b.score - a.score || String(entryAt.get(a.tg)).localeCompare(String(entryAt.get(b.tg))));
+  return { entrants: entrants.length, pool: paidContestPool(paidCount), board };
+}
+
+/** Lazy-close: after window, credit top-10 pool shares to NOT balances.
+ *  Idempotent via deterministic marker row kind Z memo PAIDNOT-PRIZE-<tg>
+ *  inserted before each credit; pool only, never fixed 1,000,000. */
+export async function paidContestTick(sb: Sb) {
+  if (Date.now() < Date.parse(PAID_CONTEST_END)) return;
+  const { pool, board } = await paidContestBoard(sb);
+  if (!(pool > 0)) return;
+  for (const [i, w] of board.slice(0, 10).entries()) {
+    const amount = contestShare(pool, i + 1);
+    if (!(amount > 0)) continue;
+    const ins = await sb.from("nrg_payments").insert({
+      memo: `PAIDNOT-PRIZE-${w.tg}`, tg_id: w.tg, kind: "Z", ref: String(i + 1), amount: -amount,
+    });
+    if (ins.error) continue;
+    let credited = false;
+    for (let attempt = 0; attempt < 5 && !credited; attempt++) {
+      const { data: u } = await sb.from("nrg_users").select("gram,updated_at").eq("tg_id", w.tg).maybeSingle();
+      if (!u) break;
+      const { data: done } = await sb.from("nrg_users")
+        .update({ gram: round(Number(u.gram) + amount) } as any)
+        .eq("tg_id", w.tg).eq("updated_at", u.updated_at).select("tg_id");
+      credited = !!done?.length;
+    }
+    if (!credited) console.error("paid NOT contest prize credit failed", w.tg, amount);
+  }
+}
+
 export async function contestsTick(sb: Sb) {
+  await paidContestTick(sb).catch((e) => console.error("paid contest tick", e));
   const now = new Date();
   const { data: open } = await tbl(sb, "nrg_contests").select("*").eq("status", "open");
   const kinds: ContestKind[] = ["invites", "ads"];
@@ -799,6 +847,11 @@ async function paidOnChain(memo: string, minTon: number) {
 /** Price in NOT for each thing bought straight from the player's wallet.
  *  V = activation, S = mining server, T = task listing. Nothing else. */
 function payPrice(kind: string, ref: string): number {
+  if (kind === "C") {
+    if (ref !== PAID_CONTEST_REF) throw new Error("Contest entry is not open");
+    if (!paidContestActive()) throw new Error("Contest is not open");
+    return PAID_CONTEST_ENTRY_NOT;
+  }
   if (kind === "V") return VERIFY_FEE_NOT;
   if (kind === "T") return TASK_LISTING_NOT;
   if (kind === "S") { const t = SERVERS.find((x) => x.id === ref); if (t && t.priceNot > 0) return t.priceNot; }
@@ -856,7 +909,7 @@ async function notifyOwners(html: string) {
 export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ memo: string }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
-    const m = /^NOT-([VSTFXYZ])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
+    const m = /^NOT-([VSTFXYZC])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
     if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
     const [, kind, ref] = m as unknown as [string, string, string];
     const amount = payPrice(kind, ref);
@@ -873,8 +926,8 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     if (ins.error) return { paid: true, me: await dto(sb, row), prize: undefined, segment: undefined };
     if (kind === "Z") for (const [i, tier] of BUNDLE_TIERS.entries())
       await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
-    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : "task-listing", amount, Number(row.tg_id), data.memo);
-    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing" };
+    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : kind === "C" ? "contest-entry" : "task-listing", amount, Number(row.tg_id), data.memo);
+    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing", C:"Contest entry" };
     await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${LABEL[kind] ?? kind}${ref ? ` ${ref}` : ""} · <b>${+(amount / NOT_PER_NATIVE).toFixed(6)} GRAM (TON)</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {
@@ -919,6 +972,62 @@ export const zroContests = createServerFn({ method: "POST" }).inputValidator((i:
       });
     }
     return out;
+  });
+
+async function contestTickets(sb: Sb, tg: number) {
+  const { data: invitees } = await sb.from("nrg_users").select("tg_id").eq("ref_by", tg);
+  const ids = (invitees ?? []).map((u: Row) => Number(u.tg_id)).filter(Boolean);
+  const { data: paid } = ids.length
+    ? await sb.from("nrg_payments").select("tg_id").eq("kind", "C").eq("ref", PAID_CONTEST_REF).in("tg_id", ids)
+    : { data: [] };
+  const earned = contestTicketsEarned((paid ?? []).map((p: Row) => p.tg_id), tg);
+  const { count: redeemed } = await sb.from("nrg_payments")
+    .select("memo", { count: "exact", head: true }).eq("kind", "F").eq("ref", PAID_CONTEST_REF).eq("tg_id", tg);
+  return { earned, redeemed: redeemed ?? 0, available: contestTicketsAvailable(earned, redeemed ?? 0) };
+}
+
+/** Redeem 1 referral ticket for free entry (pool unchanged). */
+export const zroUseContestTicket = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, row, tg } = await loadUser(data.initData);
+    needVerified(row);
+    if (!paidContestActive()) throw new Error("Contest is not open");
+    const { data: existing } = await sb.from("nrg_payments").select("memo")
+      .in("kind", ["C", "F"]).eq("ref", PAID_CONTEST_REF).eq("tg_id", tg).limit(1);
+    if (existing?.length) return { ok: true, alreadyEntered: true };
+    const t = await contestTickets(sb, tg);
+    if (t.available < 1) throw new Error("No free ticket yet — invite a friend who joins the contest");
+    const ins = await sb.from("nrg_payments").insert({
+      memo: `PAIDNOT-TICKET-ENTRY-${tg}`, tg_id: tg, kind: "F", ref: PAID_CONTEST_REF, amount: 0,
+    });
+    if (ins.error) return { ok: true, alreadyEntered: true };
+    return { ok: true, alreadyEntered: false };
+  });
+
+/** Paid contest card data: real pool/entrants, ads leaderboard, my state. */
+export const zroPaidContest = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    await paidContestTick(sb).catch((e) => console.error("paid contest tick", e));
+    const { entrants, pool, board } = await paidContestBoard(sb);
+    const ids = board.slice(0, 10).map((b) => b.tg);
+    const { data: users } = ids.length
+      ? await sb.from("nrg_users").select("tg_id,username,first_name,photo_url").in("tg_id", ids) : { data: [] };
+    const name = new Map((users ?? []).map((u: Row) => [Number(u.tg_id), u.first_name || (u.username ? `@${u.username}` : "Player")]));
+    const photo = new Map((users ?? []).map((u: Row) => [Number(u.tg_id), (u.photo_url as string | null) ?? null]));
+    const myIdx = board.findIndex((b) => b.tg === tg);
+    const tickets = await contestTickets(sb, tg);
+    return {
+      tg, entryGram: PAID_CONTEST_ENTRY_GRAM, entryNot: PAID_CONTEST_ENTRY_NOT, pool, entrants,
+      tickets: tickets.available, ticketsEarned: tickets.earned,
+      startsAt: PAID_CONTEST_START, endsAt: PAID_CONTEST_END, active: paidContestActive(),
+      entered: myIdx >= 0, myScore: myIdx >= 0 ? board[myIdx]!.score : 0,
+      myRank: myIdx >= 0 ? myIdx + 1 : null,
+      board: board.slice(0, 10).map((b, i) => ({
+        rank: i + 1, name: name.get(b.tg) ?? "Player", photo: photo.get(b.tg) ?? null,
+        score: b.score, prize: contestShare(pool, i + 1), me: b.tg === tg,
+      })),
+    };
   });
 
 /** Open a NOT box: free daily box, or an ad box (click-verified ad first).

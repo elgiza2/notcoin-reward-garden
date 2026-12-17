@@ -144,6 +144,44 @@ export function liabilitiesState(balances: number, pending: number, poolTotal: n
 export const contestShare = (prize: number, rank: number): number =>
   round((prize * (CONTEST_SPLIT[rank - 1] ?? 0)) / 100);
 
+/** Paid contest (Hamza 2026-12-17: «اعمل مسابقه ف بوت not بقا وخلي
+ *  المكفائه عملات ب عملة not» + «الدخول ب عملات جرام»): entry 0.5 GRAM
+ *  on-chain, prize in NOT, marketed "Win up to 1,000,000 NOT". Prize is
+ *  NEVER fixed: pool = 70% of entry value at 7200 NOT/GRAM = 2,520 NOT
+ *  per paid entry, capped 1,000,000 (100 entries = 50 GRAM in, pool
+ *  252,000 NOT, house keeps 30%; cap needs ~397 entrants). Ranked by
+ *  click-verified ads in window; top-10 CONTEST_SPLIT.
+ *  Window: 2026-12-17 08:00 Cairo -> Dec 24 09:00 Cairo (UTC+2). */
+export const PAID_CONTEST_ENTRY_GRAM = 0.5;
+export const PAID_CONTEST_ENTRY_NOT = PAID_CONTEST_ENTRY_GRAM * NOT_PER_NATIVE; // 3600 NOT equiv
+export const PAID_CONTEST_POOL_SHARE = 0.7;
+export const PAID_CONTEST_CAP_NOT = 1_000_000;
+export const PAID_CONTEST_REF = "paidnot";
+export const PAID_CONTEST_START = "2026-12-17T06:00:00.000Z";
+export const PAID_CONTEST_END = "2026-12-24T07:00:00.000Z";
+export const paidContestActive = (now = Date.now()) =>
+  now >= Date.parse(PAID_CONTEST_START) && now < Date.parse(PAID_CONTEST_END);
+export const paidContestPool = (paidEntrants: number): number =>
+  round(Math.min(PAID_CONTEST_CAP_NOT, Math.max(0, Math.trunc(paidEntrants)) * PAID_CONTEST_ENTRY_NOT * PAID_CONTEST_POOL_SHARE)); // 2,520/entry
+/** One entry per user: dedupe by tg_id, earliest first. */
+export function paidContestEntrants<T extends { tg_id: number | string; created_at?: string }>(rows: T[]): T[] {
+  const seen = new Set<number>(); const out: T[] = [];
+  for (const r of [...rows].sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")))) {
+    const id = Number(r.tg_id);
+    if (!id || seen.has(id)) continue;
+    seen.add(id); out.push(r);
+  }
+  return out;
+}
+/** Referral ticket: 1 free ticket per distinct invitee who paid entry. */
+export function contestTicketsEarned(inviteePaidIds: Iterable<number | string>, myId: number | string): number {
+  const me = Number(myId); const seen = new Set<number>();
+  for (const x of inviteePaidIds) { const id = Number(x); if (id && id !== me) seen.add(id); }
+  return seen.size;
+}
+export const contestTicketsAvailable = (earned: number, redeemed: number): number =>
+  Math.max(0, Math.trunc(earned) - Math.max(0, Math.trunc(redeemed)));
+
 const SENDING_MARKER = /^sending since (\S+)$/;
 /** A processing withdrawal is stuck when its claim marker (written to
     payout_error at claim time) is older than 2 min — send confirmation

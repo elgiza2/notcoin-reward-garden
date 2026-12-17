@@ -34,6 +34,10 @@ describe("initialRoute (admin opens the right page)", () => {
     expect(initialRoute({ ...base, startParam: "ref_123", welcomed: false })).toBe("/welcome");
     expect(initialRoute(base)).toBeNull();
   });
+  it("startapp=contests lands on /friends (contest card)", () => {
+    expect(initialRoute({ ...base, startParam: "contests" })).toBe("/friends");
+    expect(initialRoute({ ...base, pathname: "/friends", startParam: "contests" })).toBeNull();
+  });
   it("only 101/admin count as admin", () => {
     expect(isAdminStartParam("101")).toBe(true);
     expect(isAdminStartParam("ref_101")).toBe(false);

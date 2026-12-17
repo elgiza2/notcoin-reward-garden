@@ -26,6 +26,8 @@ import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public/community/first'
+import { Route as ApiPublicOfferContestBroadcastRouteImport } from './routes/api/public/offer/contest-broadcast'
+import { Route as ApiPublicOfferContestCommunityRouteImport } from './routes/api/public/offer/contest-community'
 import { Route as ApiPublicOfferShopBroadcastRouteImport } from './routes/api/public/offer/shop-broadcast'
 import { Route as ApiPublicOfferShopCommunityRouteImport } from './routes/api/public/offer/shop-community'
 import { Route as ApiPublicPayoutProofBackfillRouteImport } from './routes/api/public/payout/proof-backfill'
@@ -118,6 +120,18 @@ const ApiPublicCommunityFirstRoute = ApiPublicCommunityFirstRouteImport.update({
   path: '/api/public/community/first',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOfferContestBroadcastRoute =
+  ApiPublicOfferContestBroadcastRouteImport.update({
+    id: '/api/public/offer/contest-broadcast',
+    path: '/api/public/offer/contest-broadcast',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicOfferContestCommunityRoute =
+  ApiPublicOfferContestCommunityRouteImport.update({
+    id: '/api/public/offer/contest-community',
+    path: '/api/public/offer/contest-community',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOfferShopBroadcastRoute =
   ApiPublicOfferShopBroadcastRouteImport.update({
     id: '/api/public/offer/shop-broadcast',
@@ -170,6 +184,8 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/offer/contest-broadcast': typeof ApiPublicOfferContestBroadcastRoute
+  '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
@@ -195,6 +211,8 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/offer/contest-broadcast': typeof ApiPublicOfferContestBroadcastRoute
+  '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
@@ -221,6 +239,8 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/welcome': typeof WelcomeRoute
   '/api/public/community/first': typeof ApiPublicCommunityFirstRoute
+  '/api/public/offer/contest-broadcast': typeof ApiPublicOfferContestBroadcastRoute
+  '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
@@ -248,6 +268,8 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
+    | '/api/public/offer/contest-broadcast'
+    | '/api/public/offer/contest-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/payout/proof-backfill'
@@ -273,6 +295,8 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
+    | '/api/public/offer/contest-broadcast'
+    | '/api/public/offer/contest-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/payout/proof-backfill'
@@ -298,6 +322,8 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/welcome'
     | '/api/public/community/first'
+    | '/api/public/offer/contest-broadcast'
+    | '/api/public/offer/contest-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/payout/proof-backfill'
@@ -324,6 +350,8 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   WelcomeRoute: typeof WelcomeRoute
   ApiPublicCommunityFirstRoute: typeof ApiPublicCommunityFirstRoute
+  ApiPublicOfferContestBroadcastRoute: typeof ApiPublicOfferContestBroadcastRoute
+  ApiPublicOfferContestCommunityRoute: typeof ApiPublicOfferContestCommunityRoute
   ApiPublicOfferShopBroadcastRoute: typeof ApiPublicOfferShopBroadcastRoute
   ApiPublicOfferShopCommunityRoute: typeof ApiPublicOfferShopCommunityRoute
   ApiPublicPayoutProofBackfillRoute: typeof ApiPublicPayoutProofBackfillRoute
@@ -453,6 +481,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCommunityFirstRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/offer/contest-broadcast': {
+      id: '/api/public/offer/contest-broadcast'
+      path: '/api/public/offer/contest-broadcast'
+      fullPath: '/api/public/offer/contest-broadcast'
+      preLoaderRoute: typeof ApiPublicOfferContestBroadcastRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/offer/contest-community': {
+      id: '/api/public/offer/contest-community'
+      path: '/api/public/offer/contest-community'
+      fullPath: '/api/public/offer/contest-community'
+      preLoaderRoute: typeof ApiPublicOfferContestCommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/offer/shop-broadcast': {
       id: '/api/public/offer/shop-broadcast'
       path: '/api/public/offer/shop-broadcast'
@@ -516,6 +558,8 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   WelcomeRoute: WelcomeRoute,
   ApiPublicCommunityFirstRoute: ApiPublicCommunityFirstRoute,
+  ApiPublicOfferContestBroadcastRoute: ApiPublicOfferContestBroadcastRoute,
+  ApiPublicOfferContestCommunityRoute: ApiPublicOfferContestCommunityRoute,
   ApiPublicOfferShopBroadcastRoute: ApiPublicOfferShopBroadcastRoute,
   ApiPublicOfferShopCommunityRoute: ApiPublicOfferShopCommunityRoute,
   ApiPublicPayoutProofBackfillRoute: ApiPublicPayoutProofBackfillRoute,

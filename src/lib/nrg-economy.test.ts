@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAutoSendWithdrawal, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAutoSendWithdrawal, isStuckProcessing, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -43,6 +43,33 @@ describe("contests", () => {
     expect(total).toBeCloseTo(1000, 6);
     expect(contestShare(1000, 1)).toBe(400);
     expect(contestShare(1000, 11)).toBe(0);
+  });
+});
+
+describe("paid NOT contest (Hamza 2026-12-17)", () => {
+  it("entry 0.5 GRAM, pool 2,520 NOT/entry capped at 1,000,000 — never fixed", () => {
+    expect(PAID_CONTEST_ENTRY_GRAM).toBe(0.5);
+    expect(PAID_CONTEST_ENTRY_NOT).toBe(3600);
+    expect(paidContestPool(0)).toBe(0);
+    expect(paidContestPool(1)).toBe(2520);
+    expect(paidContestPool(100)).toBe(252_000); // 50 GRAM in, house keeps 30%
+    expect(paidContestPool(397)).toBe(PAID_CONTEST_CAP_NOT);
+    expect(paidContestPool(100000)).toBe(PAID_CONTEST_CAP_NOT);
+    const pool = paidContestPool(100);
+    expect(CONTEST_SPLIT.reduce((a, _b, i) => a + contestShare(pool, i + 1), 0)).toBeCloseTo(pool, 6);
+  });
+  it("dedupes entrants and counts referral tickets", () => {
+    const rows = [{ tg_id: 1, created_at: "2026-12-17T07:00:00Z" }, { tg_id: 1, created_at: "2026-12-17T08:00:00Z" }, { tg_id: 2, created_at: "2026-12-17T07:30:00Z" }];
+    expect(paidContestEntrants(rows).map((r) => r.tg_id)).toEqual([1, 2]);
+    expect(contestTicketsEarned([2, 2, 3, 1], 1)).toBe(2);
+    expect(contestTicketsAvailable(2, 1)).toBe(1);
+    expect(contestTicketsAvailable(0, 1)).toBe(0);
+  });
+  it("window open Dec 17 08:00 Cairo to Dec 24 09:00 Cairo", () => {
+    expect(paidContestActive(Date.parse("2026-12-17T05:59:59Z"))).toBe(false);
+    expect(paidContestActive(Date.parse("2026-12-17T06:00:00Z"))).toBe(true);
+    expect(paidContestActive(Date.parse("2026-12-24T06:59:59Z"))).toBe(true);
+    expect(paidContestActive(Date.parse("2026-12-24T07:00:00Z"))).toBe(false);
   });
 });
 
