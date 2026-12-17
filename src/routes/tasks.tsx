@@ -14,7 +14,7 @@ export const Route = createFileRoute("/tasks")({
 function TasksPage() {
   return (<ZroPage><TasksSection embedded /></ZroPage>);
 }
-type Task = { id: string; title: string; url: string | null; rewardNot: number; done: boolean };
+type Task = { id: string; title: string; url: string | null; timed?: boolean; rewardNot: number; done: boolean };
 
 export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const { set } = useZro();
@@ -31,9 +31,11 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
       if (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(t.url)) tg.openTelegramLink(t.url);
       else if (tg?.openLink) tg.openLink(t.url);
       else window.open(t.url, "_blank");
-      setOpened(new Map(opened).set(t.id, Date.now())); toast("Finish it, wait 15s, then tap Verify"); return;
+      setOpened(new Map(opened).set(t.id, Date.now())); toast(t.timed ? "Finish it, wait 15s, then tap Verify" : "Finish it, then tap Verify"); return;
     }
-    if (t.url && !t.url.includes('t.me/') && Date.now() - (opened.get(t.id) ?? 0) < 15000) { toast('Wait 15 seconds after opening, then Verify'); return; }
+    // Timed open+return: non-verifiable, open-bot and cross-promo join
+    // tasks wait 15s after opening; server-verified joins verify at once.
+    if (t.url && t.timed && Date.now() - (opened.get(t.id) ?? 0) < 15000) { toast('Wait 15 seconds after opening, then Verify'); return; }
     setBusy(t.id);
     const me = await act(() => zroClaimTask({ data: { initData: initData(), taskId: t.id } }));
     if (me) { set(me); toast(`+${t.rewardNot} NOT`); load(); }

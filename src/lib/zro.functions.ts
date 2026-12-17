@@ -5,6 +5,7 @@
 // "zro" prefix internally; nothing user-facing uses it.)
 import { createServerFn } from "@tanstack/react-start";
 import { proofUser, withdrawalProofText } from "./withdrawal-proof";
+import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed, taskNeedsTimer } from "./cross-promo-tasks";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
@@ -728,10 +729,14 @@ const CEYO_TASKS = [
   { title: "Visit Ceyo", url: "https://ceyo.si", chat_id: null, sort: 4 },
   { title: "Open Bo — Mine GRAM", url: "https://t.me/Ceyominibot?startapp=home", chat_id: null, sort: 5 },
   { title: "Join Bo Community on Telegram", url: "https://t.me/oraien", chat_id: "@oraien", sort: 6 },
+  // Cross-promo: VEIN/PawMine community joins + bot opens (sort 7–10).
+  ...CROSS_PROMO_TASKS,
 ];
 /** Seed Ceyo tasks once (by URL). Telegram join is really verified via
- *  getChatMember in zroClaimTask; Product Hunt/X/site have no public API
- *  to check an upvote/follow, so those use timed open+return in the UI
+ *  getChatMember in zroClaimTask where the FIGGO bot is an admin of the
+ *  channel; cross-promo joins (@oraien/@noveoi/@ggrmini) fall back to
+ *  timed open+return when it is not. Product Hunt/X/site/open-bot tasks
+ *  have no public API to check, so those use timed open+return in the UI
  *  and claim-once here — not a fake API verification. */
 async function ensureCeyoTasks(sb: Sb, table: string) {
   const { data } = await sb.from(table as any).select("url").in("url", CEYO_TASKS.map((t) => t.url));
@@ -743,7 +748,11 @@ async function ensureCeyoTasks(sb: Sb, table: string) {
     await sb.from(table as any).update({ title: "Join FIGGO Community on Telegram", url: "https://t.me/adeyiio", chat_id: "@adeyiio", sort: 3 }).eq("url", "https://t.me/oraien");
     migrated = true;
   }
-  const missing = CEYO_TASKS.filter((t) => !have.has(t.url) && !(migrated && t.url === "https://t.me/adeyiio"));
+  // After migrating, the Bo cross-promo join must be re-seeded as its own
+  // row (its old row now points at FIGGO's community).
+  const missing = CEYO_TASKS.filter((t) =>
+    (migrated && t.url === "https://t.me/oraien") ||
+    (!have.has(t.url) && !(migrated && t.url === "https://t.me/adeyiio")));
   if (missing.length) await sb.from(table as any).insert(missing.map((t) => ({ ...t, reward_energy: 5, active: true })));
 }
 
@@ -752,14 +761,16 @@ export const zroTasks = createServerFn({ method: "POST" }).inputValidator((i: In
     const { sb, tg } = await loadUser(data.initData);
     await ensureCeyoTasks(sb, "nrg_tasks");
     const [{ data: tasks, error: tasksError }, { data: done, error: doneError }] = await Promise.all([
-      sb.from("nrg_tasks").select("id,title,url").eq("active", true)
+      sb.from("nrg_tasks").select("id,title,url,chat_id").eq("active", true)
         .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("sort"),
       sb.from("nrg_task_claims").select("task_id").eq("tg_id", tg),
     ]);
     if (tasksError) throw new Error(tasksError.message);
     if (doneError) throw new Error(doneError.message);
     const set = new Set((done ?? []).map((d) => d.task_id));
-    return (tasks ?? []).map((t) => ({ ...t, rewardNot: TASK_REWARD_NOT, done: set.has(t.id) }));
+    // `timed`: UI enforces the 15s open+return wait (non-verifiable and
+    // cross-promo join tasks); server-verified joins verify immediately.
+    return (tasks ?? []).map(({ chat_id, ...t }) => ({ ...t, timed: taskNeedsTimer(chat_id), rewardNot: TASK_REWARD_NOT, done: set.has(t.id) }));
   });
 
 /** Completing a task credits a flat TASK_REWARD_NOT (0.5 NOT). */
@@ -777,9 +788,15 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
     if (t.chat_id) {
       const token = process.env["NRG_BOT_TOKEN"]?.trim();
       const r = await fetch(`https://api.telegram.org/bot${token}/getChatMember?chat_id=${encodeURIComponent(t.chat_id)}&user_id=${row.tg_id}`);
-      const j = (await r.json()) as { ok: boolean; result?: { status: string } };
-      if (!j.ok) throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
-      if (["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
+      const j = (await r.json()) as { ok: boolean; description?: string; result?: { status: string } };
+      if (!j.ok) {
+        // Cross-promo join where the FIGGO bot is not an admin: Telegram
+        // refuses the member lookup, so fall back to the timed
+        // open+return the UI already enforced. FIGGO's own / paid join
+        // tasks and unrelated API failures never fall back.
+        if (!chatMemberFallbackAllowed(t.chat_id, j.description))
+          throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");
+      } else if (["left", "kicked"].includes(j.result?.status ?? "")) throw new Error("انضم الأول وبعدين اضغط تحقق");
     }
     const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });
     if (c.error) throw new Error("خدت المكافأة قبل كده");
