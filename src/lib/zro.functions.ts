@@ -5,7 +5,7 @@
 // "zro" prefix internally; nothing user-facing uses it.)
 import { createServerFn } from "@tanstack/react-start";
 import { proofUser, withdrawalProofText } from "./withdrawal-proof";
-import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed, taskNeedsTimer } from "./cross-promo-tasks";
+import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed } from "./cross-promo-tasks";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
@@ -735,9 +735,9 @@ const CEYO_TASKS = [
 /** Seed Ceyo tasks once (by URL). Telegram join is really verified via
  *  getChatMember in zroClaimTask where the FIGGO bot is an admin of the
  *  channel; cross-promo joins (@oraien/@noveoi/@ggrmini) fall back to
- *  timed open+return when it is not. Product Hunt/X/site/open-bot tasks
- *  have no public API to check, so those use timed open+return in the UI
- *  and claim-once here — not a fake API verification. */
+ *  instant open+return when it is not. Product Hunt/X/site/open-bot tasks
+ *  have no public API to check, so those use instant open+return in the UI
+ *  (no wait timer) and claim-once here — not a fake API verification. */
 async function ensureCeyoTasks(sb: Sb, table: string) {
   const { data } = await sb.from(table as any).select("url").in("url", CEYO_TASKS.map((t) => t.url));
   const have = new Set((data ?? []).map((r: any) => r.url));
@@ -768,9 +768,9 @@ export const zroTasks = createServerFn({ method: "POST" }).inputValidator((i: In
     if (tasksError) throw new Error(tasksError.message);
     if (doneError) throw new Error(doneError.message);
     const set = new Set((done ?? []).map((d) => d.task_id));
-    // `timed`: UI enforces the 15s open+return wait (non-verifiable and
-    // cross-promo join tasks); server-verified joins verify immediately.
-    return (tasks ?? []).map(({ chat_id, ...t }) => ({ ...t, timed: taskNeedsTimer(chat_id), rewardNot: TASK_REWARD_NOT, done: set.has(t.id) }));
+    // No wait timer on any task: Verify claims instantly after the
+    // server-side join check in zroClaimTask (where applicable).
+    return (tasks ?? []).map(({ chat_id: _chatId, ...t }) => ({ ...t, rewardNot: TASK_REWARD_NOT, done: set.has(t.id) }));
   });
 
 /** Completing a task credits a flat TASK_REWARD_NOT (0.5 NOT). */
@@ -791,8 +791,8 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
       const j = (await r.json()) as { ok: boolean; description?: string; result?: { status: string } };
       if (!j.ok) {
         // Cross-promo join where the FIGGO bot is not an admin: Telegram
-        // refuses the member lookup, so fall back to the timed
-        // open+return the UI already enforced. FIGGO's own / paid join
+        // refuses the member lookup, so fall back to the instant
+        // open+return the UI already did. FIGGO's own / paid join
         // tasks and unrelated API failures never fall back.
         if (!chatMemberFallbackAllowed(t.chat_id, j.description))
           throw new Error("مقدرناش نتحقق من الانضمام دلوقتي، جرب كمان شوية");

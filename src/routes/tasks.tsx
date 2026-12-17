@@ -14,7 +14,7 @@ export const Route = createFileRoute("/tasks")({
 function TasksPage() {
   return (<ZroPage><TasksSection embedded /></ZroPage>);
 }
-type Task = { id: string; title: string; url: string | null; timed?: boolean; rewardNot: number; done: boolean };
+type Task = { id: string; title: string; url: string | null; rewardNot: number; done: boolean };
 
 export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const { set } = useZro();
@@ -22,7 +22,7 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [opened, setOpened] = useState<Map<string, number>>(new Map());
+  const [opened, setOpened] = useState<Set<string>>(new Set());
   const load = () => { setLoading(true); setLoadFailed(false); act(() => zroTasks({ data: { initData: initData() } })).then((t) => { if (t) setTasks(t as Task[]); else setLoadFailed(true); setLoading(false); }); };
   useEffect(() => { load(); }, []);
   const claim = async (t: Task) => {
@@ -31,11 +31,10 @@ export function TasksSection({ embedded = false }: { embedded?: boolean }) {
       if (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(t.url)) tg.openTelegramLink(t.url);
       else if (tg?.openLink) tg.openLink(t.url);
       else window.open(t.url, "_blank");
-      setOpened(new Map(opened).set(t.id, Date.now())); toast(t.timed ? "Finish it, wait 15s, then tap Verify" : "Finish it, then tap Verify"); return;
+      setOpened(new Set(opened).add(t.id)); toast("Finish it, then tap Verify"); return;
     }
-    // Timed open+return: non-verifiable, open-bot and cross-promo join
-    // tasks wait 15s after opening; server-verified joins verify at once.
-    if (t.url && t.timed && Date.now() - (opened.get(t.id) ?? 0) < 15000) { toast('Wait 15 seconds after opening, then Verify'); return; }
+    // No wait between tasks: Verify claims instantly (join tasks are
+    // still server-verified via getChatMember where the bot can check).
     setBusy(t.id);
     const me = await act(() => zroClaimTask({ data: { initData: initData(), taskId: t.id } }));
     if (me) { set(me); toast(`+${t.rewardNot} NOT`); load(); }

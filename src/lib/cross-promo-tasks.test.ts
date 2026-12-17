@@ -4,7 +4,6 @@ import {
   CROSS_PROMO_TASKS,
   chatMemberFallbackAllowed,
   isCrossPromoJoinChat,
-  taskNeedsTimer,
 } from "./cross-promo-tasks";
 
 describe("cross-promo tasks", () => {
@@ -34,19 +33,6 @@ describe("cross-promo tasks", () => {
     expect(isCrossPromoJoinChat("@oraien")).toBe(true);
     expect(isCrossPromoJoinChat("@adeyiio")).toBe(false);
     expect(isCrossPromoJoinChat(null)).toBe(false);
-  });
-});
-
-describe("taskNeedsTimer", () => {
-  it("times open-bot/non-verifiable and cross-promo join tasks", () => {
-    expect(taskNeedsTimer(null)).toBe(true);
-    expect(taskNeedsTimer("@oraien")).toBe(true);
-    expect(taskNeedsTimer("@noveoi")).toBe(true);
-    expect(taskNeedsTimer("@ggrmini")).toBe(true);
-  });
-  it("does not time server-verified joins (FIGGO own / paid listings)", () => {
-    expect(taskNeedsTimer("@adeyiio")).toBe(false);
-    expect(taskNeedsTimer("@somepaidchannel")).toBe(false);
   });
 });
 
