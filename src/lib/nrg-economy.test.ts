@@ -65,7 +65,7 @@ describe("paid NOT contest (Hamza 2026-12-17)", () => {
     expect(contestTicketsAvailable(2, 1)).toBe(1);
     expect(contestTicketsAvailable(0, 1)).toBe(0);
   });
-  it("window open Dec 17 08:00 Cairo to Dec 24 09:00 Cairo", () => {
+  it("window open Dec 17 06:00 UTC to Dec 24 07:00 UTC", () => {
     expect(paidContestActive(Date.parse("2026-12-17T05:59:59Z"))).toBe(false);
     expect(paidContestActive(Date.parse("2026-12-17T06:00:00Z"))).toBe(true);
     expect(paidContestActive(Date.parse("2026-12-24T06:59:59Z"))).toBe(true);

@@ -20,7 +20,7 @@ type Paid = { tg: number; entryGram: number; entryNot: number; pool: number; ent
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /** Paid contest card (English only): entry 0.5 GRAM on-chain, prize NOT,
- *  pool 70% of paid entries up to 1,000,000 NOT, top 10 by clicked ads. */
+ *  prize up to 1,000,000 NOT, top 10 by clicked ads. */
 function PaidContestCard() {
   const [c, setC] = useState<Paid | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,11 +49,11 @@ function PaidContestCard() {
     <div dir="ltr" className="figgo-card rounded-[24px] bg-black p-5 text-center">
       <p className="figgo-chip text-xs">PAID CONTEST · ENTRY OPEN NOW</p>
       <p className="figgo-word mt-2 text-[40px] leading-[0.95] text-[#FFD60A]">WIN UP TO<br />1,000,000 NOT</p>
-      <p className="mt-3 text-sm font-bold text-white">Entry 0.5 GRAM · Prize pool grows with every entry (70%) · Top 10 win, ranked by clicked ads · Ends Dec 24, 09:00 Cairo</p>
+      <p className="mt-3 text-sm font-bold text-white">Entry 0.5 GRAM · Top 10 win, ranked by clicked ads · Ends December 24</p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-[18px] bg-white/10 p-3">
-          <p className="font-display text-3xl font-extrabold text-white">{c ? fmt(c.pool) : "…"}</p>
-          <p className="text-xs font-bold text-white/70">NOT prize pool now</p>
+          <p className="font-display text-3xl font-extrabold text-white">1,000,000</p>
+          <p className="text-xs font-bold text-white/70">NOT prize</p>
         </div>
         <div className="rounded-[18px] bg-white/10 p-3">
           <p className="font-display text-3xl font-extrabold text-white">{c ? fmt(c.entrants) : "…"}</p>

@@ -151,7 +151,7 @@ export const contestShare = (prize: number, rank: number): number =>
  *  per paid entry, capped 1,000,000 (100 entries = 50 GRAM in, pool
  *  252,000 NOT, house keeps 30%; cap needs ~397 entrants). Ranked by
  *  click-verified ads in window; top-10 CONTEST_SPLIT.
- *  Window: 2026-12-17 08:00 Cairo -> Dec 24 09:00 Cairo (UTC+2). */
+ *  Window: 2026-12-17 06:00 UTC -> Dec 24 07:00 UTC. */
 export const PAID_CONTEST_ENTRY_GRAM = 0.5;
 export const PAID_CONTEST_ENTRY_NOT = PAID_CONTEST_ENTRY_GRAM * NOT_PER_NATIVE; // 3600 NOT equiv
 export const PAID_CONTEST_POOL_SHARE = 0.7;
