@@ -78,7 +78,7 @@ export async function act<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** Shows a rewarded ad (AdsNot, Monetag fallback). Resolves the click flag
+/** Shows a rewarded ad (AdsGram only). Resolves the click flag
     only when the player tapped the ad itself; null when no reward is due. */
 export async function showAd(block?: string): Promise<{ clicked: boolean } | null> {
   const { showRewardedAd } = await import("@/lib/ads");
