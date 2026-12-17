@@ -63,8 +63,8 @@ async function showAdsgram(block: string): Promise<boolean> {
     window.alert = origWinAlert;
   }
 }
-/** Existing Monetag rewarded zone, used only when AdsNot can't fill. */
-export const MONETAG_ZONE = "12288175";
+/** FIGGO Monetag rewarded zone (Hamza 2026-12-17), used only when AdsNot can't fill. */
+export const MONETAG_ZONE = "12369124";
 /** Hamza's direct ad link (2026-12-16), final fallback placement for
     rewarded ad actions + sponsored tasks in this app only. */
 export const AD_LINK = "https://uplcm.com/4/8586234";
