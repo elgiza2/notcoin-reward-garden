@@ -29,6 +29,7 @@ import { Route as ApiPublicCommunityFirstRouteImport } from './routes/api/public
 import { Route as ApiPublicOfferContestBroadcastRouteImport } from './routes/api/public/offer/contest-broadcast'
 import { Route as ApiPublicOfferContestCommunityRouteImport } from './routes/api/public/offer/contest-community'
 import { Route as ApiPublicOfferContestCommunityEditRouteImport } from './routes/api/public/offer/contest-community-edit'
+import { Route as ApiPublicOfferProfitCommunityRouteImport } from './routes/api/public/offer/profit-community'
 import { Route as ApiPublicOfferShopBroadcastRouteImport } from './routes/api/public/offer/shop-broadcast'
 import { Route as ApiPublicOfferShopCommunityRouteImport } from './routes/api/public/offer/shop-community'
 import { Route as ApiPublicPayoutProofBackfillRouteImport } from './routes/api/public/payout/proof-backfill'
@@ -139,6 +140,12 @@ const ApiPublicOfferContestCommunityEditRoute =
     path: '/api/public/offer/contest-community-edit',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicOfferProfitCommunityRoute =
+  ApiPublicOfferProfitCommunityRouteImport.update({
+    id: '/api/public/offer/profit-community',
+    path: '/api/public/offer/profit-community',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOfferShopBroadcastRoute =
   ApiPublicOfferShopBroadcastRouteImport.update({
     id: '/api/public/offer/shop-broadcast',
@@ -194,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/api/public/offer/contest-broadcast': typeof ApiPublicOfferContestBroadcastRoute
   '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/contest-community-edit': typeof ApiPublicOfferContestCommunityEditRoute
+  '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
@@ -222,6 +230,7 @@ export interface FileRoutesByTo {
   '/api/public/offer/contest-broadcast': typeof ApiPublicOfferContestBroadcastRoute
   '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/contest-community-edit': typeof ApiPublicOfferContestCommunityEditRoute
+  '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
@@ -251,6 +260,7 @@ export interface FileRoutesById {
   '/api/public/offer/contest-broadcast': typeof ApiPublicOfferContestBroadcastRoute
   '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/contest-community-edit': typeof ApiPublicOfferContestCommunityEditRoute
+  '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/contest-broadcast'
     | '/api/public/offer/contest-community'
     | '/api/public/offer/contest-community-edit'
+    | '/api/public/offer/profit-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/payout/proof-backfill'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/contest-broadcast'
     | '/api/public/offer/contest-community'
     | '/api/public/offer/contest-community-edit'
+    | '/api/public/offer/profit-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/payout/proof-backfill'
@@ -337,6 +349,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/contest-broadcast'
     | '/api/public/offer/contest-community'
     | '/api/public/offer/contest-community-edit'
+    | '/api/public/offer/profit-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/payout/proof-backfill'
@@ -366,6 +379,7 @@ export interface RootRouteChildren {
   ApiPublicOfferContestBroadcastRoute: typeof ApiPublicOfferContestBroadcastRoute
   ApiPublicOfferContestCommunityRoute: typeof ApiPublicOfferContestCommunityRoute
   ApiPublicOfferContestCommunityEditRoute: typeof ApiPublicOfferContestCommunityEditRoute
+  ApiPublicOfferProfitCommunityRoute: typeof ApiPublicOfferProfitCommunityRoute
   ApiPublicOfferShopBroadcastRoute: typeof ApiPublicOfferShopBroadcastRoute
   ApiPublicOfferShopCommunityRoute: typeof ApiPublicOfferShopCommunityRoute
   ApiPublicPayoutProofBackfillRoute: typeof ApiPublicPayoutProofBackfillRoute
@@ -516,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOfferContestCommunityEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/offer/profit-community': {
+      id: '/api/public/offer/profit-community'
+      path: '/api/public/offer/profit-community'
+      fullPath: '/api/public/offer/profit-community'
+      preLoaderRoute: typeof ApiPublicOfferProfitCommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/offer/shop-broadcast': {
       id: '/api/public/offer/shop-broadcast'
       path: '/api/public/offer/shop-broadcast'
@@ -583,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOfferContestCommunityRoute: ApiPublicOfferContestCommunityRoute,
   ApiPublicOfferContestCommunityEditRoute:
     ApiPublicOfferContestCommunityEditRoute,
+  ApiPublicOfferProfitCommunityRoute: ApiPublicOfferProfitCommunityRoute,
   ApiPublicOfferShopBroadcastRoute: ApiPublicOfferShopBroadcastRoute,
   ApiPublicOfferShopCommunityRoute: ApiPublicOfferShopCommunityRoute,
   ApiPublicPayoutProofBackfillRoute: ApiPublicPayoutProofBackfillRoute,
