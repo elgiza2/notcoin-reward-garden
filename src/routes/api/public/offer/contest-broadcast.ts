@@ -1,7 +1,8 @@
 // Keyed chunked contest broadcast. POST ?offset=&limit=
 // header: x-retry-key: PAYOUT_RETRY_KEY. Walk nextOffset until done.
 import { createFileRoute } from "@tanstack/react-router";
-import { plainButton, tgButton } from "@/lib/tg-buttons";
+import { tgButton } from "@/lib/tg-buttons";
+import { broadcastSend } from "@/lib/broadcast-send";
 import { CONTEST_BUTTON, CONTEST_TEXT, CONTEST_URL, broadcastChunkMeta, offerKeyOk, parseBroadcastChunk } from "@/lib/contest-offer";
 export const Route = createFileRoute("/api/public/offer/contest-broadcast")({
   server: { handlers: { POST: async ({ request }) => {
@@ -17,15 +18,7 @@ export const Route = createFileRoute("/api/public/offer/contest-broadcast")({
     const ids = [...new Set((data ?? []).map((u: any) => Number(u.tg_id)).filter(Boolean))];
     const total = count ?? ids.length;
     const button = tgButton(CONTEST_BUTTON, { url: CONTEST_URL });
-    let sent = 0, failed = 0;
-    for (const id of ids) {
-      const send = (markup: unknown) => fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: id, text: CONTEST_TEXT, parse_mode: "HTML", reply_markup: markup }), signal: AbortSignal.timeout(10_000) }).then((r) => r.ok).catch(() => false);
-      let ok = await send({ inline_keyboard: [[button]] });
-      if (!ok) ok = await send({ inline_keyboard: [[plainButton(button)]] });
-      if (ok) sent++; else failed++;
-      await new Promise((r) => setTimeout(r, 40));
-    }
+    const { sent, failed } = await broadcastSend(token, ids, CONTEST_TEXT, button);
     return Response.json({ ok: true, total, offset, limit, sent, failed, ...broadcastChunkMeta(total, offset, ids.length) });
   } } },
 });
