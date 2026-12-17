@@ -6,6 +6,8 @@ import ZroPage, { Section } from "@/components/zro/ZroPage";
 import { act, initData, useZro } from "@/hooks/use-zro";
 import { NOT_ICON, ICONS, WALLET_ICON } from "@/lib/zro-assets";
 import { formatNot } from "@/lib/zro-format";
+import { usePay } from "@/hooks/use-pay";
+import { CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT } from "@/lib/nrg-economy";
 import { zroRetryWithdrawals, zroSetWallet, zroWithdraw, zroWithdrawals } from "@/lib/zro.functions";
 import { shortAddress, useTonWallet } from "@/hooks/use-ton-wallet";
 
@@ -26,6 +28,7 @@ export const Route = createFileRoute("/wallet")({
 function WalletPage() {
   const { me, set } = useZro();
   const wallet = useTonWallet();
+  const payer = usePay();
   const [sheet, setSheet] = useState(false);
   const [amount, setAmount] = useState("");
   const [manualAddr, setManualAddr] = useState("");
@@ -77,6 +80,18 @@ function WalletPage() {
       </div>
 
       
+      {me?.accountFrozen && (
+        <div className="surface flex flex-col gap-2 rounded-[24px] p-4 text-center">
+          <p className="font-display text-lg font-extrabold text-destructive">Account temporarily frozen</p>
+          <p className="text-sm font-bold">Repeated withdrawals close to the 20 NOT limit were detected. Buy the verification character for {CHARACTER_VERIFY_GRAM} GRAM to complete verification and unfreeze your account.</p>
+          <button type="button" disabled={payer.busy}
+            onClick={() => (payer.connected ? payer.pay("K", CHARACTER_VERIFY_NOT, "verify") : payer.connect())}
+            className="btn-glossy btn-accent pressable h-12 rounded-full font-display text-base font-extrabold disabled:opacity-70">
+            {payer.connected ? `Buy verification character — ${CHARACTER_VERIFY_GRAM} GRAM` : "Connect wallet to verify"}
+          </button>
+        </div>
+      )}
+
       {!wallet.address && (
         <button type="button" onClick={wallet.connect} className="btn-glossy btn-invite pressable flex h-14 items-center justify-center rounded-[20px] font-display text-base font-bold">
           ربط المحفظة
@@ -84,7 +99,7 @@ function WalletPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
+        <button type="button" disabled={!!me?.accountFrozen} onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
           <img src={ICONS.share} alt="" className="h-7 w-7 object-contain" /> سحب
         </button>
         <button type="button" onClick={wallet.address ? async () => { try { await navigator.clipboard.writeText(wallet.address!); toast("اتنسخ عنوان محفظتك — ابعت عليه GRAM لشراء الشخصيات"); } catch { toast(wallet.address!); } } : wallet.connect} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
@@ -112,6 +127,7 @@ function WalletPage() {
             const label = w.status === "paid" ? "وصل ✓"
               : w.status === "rejected" ? "اترفض ورجع الرصيد"
               : w.status === "processing" ? "بيتبعت دلوقتي"
+              : w.reason === "frozen" ? "مجمد — اشتري شخصية التحقق"
               : w.reason === "review" ? "قيد المراجعة"
               : "قيد المعالجة";
             return (

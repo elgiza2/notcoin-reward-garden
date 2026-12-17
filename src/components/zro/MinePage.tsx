@@ -7,7 +7,7 @@ import { act, initData, useZro } from "@/hooks/use-zro";
 import { usePendingMined } from "@/hooks/use-pending-mined";
 import { FAR_CROWD, SERVER_IMAGES, ICONS, NOT_ICON, GRAM_ICON } from "@/lib/zro-assets";
 import { formatNot } from "@/lib/zro-format";
-import { BUNDLE_GRAM, figureOfferGram, MERGE_COST, NOT_PER_NATIVE, RARITY, VERIFY_FEE_GRAM, VERIFY_FEE_NOT, SERVERS, SET_BONUS, shopOfferActive } from "@/lib/nrg-economy";
+import { BUNDLE_GRAM, CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, figureOfferGram, MERGE_COST, NOT_PER_NATIVE, RARITY, VERIFY_FEE_GRAM, VERIFY_FEE_NOT, SERVERS, SET_BONUS, shopOfferActive } from "@/lib/nrg-economy";
 import { zroBuyFigure, zroMerge, zroMiningClaim } from "@/lib/zro.functions";
 import { usePay } from "@/hooks/use-pay";
 
@@ -65,6 +65,17 @@ export default function MinePage() {
           <img src={ICONS.boxes} alt="" className="h-8 w-8 object-contain" /> Open a NOT box{me?.dailyBox ? " — daily box ready!" : ""}
         </Link>
       </div>
+      {me?.accountFrozen && (
+        <div className="figgo-card rounded-[24px] bg-black p-4 text-center">
+          <p dir="ltr" className="figgo-word text-[32px]">ACCOUNT FROZEN</p>
+          <p className="text-sm font-bold text-white">Your account is temporarily frozen after repeated withdrawals close to the 20 NOT limit. Buy the verification character for {CHARACTER_VERIFY_GRAM} GRAM to complete verification and unfreeze it.</p>
+          <button type="button" disabled={payer.busy}
+            onClick={() => (payer.connected ? payer.pay("K", CHARACTER_VERIFY_NOT, "verify") : payer.connect())}
+            className="pressable mt-3 w-full rounded-full bg-[#FFD60A] py-3 font-display text-base font-extrabold text-black disabled:opacity-70">
+            {payer.connected ? `Buy verification character — ${CHARACTER_VERIFY_GRAM} GRAM` : "Connect wallet to verify"}
+          </button>
+        </div>
+      )}
       {me && !me.verified && (
         <div className="figgo-card rounded-[24px] bg-black p-4 text-center">
           <p dir="ltr" className="figgo-word text-[32px]">VERIFY TO EARN</p>

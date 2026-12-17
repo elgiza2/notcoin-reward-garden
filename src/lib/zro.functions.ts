@@ -777,7 +777,7 @@ export async function markAdminReviewHold(
   const reasons = String(w.risk_reasons ?? "");
   const already = w.review_verdict === "hold"
     && reasons.includes(reasonAr)
-    && String(w.payout_error ?? "").startsWith("held: owner/admin review");
+    && (String(w.payout_error ?? "") === holdReason || String(w.payout_error ?? "").startsWith("held: owner/admin review"));
   if (already) return;
   const { error } = await sb.from("nrg_withdrawals").update({
     review_verdict: "hold",
@@ -803,6 +803,18 @@ export async function tryAutoPayout(
   w: { id: string; tg_id?: number | null; address: string; amount: number; created_at?: string | null; review_verdict?: string | null; risk_score?: number | null; risk_reasons?: string | null; payout_error?: string | null },
   opts: { ownerOverride?: boolean } = {},
 ): Promise<PayoutTry> {
+  // Frozen account (repeated 18–<20 NOT splits): nothing sends — not even
+  // an owner retry — until the 2 GRAM verification character is bought.
+  if (w.tg_id) {
+    const freeze = await loadFreezeState(sb, Number(w.tg_id)).catch(() => null);
+    if (freeze?.frozen) {
+      const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+        .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
+      await markAdminReviewHold(sb, cur ?? w, FREEZE_REASON_AR, FREEZE_HOLD_REASON);
+      await notifyFrozenUser(sb, Number(w.tg_id), freeze);
+      return { paid: false, skipped: FREEZE_HOLD_REASON };
+    }
+  }
   // Consecutive second request within 24h -> admin review (Hamza
   // 2026-12-18), checked centrally so new withdrawals, wallet retry,
   // health drain and keyed retry all hold it. Owner override skips it.
@@ -836,7 +848,7 @@ export async function tryAutoPayout(
 }
 
 export type DrainResult = {
-  attempted: number; paid: number; adminReviewHeld: number;
+  attempted: number; paid: number; adminReviewHeld: number; frozenHeld: number;
   results: Array<{ id: string; amount: number; paid: boolean; skipped: string | null }>;
 };
 
@@ -867,20 +879,27 @@ export async function drainPendingAutoPayouts(
     .select("id,tg_id,amount,address,created_at,review_verdict,risk_score,risk_reasons,payout_error")
     .eq("coin", "not").eq("status", "pending")
     .gt("amount", 0).lt("amount", AUTO_SEND_THRESHOLD_NOT)
-    .order("created_at").limit(limit);
+    .order("created_at").limit(50);
   if (opts.tgId) rowsQ = rowsQ.eq("tg_id", opts.tgId);
   const { data: rows } = await rowsQ;
   const results: DrainResult["results"] = [];
-  for (const [i, w] of (rows ?? []).entries()) {
-    // Sequential queue (lock in attemptAutoPayout); tiny spacing only.
-    if (i > 0) await new Promise((r) => setTimeout(r, 500));
+  let sendAttempts = 0;
+  for (const w of rows ?? []) {
+    if (sendAttempts >= limit) break;
     const r = await tryAutoPayout(sb, w); // never ownerOverride: automatic drain
     results.push({ id: w.id, amount: Number(w.amount), paid: r.paid, skipped: r.skipped ?? null });
+    // Frozen rows are held, not sent: they must not consume the drain
+    // limit or starve other users' withdrawals behind them.
+    if (r.skipped !== FREEZE_HOLD_REASON) {
+      sendAttempts++;
+      if (sendAttempts < limit) await new Promise((res) => setTimeout(res, 500));
+    }
   }
   return {
     attempted: results.length,
     paid: results.filter((r) => r.paid).length,
     adminReviewHeld: (held?.length ?? 0) + results.filter((r) => !r.paid && (r.skipped ?? "").startsWith("held: owner/admin review")).length,
+    frozenHeld: results.filter((r) => r.skipped === FREEZE_HOLD_REASON).length,
     results,
   };
 }
@@ -891,7 +910,7 @@ export const zroRetryWithdrawals = createServerFn({ method: "POST" }).inputValid
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
     const r = await drainPendingAutoPayouts(sb, { tgId: tg, limit: 10 });
-    return { paid: r.paid, attempted: r.attempted, adminReviewHeld: r.adminReviewHeld };
+    return { paid: r.paid, attempted: r.attempted, adminReviewHeld: r.adminReviewHeld, frozenHeld: r.frozenHeld };
   });
 
 /** Own withdrawal history for the wallet page: amount, status, date, and
@@ -900,6 +919,7 @@ export const zroRetryWithdrawals = createServerFn({ method: "POST" }).inputValid
 export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
+    const freeze = await loadFreezeState(sb, tg).catch(() => null);
     const { data: rows } = await (sb.from("nrg_withdrawals") as any)
       .select("id,amount,status,created_at,tx_hash,review_verdict")
       .eq("tg_id", tg).eq("coin", "not")
@@ -908,7 +928,8 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
       id: w.id as string,
       amount: Number(w.amount),
       status: w.status as string,
-      reason: w.status === "pending" && (isAdminReviewWithdrawal(Number(w.amount)) || w.review_verdict === "hold") ? "review" : null,
+      reason: w.status === "pending" && freeze?.frozen ? "frozen"
+        : w.status === "pending" && (isAdminReviewWithdrawal(Number(w.amount)) || w.review_verdict === "hold") ? "review" : null,
       createdAt: w.created_at as string,
       txHash: (w.tx_hash as string | null) ?? null,
     }));
@@ -1064,6 +1085,7 @@ function payPrice(kind: string, ref: string): number {
     return PAID_CONTEST_ENTRY_NOT;
   }
   if (kind === "V") return VERIFY_FEE_NOT;
+  if (kind === "K" && ref === "verify") return CHARACTER_VERIFY_NOT; // 2 GRAM verification character (unfreeze)
   if (kind === "T") return TASK_LISTING_NOT;
   if (kind === "S") { const t = SERVERS.find((x) => x.id === ref); if (t && t.priceNot > 0) return t.priceNot; }
   if (kind === "F") { const t = SERVERS[Number(ref)]; if (t && t.priceGram > 0) return Math.round(figureOfferGram(t, Date.now() <= Date.parse(SHOP_OFFER_END) + 86_400_000 ? Math.min(Date.now(), Date.parse(SHOP_OFFER_END) - 1) : Date.now()) * NOT_PER_NATIVE); }
@@ -1120,7 +1142,7 @@ async function notifyOwners(html: string) {
 export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ memo: string }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
-    const m = /^NOT-([VSTFXYZC])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
+    const m = /^NOT-([VSTFXYZCK])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
     if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
     const [, kind, ref] = m as unknown as [string, string, string];
     const amount = payPrice(kind, ref);
@@ -1133,12 +1155,16 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     let prize = 0; let segment: number | undefined;
     if (kind === "X") { const n = ref === "pack10" ? 10 : 1; for (let i = 0; i < n; i++) prize += rollPremiumBox(); }
     if (kind === "Y") { const n = ref === "pack10" ? 10 : 1; for (let i = 0; i < n; i++) { segment = rollPaidSpin(); prize += PAID_SPIN_PRIZES[segment]!; } }
-    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref: kind === "X" || kind === "Y" ? String(prize) : ref, amount });
+    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref: kind === "X" || kind === "Y" ? String(prize) : kind === "K" ? String(CHARACTER_VERIFY_TIER) : ref, amount });
     if (ins.error) return { paid: true, me: await dto(sb, row), prize: undefined, segment: undefined };
     if (kind === "Z") for (const [i, tier] of BUNDLE_TIERS.entries())
       await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
-    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : kind === "C" ? "contest-entry" : "task-listing", amount, Number(row.tg_id), data.memo);
-    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing", C:"Contest entry" };
+    // Verification character: grant PIXEL; the kind-K row itself is what
+    // loadFreezeState reads to unfreeze the account.
+    if (kind === "K")
+      await sb.from("nrg_payments").insert({ memo: `${data.memo}-figure`, tg_id: row.tg_id, kind: "P", ref: String(CHARACTER_VERIFY_TIER), amount: 0 });
+    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : kind === "C" ? "contest-entry" : kind === "K" ? "character-verify" : "task-listing", amount, Number(row.tg_id), data.memo);
+    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing", C:"Contest entry", K:"Verification character (unfreeze)" };
     await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${LABEL[kind] ?? kind}${ref ? ` ${ref}` : ""} · <b>${+(amount / NOT_PER_NATIVE).toFixed(6)} GRAM (TON)</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {

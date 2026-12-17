@@ -226,6 +226,9 @@ function Pool() {
               <div className="min-w-0 flex-1">
                 <p dir="ltr" className="text-start font-display text-sm font-extrabold">{Number(w.amount)} {String(w.coin).toUpperCase()}</p>
                 <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">{w.tg_id} · {w.address}</p>
+                {String(w.payout_error ?? "").startsWith("held: account frozen") && (
+                  <p className="text-[11px] font-extrabold text-destructive">⛔ حساب مجمد — سحوبات متكررة قريبة من 20 NOT، لازم يشتري شخصية التحقق بـ2 GRAM</p>
+                )}
                 {isAdminReviewWithdrawal(Number(w.amount)) && (
                   <p className="text-[11px] font-extrabold text-destructive">🛑 مراجعة مالك/أدمن — 20 NOT أو أكثر، لا يُرسل تلقائيًا</p>
                 )}
