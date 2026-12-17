@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed } from "./cross-promo-tasks";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
-  AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
+  AD_MAX_PER_HOUR, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
   isAutoSendWithdrawal, isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
@@ -378,14 +378,12 @@ export const zroAd = createServerFn({ method: "POST" }).inputValidator((i: unkno
   });
 
 
-/** Shared click-verified ad gate + credit: human pace (gap + hourly cap),
- *  lifetime counter, milestone rewards (100/1000). Every ad-gated feature
- *  (tasks, boxes, spin, lucky) goes through here so none can be farmed
- *  faster than the others. Returns the saved row and milestone NOT paid. */
+/** Shared click-verified ad gate + credit: no wait/gap between ads or
+ *  ad tasks (Hamza 2026-12-17), hourly cap, lifetime counter, milestone
+ *  rewards (100/1000). Every ad-gated feature (tasks, boxes, spin, lucky)
+ *  goes through here. Returns the saved row and milestone NOT paid. */
 async function creditAd(sb: Sb, row: Row, purpose: string, clicked?: boolean, extraNot = 0) {
   if (!clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
-  if (row.last_ad_at && Date.now() - new Date(row.last_ad_at).getTime() < AD_MIN_GAP_SEC * 1000)
-    throw new Error("استنى ثواني بين كل إعلان والتاني");
   const { count } = await tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true })
     .eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
   if ((count ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
