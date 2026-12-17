@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_SPLIT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAutoSendWithdrawal, isStuckProcessing, milestoneProgress, contestPrize, contestShare, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
     expect(poolState(100, 0, 0)).toMatchObject({ poolTotal: 10, available: 10 });
     expect(poolState(100, 4, 1).available).toBe(5);
     expect(poolState(10, 5, 0).available).toBe(0);
+  });
+});
+
+describe("auto-send under 10 NOT (Hamza 2026-12-17)", () => {
+  it("auto-sends under 10, keeps review at 10 and above", () => {
+    expect(AUTO_SEND_THRESHOLD_NOT).toBe(10);
+    expect(isAutoSendWithdrawal(0.5)).toBe(true);
+    expect(isAutoSendWithdrawal(9.999999)).toBe(true);
+    expect(isAutoSendWithdrawal(10)).toBe(false); // exact 10 is not under 10
+    expect(isAutoSendWithdrawal(50)).toBe(false);
+    expect(isAutoSendWithdrawal(0)).toBe(false);
   });
 });
 

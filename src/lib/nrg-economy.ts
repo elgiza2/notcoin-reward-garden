@@ -12,6 +12,13 @@ export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 export const VERIFY_FEE_GRAM = 0.05; // Hamza 2026-12-16: verification fee gate before earning. Applies to ALL users incl. old unpaid (no grandfathering).
 export const VERIFY_FEE_NOT = VERIFY_FEE_GRAM * NOT_PER_NATIVE;
 /** Withdrawals have no minimum: any positive amount up to the balance. */
+/** Withdrawals UNDER 10 NOT are auto-accepted and sent (Hamza 2026-12-17:
+ *  «ونفس الكلام ف not خلي كله يتبعت تحت 10») — no fraud-review hold, in
+ *  new withdrawals and every retry path, incl. pre-existing held rows.
+ *  Amounts >= 10 NOT keep fraud review. Payout-wallet NOT balance / native
+ *  gas can still leave a send pending (reason logged). */
+export const AUTO_SEND_THRESHOLD_NOT = 10;
+export const isAutoSendWithdrawal = (amount: number) => amount > 0 && amount < AUTO_SEND_THRESHOLD_NOT;
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
 export const TASK_REWARD_NOT = 0.5;

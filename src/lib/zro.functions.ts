@@ -8,7 +8,7 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MIN_GAP_SEC, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  isAutoSendWithdrawal, isStuckProcessing, minedNot, poolState, round, serverTier, collectionRate, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -443,7 +443,10 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     try {
       review = await reviewWithdrawal(sb, row, amount);
       await sb.from("nrg_withdrawals").update({
-        risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null, review_verdict: review.verdict,
+        risk_score: review.score, risk_reasons: review.reasons.join(" · ") || null,
+        // Under 10 NOT: auto-accepted (score/reasons audit-only), verdict
+        // stored as approve so no fraud hold blocks the send.
+        review_verdict: isAutoSendWithdrawal(amount) ? "approve" : review.verdict,
       } as any).eq("id", w.data.id);
     } catch (e) { console.error("withdrawal review failed, row stays pending", e); }
     // Send (wallet-balance gate only). Every skip reason is logged.
@@ -459,7 +462,7 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     }
     return {
       ...(await dto(sb, saved)), withdrawPaid: paid,
-      withdrawStatus: paid ? "paid" : review.verdict !== "approve" ? "review" : "processing",
+      withdrawStatus: paid ? "paid" : !isAutoSendWithdrawal(amount) && review.verdict !== "approve" ? "review" : "processing",
     };
   });
 
@@ -611,7 +614,8 @@ export async function tryAutoPayout(
   w: { id: string; tg_id?: number | null; address: string; amount: number; review_verdict?: string | null; risk_score?: number | null },
   opts: { ownerOverride?: boolean } = {},
 ): Promise<PayoutTry> {
-  if (!opts.ownerOverride && w.review_verdict && w.review_verdict !== "approve") {
+  // Under 10 NOT: bypass fraud hold (incl. pre-existing held rows on retry).
+  if (!opts.ownerOverride && !isAutoSendWithdrawal(Number(w.amount)) && w.review_verdict && w.review_verdict !== "approve") {
     const reason = `held: fraud review verdict=${w.review_verdict} score=${w.risk_score ?? "?"} (admin retry can override)`;
     await logPayoutSkip(sb, w.id, reason);
     return { paid: false, skipped: reason };
@@ -663,7 +667,7 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
       id: w.id as string,
       amount: Number(w.amount),
       status: w.status as string,
-      reason: w.status === "pending" && w.review_verdict && w.review_verdict !== "approve" ? "review" : null,
+      reason: w.status === "pending" && !isAutoSendWithdrawal(Number(w.amount)) && w.review_verdict && w.review_verdict !== "approve" ? "review" : null,
       createdAt: w.created_at as string,
       txHash: (w.tx_hash as string | null) ?? null,
     }));
