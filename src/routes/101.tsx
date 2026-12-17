@@ -7,7 +7,7 @@ import { act, initData } from "@/hooks/use-zro";
 import { toast } from "@/lib/notify";
 import { t } from "@/lib/i18n";
 import { isAdminReviewWithdrawal } from "@/lib/nrg-economy";
-import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminTestChannelPost } from "@/lib/zro-admin.functions";
+import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminProfitPost, adminTestChannelPost } from "@/lib/zro-admin.functions";
 
 export const Route = createFileRoute("/101")({
   component: AdminPage,
@@ -178,6 +178,10 @@ function Pool() {
     const r = await act(() => adminPayoutDecision({ data: { initData: initData(), id, paid } }));
     if (r) { refresh(); toast.success(paid ? "اتعلم مدفوع" : "اترفض ورجع الرصيد"); }
   };
+  const profitPost = async () => {
+    const r = await act(() => adminProfitPost({ data: { initData: initData() } }));
+    if (r) toast.success("اتنشر بوست الأرباح في مجتمع فيجو");
+  };
   const testChannel = async () => {
     const r = await act(() => adminTestChannelPost({ data: { initData: initData() } }));
     if (r) toast.success("اتنشر بوست الاختبار في قناة السحوبات");
@@ -204,6 +208,10 @@ function Pool() {
           <input value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" inputMode="decimal" placeholder="أرباح إعلانات NOT" className="min-w-0 flex-1 rounded-2xl bg-muted px-3 py-2 text-sm outline-none" />
           <button type="button" disabled={!(Number(amount) > 0)} onClick={addProfit} className="btn-glossy btn-invite pressable rounded-full px-4 font-display text-sm font-bold">سجّل ربح</button>
         </div>
+      </Section>
+      <Section title="منشور الأرباح">
+        <p className="text-xs text-muted-foreground">بينشر بوست زيادة الأرباح في قناة المجتمع بضغطة واحدة.</p>
+        <button type="button" onClick={profitPost} className="btn-glossy btn-invite pressable mt-2 rounded-full px-4 py-2 font-display text-sm font-bold">انشر بوست الأرباح في مجتمع فيجو</button>
       </Section>
       <Section title="قناة إثبات السحوبات">
         <p className="text-xs text-muted-foreground">

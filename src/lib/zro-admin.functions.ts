@@ -202,6 +202,16 @@ export const adminTestChannelPost = createServerFn({ method: "POST" }).inputVali
     const { postToWithdrawalsChannel, withdrawalsChannelHealth } = await import("./withdrawal-channel.server");
     const health = await withdrawalsChannelHealth();
     const r = await postToWithdrawalsChannel(withdrawalProofTestText());
-    if (!r.ok) throw new Error(`Telegram رفض النشر: ${r.error} (health: ${JSON.stringify(health)})`);
+    if (!r.ok) throw new Error(`Telegram refused to post: ${r.error} (health: ${JSON.stringify(health)})`);
     return { ok: true, messageId: r.messageId ?? null, health };
+  });
+
+/** Owner one-tap profit post to the community channel from /101 (no key). */
+export const adminProfitPost = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    await need(data.initData, "owner");
+    const { postProfitCommunity } = await import("./profit-post.server");
+    const r = await postProfitCommunity();
+    if (!r.ok) throw new Error(`Telegram refused to post: ${r.error ?? "unknown"}`);
+    return { ok: true, channel: r.channel, messageId: r.messageId };
   });
