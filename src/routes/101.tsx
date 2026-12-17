@@ -59,11 +59,30 @@ function Stats() {
           {box("NOT اتدفع", d ? d.not.toFixed(2) : "…")}{box("NOT آخر 24 ساعة", d ? d.gram24.toFixed(2) : "…")}
         </div>
       </Section>
+      <Section title="الأرباح بالـGRAM">
+        <div className="grid grid-cols-2 gap-3">
+          {box("صافي الربح GRAM", d?.profit ? d.profit.netGram : "…")}
+          {box("مدفوعات داخلة GRAM", d?.profit ? d.profit.paymentsInGram : "…")}
+          {box("داخل آخر 24 ساعة GRAM", d?.profit ? d.profit.paymentsIn24Gram : "…")}
+          {box("رسوم التفعيل GRAM", d?.profit ? d.profit.verifyFeesGram : "…")}
+          {box("دخول المسابقات GRAM", d?.profit ? d.profit.contestEntriesGram : "…")}
+          {box("مشتركين المسابقة", d?.profit ? d.profit.contestEntrants : "…")}
+          {box("أرباح إعلانات تقديرية GRAM", d?.profit ? d.profit.adRevenueEstGram : "…")}
+          {box("إعلانات متكليكة", d?.profit ? d.profit.clickedAds : "…")}
+          {box("إعلانات آخر 24 ساعة", d?.profit ? d.profit.clickedAds24 : "…")}
+          {box("أرباح إعلانات مسجلة GRAM", d?.profit ? d.profit.recordedAdsGram : "…")}
+          {box("سحوبات اتدفعت GRAM", d?.profit ? d.profit.payoutPaidGram : "…")}
+          {box("سحوبات مستنية GRAM", d?.profit ? d.profit.payoutPendingGram : "…")}
+          {box("رسوم شبكة GRAM", d?.profit ? d.profit.feesGram : "…")}
+          {box("سعر التحويل", d?.profit ? `1 GRAM = ${d.profit.rate} NOT` : "…")}
+        </div>
+        <p className="mt-2 text-[11px] text-muted-foreground">الصافي = مدفوعات داخلة + أرباح إعلانات تقديرية (أقل تقدير) − سحوبات اتدفعت − رسوم شبكة. كل الأرقام بالـGRAM.</p>
+      </Section>
       <Section title="آخر المدفوعات">
         <div className="surface flex flex-col divide-y divide-border rounded-[20px] px-3">
           {(d?.recent ?? []).map((p: any) => (
             <div key={p.memo} dir="ltr" className="flex items-center justify-between py-2 text-xs">
-              <span>{p.kind}{p.ref ? `·${p.ref}` : ""} · {p.tg_id}</span><b>{Number(p.amount)} NOT</b>
+              <span>{p.kind}{p.ref ? `·${p.ref}` : ""} · {p.tg_id}</span><b>{Number(p.amount)} NOT{d?.profit && d.profit.rate > 1 ? ` = ${(Number(p.amount) / d.profit.rate).toFixed(4)} GRAM` : ""}</b>
             </div>
           ))}
           {d && d.recent.length === 0 && <p className="py-3 text-center text-xs text-muted-foreground">مفيش مدفوعات لسه</p>}
