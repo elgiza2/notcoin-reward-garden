@@ -10,7 +10,7 @@ import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
   ADMIN_REVIEW_HOLD_REASON, ADMIN_REVIEW_REASON_AR, AUTO_SEND_THRESHOLD_NOT,
-  isAdminReviewWithdrawal, isStuckProcessing, withdrawalPayoutGate, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
+  isAdminReviewWithdrawal, isStuckProcessing, withdrawalPayoutGate, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
 
 /** Test player used only in the browser preview (never in the published app). */
@@ -1112,29 +1112,23 @@ export const zroUseContestTicket = createServerFn({ method: "POST" }).inputValid
     return { ok: true, alreadyEntered: false };
   });
 
-/** Paid contest card data: real pool/entrants, ads leaderboard, my state. */
+/** Paid contest card data. Privacy (Hamza 2026-12-17): anonymous ranks
+ *  only — no participant names/photos, scores/earnings, prize amounts or
+ *  pool total leave the server. Own entry state and own rank are kept. */
 export const zroPaidContest = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
     await paidContestTick(sb).catch((e) => console.error("paid contest tick", e));
-    const { entrants, pool, board } = await paidContestBoard(sb);
-    const ids = board.slice(0, 10).map((b) => b.tg);
-    const { data: users } = ids.length
-      ? await sb.from("nrg_users").select("tg_id,username,first_name,photo_url").in("tg_id", ids) : { data: [] };
-    const name = new Map((users ?? []).map((u: Row) => [Number(u.tg_id), u.first_name || (u.username ? `@${u.username}` : "Player")]));
-    const photo = new Map((users ?? []).map((u: Row) => [Number(u.tg_id), (u.photo_url as string | null) ?? null]));
+    const { entrants, board } = await paidContestBoard(sb);
     const myIdx = board.findIndex((b) => b.tg === tg);
     const tickets = await contestTickets(sb, tg);
     return {
-      tg, entryGram: PAID_CONTEST_ENTRY_GRAM, entryNot: PAID_CONTEST_ENTRY_NOT, pool, entrants,
+      tg, entryGram: PAID_CONTEST_ENTRY_GRAM, entryNot: PAID_CONTEST_ENTRY_NOT, entrants,
       tickets: tickets.available, ticketsEarned: tickets.earned,
       startsAt: PAID_CONTEST_START, endsAt: PAID_CONTEST_END, active: paidContestActive(),
-      entered: myIdx >= 0, myScore: myIdx >= 0 ? board[myIdx]!.score : 0,
+      entered: myIdx >= 0,
       myRank: myIdx >= 0 ? myIdx + 1 : null,
-      board: board.slice(0, 10).map((b, i) => ({
-        rank: i + 1, name: name.get(b.tg) ?? "Player", photo: photo.get(b.tg) ?? null,
-        score: b.score, prize: contestShare(pool, i + 1), me: b.tg === tg,
-      })),
+      board: paidContestAnonymousBoard(board, tg),
     };
   });
 

@@ -15,8 +15,9 @@ type Board = { rank: number; name: string; photo: string | null; score: number; 
 type Contest = { kind: "invites" | "ads"; startsAt: string; endsAt: string; board: Board[]; myScore: number; myRank: number | null };
 const daysLeft = (endsAt: string) => Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 86_400_000));
 
-type PaidBoard = { rank: number; name: string; photo: string | null; score: number; prize: number; me: boolean };
-type Paid = { tg: number; entryGram: number; entryNot: number; pool: number; entrants: number; tickets: number; ticketsEarned: number; endsAt: string; active: boolean; entered: boolean; myScore: number; myRank: number | null; board: PaidBoard[] };
+// Anonymous ranks only: no participant names/photos, scores or prize amounts.
+type PaidBoard = { rank: number; me: boolean };
+type Paid = { tg: number; entryGram: number; entryNot: number; entrants: number; tickets: number; ticketsEarned: number; endsAt: string; active: boolean; entered: boolean; myRank: number | null; board: PaidBoard[] };
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /** Paid contest card (English only): entry 0.5 GRAM on-chain, prize NOT,
@@ -61,7 +62,7 @@ function PaidContestCard() {
         </div>
       </div>
       {c?.entered
-        ? <p className="mt-4 rounded-full bg-[#FFD60A] px-4 py-3 font-display font-extrabold text-black">You are in{c.myRank ? ` · #${c.myRank}` : ""} · {c.myScore} clicked ads</p>
+        ? <p className="mt-4 rounded-full bg-[#FFD60A] px-4 py-3 font-display font-extrabold text-black">You are in{c.myRank ? ` · Rank #${c.myRank}` : ""}</p>
         : <button type="button" disabled={busy || !c?.active} onClick={join}
             className="btn-glossy btn-accent pressable mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full font-display text-lg font-extrabold disabled:opacity-60">
             <img src={NOT_ICON} alt="" className="h-7 w-7 rounded-full object-cover" /> Join contest — 0.5 GRAM
@@ -79,14 +80,12 @@ function PaidContestCard() {
       </button>
       {!!c?.board.length && (
         <div className="mt-4 flex flex-col gap-2 text-left">
+          <p className="text-center text-xs font-bold text-white/70">Top ranks — participants stay anonymous</p>
           {c.board.map((b) => (
             <div key={b.rank} className={`flex items-center gap-3 rounded-[18px] bg-white/10 p-3 ${b.me ? "outline outline-2 outline-[#FFD60A]" : ""}`}>
               <span className="figgo-chip w-9 text-center text-xs">#{b.rank}</span>
-              {b.photo
-                ? <img src={b.photo} alt="" className="h-10 w-10 rounded-full object-cover" />
-                : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFD60A] font-display text-sm font-extrabold text-black">{b.name.slice(0, 1).toUpperCase()}</span>}
-              <p className="flex-1 truncate font-display text-sm font-bold text-white">{b.name}{b.me ? " (you)" : ""}</p>
-              <span className="text-xs font-bold text-white/80">{b.score} ads · {fmt(b.prize)} NOT</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 font-display text-sm font-extrabold text-white">?</span>
+              <p className="flex-1 truncate font-display text-sm font-bold text-white">{b.me ? "You" : "Anonymous player"}</p>
             </div>
           ))}
         </div>

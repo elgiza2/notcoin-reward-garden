@@ -199,6 +199,17 @@ export function contestTicketsEarned(inviteePaidIds: Iterable<number | string>, 
 }
 export const contestTicketsAvailable = (earned: number, redeemed: number): number =>
   Math.max(0, Math.trunc(earned) - Math.max(0, Math.trunc(redeemed)));
+/** Paid-contest privacy (Hamza 2026-12-17): the public board is anonymous
+ *  ranks only — never participant names/photos, scores/earnings, or prize
+ *  amounts. The only personal bit kept is which rank is the viewer's own. */
+export function paidContestAnonymousBoard(
+  board: readonly { tg: number | string }[],
+  myTg: number | string,
+  limit = 10,
+): { rank: number; me: boolean }[] {
+  const me = Number(myTg);
+  return board.slice(0, Math.max(0, limit)).map((b, i) => ({ rank: i + 1, me: Number(b.tg) === me }));
+}
 
 const SENDING_MARKER = /^sending since (\S+)$/;
 /** A processing withdrawal is stuck when its claim marker (written to

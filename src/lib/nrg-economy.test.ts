@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -81,6 +81,16 @@ describe("paid NOT contest (Hamza 2026-12-17)", () => {
     expect(contestTicketsEarned([2, 2, 3, 1], 1)).toBe(2);
     expect(contestTicketsAvailable(2, 1)).toBe(1);
     expect(contestTicketsAvailable(0, 1)).toBe(0);
+  });
+  it("public board is anonymous ranks only — no names, scores or prizes", () => {
+    const board = [
+      { tg: 11, name: "Alice", photo: "a.jpg", score: 99, prize: 400_000 },
+      { tg: 22, name: "Bob", photo: "b.jpg", score: 50, prize: 250_000 },
+    ] as any;
+    const out = paidContestAnonymousBoard(board, 22);
+    expect(out).toEqual([{ rank: 1, me: false }, { rank: 2, me: true }]);
+    for (const row of out) expect(Object.keys(row).sort()).toEqual(["me", "rank"]);
+    expect(JSON.stringify(out)).not.toMatch(/Alice|Bob|score|prize|photo|name/);
   });
   it("window open Dec 17 06:00 UTC to Dec 24 07:00 UTC", () => {
     expect(paidContestActive(Date.parse("2026-12-17T05:59:59Z"))).toBe(false);
