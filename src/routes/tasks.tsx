@@ -9,7 +9,7 @@ import SponsoredTask from "@/components/zro/SponsoredTask";
 
 export const Route = createFileRoute("/tasks")({
   component: TasksPage,
-  head: () => ({ meta: [{ title: "Tasks — FIGGO Mine" }, { name: "description", content: "Sponsored tasks and quests: earn NOT. Verify once with 0.05 GRAM." }] }),
+  head: () => ({ meta: [{ title: "Tasks — FIGGO Mine" }, { name: "description", content: "Sponsored tasks and quests: earn NOT. Start earning free, no verification fee." }] }),
 });
 function TasksPage() {
   return (<ZroPage><TasksSection embedded /></ZroPage>);

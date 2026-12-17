@@ -14,7 +14,7 @@ const CAPTION = [
   "",
   "Collect figures, open NOT boxes, watch ads, invite friends and join the 14-day contests.",
   "",
-  "Verify once with 0.05 GRAM. No withdrawal fee.",
+  "Start earning free. No verification fee, no withdrawal fee.",
   "",
   "Start mining with the button below",
 ].join("\n");

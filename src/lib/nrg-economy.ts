@@ -1,6 +1,6 @@
 // Pure economy rules for the NOT mining app (nrg_* tables): mining servers,
-// activation, ads/tasks, the internal payout pool and the two biweekly
-// contests. Shared by UI and server. NOT is the only coin.
+// ads/tasks, the internal payout pool and the two biweekly contests.
+// Shared by UI and server. NOT is the only coin.
 
 /** Approx NOT per 1 native TON coin (NOT ~$0.000223, native ~$1.60, 2026-12-17).
  *  Only for converting NOT prices to native-coin wallet payments. */
@@ -8,9 +8,33 @@ export const NOT_PER_NATIVE = 7200;
 /** Round a NOT amount to 6 decimal places (the balance precision). */
 export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
-/** One-time NOT activation fee; mining/earning starts after it is paid. */
-export const VERIFY_FEE_GRAM = 0.05; // Hamza 2026-12-16: verification fee gate before earning. Applies to ALL users incl. old unpaid (no grandfathering).
-export const VERIFY_FEE_NOT = VERIFY_FEE_GRAM * NOT_PER_NATIVE;
+/** No verification/activation fee (Hamza 2026-12-17: removed completely):
+ *  everyone earns free immediately. Existing and new users are auto-verified
+ *  server-side on load/join; the `verified` column is kept only so old rows
+ *  and admin stats keep working — it gates nothing. */
+export type AutoVerifyRow = { verified?: boolean | null; verified_at?: string | null; mining_from?: string | null };
+/** Patch that auto-verifies a user, or null when already verified with
+ *  mining running. A previously unverified user starts mining NOW (no
+ *  retroactive accrual for the gated period); a verified user keeps their
+ *  existing mining_from. */
+export function autoVerifyPatch(row: AutoVerifyRow, nowIso: string): { verified: true; verified_at: string; mining_from: string } | null {
+  if (row.verified && row.verified_at && row.mining_from) return null;
+  return {
+    verified: true,
+    verified_at: row.verified ? (row.verified_at ?? nowIso) : nowIso,
+    mining_from: row.verified ? (row.mining_from ?? nowIso) : nowIso,
+  };
+}
+/** Deterministic nrg_payments memo for the +1 NOT invite reward, paid once
+ *  when the invitee joins (kind "R", amount -INVITE_REWARD_NOT). */
+export const referralRewardMemo = (inviteeTg: number | string): string => `REF-JOIN-${inviteeTg}`;
+/** Invites-contest scores from joined users: one point per joined invitee
+ *  to their inviter. No payment/verification condition. */
+export function joinedInviteScores(rows: Array<{ ref_by?: number | string | null }>): Array<{ tg: number; score: number }> {
+  const score = new Map<number, number>();
+  for (const r of rows) { const id = Number(r.ref_by); if (id) score.set(id, (score.get(id) ?? 0) + 1); }
+  return [...score.entries()].map(([tg, n]) => ({ tg, score: n })).sort((a, b) => b.score - a.score);
+}
 /** Withdrawals have no minimum: any positive amount up to the balance. */
 /** Withdrawals UNDER 10 NOT are auto-accepted and sent (Hamza 2026-12-17:
  *  «ونفس الكلام ف not خلي كله يتبعت تحت 10») — no fraud-review hold, in
@@ -22,12 +46,12 @@ export const isAutoSendWithdrawal = (amount: number) => amount > 0 && amount < A
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */
 export const TASK_REWARD_NOT = 0.5;
-/** Flat NOT reward paid to the inviter for each invited friend. */
+/** Flat NOT reward paid to the inviter when an invited friend joins. */
 export const INVITE_REWARD_NOT = 1;
 
 /** 7-day referral offer (Hamza 2026-12-15 21:18 Cairo -> Dec 22 21:18 Cairo).
- *  Cumulative milestones per 100 verified referrals (invitee paid the
- *  verification fee inside the window): 10 -> 0.10, 20 -> 0.25, 50 -> 0.6,
+ *  Cumulative milestones per 100 joined referrals (invitee joined inside
+ *  the window; no verification payment): 10 -> 0.10, 20 -> 0.25, 50 -> 0.6,
  *  100 -> 1.5. NO stacking («مفيش تجميع»): the user claims ONE tier with the
  *  claim button (or waits for a higher tier); claiming credits that tier
  *  only and resets the offer referral count to 0 for a new cycle. */
@@ -41,7 +65,7 @@ export const OFFER_TIERS = [
 ] as const;
 export const offerActive = (now = Date.now()) =>
   now >= Date.parse(OFFER_START) && now < Date.parse(OFFER_END);
-/** Highest tier claimable at n verified referrals since last claim, or null. */
+/** Highest tier claimable at n joined referrals since last claim, or null. */
 export function offerClaimTier(n: number): { at: number; not: number } | null {
   if (n >= 100) return { at: 100, not: 80 };
   if (n >= 50) return { at: 50, not: 35 };
@@ -72,7 +96,7 @@ export type ServerTier = { id: string; name: string; figure: string; series: str
 /** Mining figures ARE the power tiers (FIGGO street-poster style, Hamza
  *  2026-12-16): BUBBLE pink, KAI red, VOLT green, PIXEL purple, RIN olive,
  *  ORBIT blue, ONI red, DRIP yellow (+ ONI X / DRIP GOLD top variants).
- *  Tier 0 is free once the 0.05 NOT activation is paid.
+ *  Tier 0 (BUBBLE) is the free starter — no fee to start earning.
  *  Rates rebalanced 2026-12-15 (economics recalculation): every paid tier
  *  pays back in ~21 days of mining (was 4.7-17 days — the big tiers mined
  *  600 NOT/day against a 10%-of-profit payout pool, pure loss). Actual

@@ -3,7 +3,7 @@ import { scoreReview, type ReviewFacts } from "./fraud-review.server";
 
 const base: ReviewFacts = {
   amount: 0.05, accountAgeHours: 24 * 30, adsLastHour: 5, adsLastDay: 40, adsWatchedTotal: 500,
-  sameWalletAccounts: 1, referralLoop: false, invitees: 3, verifiedInvitees: 1, taskClaims: 2,
+  sameWalletAccounts: 1, referralLoop: false, invitees: 3, taskClaims: 2,
   contestPrizes: 0, paidWithdrawalsTotal: 0, withdrawalsLastDay: 1, miningServer: "s0", balanceBefore: 0.1,
 };
 describe("fraud review", () => {

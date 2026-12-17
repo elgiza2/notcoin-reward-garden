@@ -14,7 +14,6 @@ export type ReviewFacts = {
   sameWalletAccounts: number;
   referralLoop: boolean;
   invitees: number;
-  verifiedInvitees: number;
   taskClaims: number;
   contestPrizes: number;
   paidWithdrawalsTotal: number;
@@ -53,10 +52,6 @@ export function scoreReview(f: ReviewFacts): Review {
   else if (f.sameWalletAccounts > 2) add(25, `نفس المحفظة مربوطة بـ ${f.sameWalletAccounts} حسابات`);
 
   if (f.referralLoop) add(40, "حلقة إحالة: الداعي والمدعو بيدعوا بعض");
-
-  // Referral farm: many invitees, almost none paid activation, big withdraw.
-  if (f.invitees >= 20 && f.verifiedInvitees / f.invitees < 0.05 && f.amount > 6000)
-    add(20, `مدعوين كتير (${f.invitees}) وقلة منهم فعّلوا (${f.verifiedInvitees})`);
 
   // Balance far above anything the account could have earned.
   const bound = earningsBound(f);

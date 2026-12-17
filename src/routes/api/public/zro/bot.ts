@@ -18,7 +18,7 @@ async function webhookSecret(token: string) {
 
 // English only: there is no in-bot language selector, so the welcome/buttons
 // never switch to Arabic (or ru/fa) from the Telegram language_code.
-const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no withdrawal fees", l4: "Verify once with 0.05 GRAM to start earning.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", community: "Community", withdrawals: "Withdrawals", admin: "Admin panel" };
+const COPY = { hi: "Welcome to", you: "friend", l1: "Open NOT boxes and win NOT coins", l2: "Buy figures with GRAM, complete sets, multiply mining", l3: "Your figures mine NOT — withdraw with no minimum and no withdrawal fees", l4: "Start earning free — no verification fee.", play: "Play FIGGO Mine", invite: "Invite friends (+1 NOT)", community: "Community", withdrawals: "Withdrawals", admin: "Admin panel" };
 
 function welcome(name: string, fancy: boolean, tg: number) {
   const c = COPY;
@@ -120,21 +120,30 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           const { data: exists } = await supabaseAdmin.from("nrg_users").select("tg_id").eq("tg_id", from.id).maybeSingle();
           if (!exists) {
             const refBy = ref && ref !== from.id ? ref : null;
+            const now = new Date().toISOString();
             const ins = await supabaseAdmin.from("nrg_users").insert({
               tg_id: from.id, username: from.username ?? null, first_name: from.first_name ?? null, ref_by: refBy,
-            });
+              // Auto-verified at join: earning/mining starts free immediately.
+              verified: true, verified_at: now, mining_from: now,
+            } as any);
             // Invite reward (+1 NOT) is paid on join, exactly once: only the
-            // insert that actually creates the row pays it. (Bot-first joins
-            // used to skip this — loadUser only pays for app-first joins.)
+            // insert that actually creates the row pays it, and the kind "R"
+            // marker (REF-JOIN-<invitee>) guards app-first/bot-first races.
             if (!ins.error && refBy) {
-              const { INVITE_REWARD_NOT, round } = await import("@/lib/nrg-economy");
-              for (let attempt = 0; attempt < 4; attempt++) {
-                const { data: inv } = await supabaseAdmin.from("nrg_users").select("gram").eq("tg_id", refBy).maybeSingle();
-                if (!inv) break;
-                const { data: done } = await supabaseAdmin.from("nrg_users")
-                  .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
-                  .eq("tg_id", refBy).eq("gram", inv.gram).select("tg_id");
-                if (done?.length) break;
+              const { INVITE_REWARD_NOT, referralRewardMemo, round } = await import("@/lib/nrg-economy");
+              const marker = await supabaseAdmin.from("nrg_payments").insert({
+                memo: referralRewardMemo(from.id), tg_id: refBy, kind: "R",
+                ref: String(from.id), amount: -INVITE_REWARD_NOT,
+              });
+              if (!marker.error) {
+                for (let attempt = 0; attempt < 4; attempt++) {
+                  const { data: inv } = await supabaseAdmin.from("nrg_users").select("gram").eq("tg_id", refBy).maybeSingle();
+                  if (!inv) break;
+                  const { data: done } = await supabaseAdmin.from("nrg_users")
+                    .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
+                    .eq("tg_id", refBy).eq("gram", inv.gram).select("tg_id");
+                  if (done?.length) break;
+                }
               }
             }
           }

@@ -91,3 +91,15 @@ Fix both sides: prices cut ~5-6x AND rates raised, so EVERY paid figure mines ex
 KAI 0.1 GRAM, 18/day | VOLT 0.4, 72/day | PIXEL 1.5, 270/day | RIN 5, 900/day | ORBIT 12, 2,160/day | ONI 30, 5,400/day | DRIP 75, 13,500/day | ONI X 180, 32,400/day | DRIP GOLD 450, 81,000/day. BUBBLE free 2.4/day unchanged.
 Bundle KAI+VOLT 0.4 GRAM (90/day, payback 32d). NOT_PER_NATIVE 3000->7200; premium box 0.02 / pack 0.18, mega spin 0.01 / pack 0.08 GRAM keep EV below price (RTP 50-71%).
 Warning: after payback each figure is pure payout liability; fund payout wallet from figure sales + ads, monitor weekly. Existing owners get new rates automatically (collection rate from SERVERS).
+
+## Verification fee removed (2026-12-17, Hamza order)
+The one-time 0.05 GRAM verification gate is gone: everyone earns free
+immediately, existing/new users auto-verified server-side, invite reward
+(+1 NOT) and referral-offer / invites-contest counts are based on joined
+users only. Cost of the change: lose 0.05 GRAM (~360 NOT equiv at
+7,200 NOT/GRAM) of revenue per user, and free daily rewards (box 0.438 +
+spin 0.477 + streak ~0.43 + BUBBLE mining 2.4 ≈ 3.7 NOT/day/user) plus
+invite/offer payouts are now farmable by fake accounts with no payment
+friction; withdrawals under 10 NOT still auto-send. Watch payout wallet
+and referral farms; contest entry (0.5 GRAM), figure/box purchases and
+>=10 NOT fraud review unchanged.

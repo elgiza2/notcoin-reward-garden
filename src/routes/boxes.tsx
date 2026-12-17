@@ -12,7 +12,7 @@ import { LuckSection } from "./spin";
 
 export const Route = createFileRoute("/boxes")({
   component: BoxesPage,
-  head: () => ({ meta: [{ title: "Boxes & Spin — FIGGO Mine" }, { name: "description", content: "NOT boxes, lucky boxes, spin wheel and daily streak — win NOT. Verify once with 0.05 GRAM." }] }),
+  head: () => ({ meta: [{ title: "Boxes & Spin — FIGGO Mine" }, { name: "description", content: "NOT boxes, lucky boxes, spin wheel and daily streak — win NOT. Start earning free, no verification fee." }] }),
 });
 function BoxesPage() {
   return (<ZroPage><BoxesSection embedded /><LuckSection embedded /></ZroPage>);

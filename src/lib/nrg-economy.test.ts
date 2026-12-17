@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAutoSendWithdrawal, isStuckProcessing, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, autoVerifyPatch, joinedInviteScores, referralRewardMemo, AD_MILESTONE_NOT, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAutoSendWithdrawal, isStuckProcessing, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -167,5 +167,31 @@ describe("paid shop offers", () => {
     expect(shopOfferActive(inside)).toBe(true);
     expect(figureOfferGram(SV[1]!, inside)).toBe(0.05);
     expect(figureOfferGram(SV[1]!, Date.parse("2027-01-01T00:00:00Z"))).toBe(0.1);
+  });
+});
+
+describe("no verification fee (Hamza 2026-12-17)", () => {
+  const now = "2026-12-17T08:00:00.000Z";
+  it("auto-verifies existing unverified users, mining starts now (no retroactive accrual)", () => {
+    expect(autoVerifyPatch({ verified: false, verified_at: null, mining_from: null }, now))
+      .toEqual({ verified: true, verified_at: now, mining_from: now });
+    // Even if a stale mining_from survived, an unverified user starts now.
+    expect(autoVerifyPatch({ verified: false, verified_at: "2026-12-16T00:00:00Z", mining_from: "2026-12-16T00:00:00Z" }, now))
+      .toEqual({ verified: true, verified_at: now, mining_from: now });
+  });
+  it("keeps verified users untouched; fills only missing mining start", () => {
+    const row = { verified: true, verified_at: "2026-12-16T00:00:00Z", mining_from: "2026-12-16T01:00:00Z" };
+    expect(autoVerifyPatch(row, now)).toBeNull();
+    expect(autoVerifyPatch({ verified: true, verified_at: row.verified_at, mining_from: null }, now))
+      .toEqual({ verified: true, verified_at: row.verified_at, mining_from: now });
+  });
+  it("invite contest counts joined users, no payment condition", () => {
+    const rows = [{ ref_by: 10 }, { ref_by: 10 }, { ref_by: 20 }, { ref_by: null }, { ref_by: 0 }, {}];
+    expect(joinedInviteScores(rows)).toEqual([{ tg: 10, score: 2 }, { tg: 20, score: 1 }]);
+    expect(joinedInviteScores([])).toEqual([]);
+  });
+  it("invite reward marker is deterministic per invitee (exactly-once on join)", () => {
+    expect(referralRewardMemo(123)).toBe("REF-JOIN-123");
+    expect(referralRewardMemo("123")).toBe(referralRewardMemo(123));
   });
 });
