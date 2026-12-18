@@ -7,7 +7,7 @@ import { act, initData } from "@/hooks/use-zro";
 import { toast } from "@/lib/notify";
 import { t } from "@/lib/i18n";
 import { isAdminReviewWithdrawal } from "@/lib/nrg-economy";
-import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminProfitPost, adminTestChannelPost } from "@/lib/zro-admin.functions";
+import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminProfitPost, adminTestChannelPost, adminFrostBroadcast } from "@/lib/zro-admin.functions";
 
 export const Route = createFileRoute("/101")({
   component: AdminPage,
@@ -182,6 +182,21 @@ function Pool() {
     const r = await act(() => adminProfitPost({ data: { initData: initData() } }));
     if (r) toast.success("اتنشر بوست الأرباح في مجتمع فيجو");
   };
+  const [frostBusy, setFrostBusy] = useState(false);
+  const [frostResult, setFrostResult] = useState<string | null>(null);
+  const frostBroadcast = async () => {
+    if (frostBusy) return;
+    setFrostBusy(true);
+    const r = await act(() => adminFrostBroadcast({ data: { initData: initData() } }));
+    setFrostBusy(false);
+    if (r) {
+      const msg = r.done
+        ? `خلصت: اتبعت لـ${r.sent} (فشل ${r.failed}) من إجمالي ${r.total} مستخدم — الضغط تاني مش هيبعت لحد.`
+        : `اتبعت لـ${r.sent} (فشل ${r.failed}) — فاضل ${r.remaining} من ${r.total}، اضغط تاني للباقي.`;
+      setFrostResult(msg);
+      toast.success(msg);
+    }
+  };
   const testChannel = async () => {
     const r = await act(() => adminTestChannelPost({ data: { initData: initData() } }));
     if (r) toast.success("اتنشر بوست الاختبار في قناة السحوبات");
@@ -212,6 +227,11 @@ function Pool() {
       <Section title="منشور الأرباح">
         <p className="text-xs text-muted-foreground">بينشر بوست زيادة الأرباح في قناة المجتمع بضغطة واحدة.</p>
         <button type="button" onClick={profitPost} className="btn-glossy btn-invite pressable mt-2 rounded-full px-4 py-2 font-display text-sm font-bold">انشر بوست الأرباح في مجتمع فيجو</button>
+      </Section>
+      <Section title="برودكاست Frost">
+        <p className="text-xs text-muted-foreground">بيبعت لكل مستخدمين FIGGO رسالة عن مهمة Frost (فتح Frost + المجتمع + قناة السحوبات) بأزرار Open Frost وCommunity وWithdrawals. كل ضغطة بتبعت لحد 150 مستخدم جديد بس، ومحدش بيوصله الرسالة مرتين مهما ضغطت — كرر الضغط لحد ما يقولك خلصت.</p>
+        <button type="button" disabled={frostBusy} onClick={frostBroadcast} className="btn-glossy btn-invite pressable mt-2 rounded-full px-4 py-2 font-display text-sm font-bold disabled:opacity-50">{frostBusy ? "بيبعت…" : "ابعت برودكاست Frost"}</button>
+        {frostResult && <p className="mt-2 text-xs font-bold">{frostResult}</p>}
       </Section>
       <Section title="قناة إثبات السحوبات">
         <p className="text-xs text-muted-foreground">

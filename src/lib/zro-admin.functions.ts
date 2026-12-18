@@ -43,7 +43,7 @@ export const adminStats = createServerFn({ method: "POST" }).inputValidator((i: 
       c(sb.from("nrg_withdrawals").select("id", { count: "exact", head: true })),
       sb.from("nrg_payments").select("memo,tg_id,kind,ref,amount,created_at").order("created_at", { ascending: false }).limit(10000),
     ]);
-    const list = pays.data ?? [];
+    const list = (pays.data ?? []).filter((p: any) => p.kind !== "N"); // kind N = broadcast claim markers
     // Rewards are stored as negative amounts; purchases positive. "NOT paid"
     // is the reward total, not the net of both.
     const not = list.reduce((a: number, p: any) => a + Math.max(0, -Number(p.amount)), 0);
@@ -214,4 +214,15 @@ export const adminProfitPost = createServerFn({ method: "POST" }).inputValidator
     const r = await postProfitCommunity();
     if (!r.ok) throw new Error(`Telegram refused to post: ${r.error ?? "unknown"}`);
     return { ok: true, channel: r.channel, messageId: r.messageId };
+  });
+
+/** Owner one-tap Frost broadcast chunk from /101 (no key). Claim-first
+ *  markers make re-taps idempotent: nobody is messaged twice. Tap again
+ *  while remaining > 0; when done, further taps send nothing. */
+export const adminFrostBroadcast = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    await need(data.initData, "owner");
+    const sb = await db();
+    const { sendFrostBroadcastChunk } = await import("./frost-broadcast.server");
+    return sendFrostBroadcastChunk(sb);
   });

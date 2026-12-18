@@ -1,5 +1,5 @@
 // Cross-promo quest definitions for FIGGO's sister apps (Bo / VEIN /
-// PawMine). Seeded into nrg_tasks by ensureCeyoTasks in zro.functions.ts
+// PawMine / Frost). Seeded into nrg_tasks by ensureCeyoTasks in zro.functions.ts
 // (by URL, so re-seeding never duplicates) and claimed once per user via
 // the nrg_task_claims primary key, paying the flat TASK_REWARD_NOT.
 //
@@ -21,7 +21,7 @@ export type CrossPromoTask = {
 };
 
 /** Sister-app community channels promoted as join tasks. */
-export const CROSS_PROMO_JOIN_CHATS = ["@oraien", "@noveoi", "@ggrmini"] as const;
+export const CROSS_PROMO_JOIN_CHATS = ["@oraien", "@noveoi", "@ggrmini", "@frosteso", "@frostwith"] as const;
 
 /** New cross-promo tasks (Bo join/open already seeded at sort 5–6). */
 export const CROSS_PROMO_TASKS: CrossPromoTask[] = [
@@ -29,6 +29,15 @@ export const CROSS_PROMO_TASKS: CrossPromoTask[] = [
   { title: "Join PawMine Community on Telegram", url: "https://t.me/ggrmini", chat_id: "@ggrmini", sort: 8 },
   { title: "Open VEIN — Dig GRAM", url: "https://t.me/gramcraftiobot?startapp=home", chat_id: null, sort: 9 },
   { title: "Open PawMine — Mine DOGS", url: "https://t.me/PawMineAppBot?startapp=home", chat_id: null, sort: 10 },
+  // Frost (Hamza 2026-12-18): name is "Frost" only, exact startapp link.
+  // Open-bot task like VEIN/PawMine: instant open+return, no wait timer,
+  // claim-once server-side, flat TASK_REWARD_NOT (0.5 NOT).
+  { title: "Open Frost — Mine GRAM", url: "https://t.me/Treoibot?startapp=home", chat_id: null, sort: 11 },
+  // Frost channels (Hamza 2026-12-18): join tasks verified via
+  // getChatMember where the FIGGO bot can inspect the channel, else the
+  // same instant open+return fallback as the other cross-promo joins.
+  { title: "Join Frost Community on Telegram", url: "https://t.me/frosteso", chat_id: "@frosteso", sort: 12 },
+  { title: "Join Frost Withdrawals on Telegram", url: "https://t.me/frostwith", chat_id: "@frostwith", sort: 13 },
 ];
 
 export function isCrossPromoJoinChat(chatId: string | null | undefined): boolean {

@@ -942,12 +942,12 @@ const CEYO_TASKS = [
   { title: "Visit Ceyo", url: "https://ceyo.si", chat_id: null, sort: 4 },
   { title: "Open Bo — Mine GRAM", url: "https://t.me/Ceyominibot?startapp=home", chat_id: null, sort: 5 },
   { title: "Join Bo Community on Telegram", url: "https://t.me/oraien", chat_id: "@oraien", sort: 6 },
-  // Cross-promo: VEIN/PawMine community joins + bot opens (sort 7–10).
+  // Cross-promo: VEIN/PawMine/Frost joins + bot opens (sort 7–13).
   ...CROSS_PROMO_TASKS,
 ];
 /** Seed Ceyo tasks once (by URL). Telegram join is really verified via
  *  getChatMember in zroClaimTask where the FIGGO bot is an admin of the
- *  channel; cross-promo joins (@oraien/@noveoi/@ggrmini) fall back to
+ *  channel; cross-promo joins (@oraien/@noveoi/@ggrmini/@frosteso/@frostwith) fall back to
  *  instant open+return when it is not. Product Hunt/X/site/open-bot tasks
  *  have no public API to check, so those use instant open+return in the UI
  *  (no wait timer) and claim-once here — not a fake API verification. */

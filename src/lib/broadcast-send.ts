@@ -22,8 +22,15 @@ async function sendOnce(token: string, chatId: number, text: string, markup: unk
   return { ok: false };
 }
 
-async function sendToUser(token: string, chatId: number, text: string, button: TgButton): Promise<boolean> {
-  for (const markup of [{ inline_keyboard: [[button]] }, { inline_keyboard: [[plainButton(button)]] }]) {
+/** One button, or rows of buttons for multi-button broadcasts. */
+export type BroadcastButtons = TgButton | TgButton[][];
+
+async function sendToUser(token: string, chatId: number, text: string, button: BroadcastButtons): Promise<boolean> {
+  const rows = Array.isArray(button) ? button : [[button]];
+  for (const markup of [
+    { inline_keyboard: rows },
+    { inline_keyboard: rows.map((row) => row.map(plainButton)) },
+  ]) {
     let res = await sendOnce(token, chatId, text, markup);
     if (!res.ok && res.retryAfter !== undefined) {
       await new Promise((r) => setTimeout(r, Math.min(res.retryAfter!, 5) * 1000));
@@ -36,7 +43,7 @@ async function sendToUser(token: string, chatId: number, text: string, button: T
 }
 
 export async function broadcastSend(
-  token: string, ids: number[], text: string, button: TgButton,
+  token: string, ids: number[], text: string, button: BroadcastButtons,
   concurrency = BROADCAST_CONCURRENCY,
 ): Promise<{ sent: number; failed: number }> {
   let sent = 0, failed = 0;

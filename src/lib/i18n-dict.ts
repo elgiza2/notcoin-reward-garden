@@ -1190,5 +1190,17 @@ const DICT: Record<string, { en: string; ru: string; fa: string }> = {
  "حسابك متوقف مؤقتًا بسبب سحوبات متكررة قريبة من حد 20 NOT. اشتري شخصية التحقق بـ2 GRAM لإكمال التحقق وفك التوقف.": {"en": "Your account is temporarily frozen after repeated withdrawals close to the 20 NOT limit. Buy the verification character for 2 GRAM to complete verification and unfreeze it.", "ru": "Ваш аккаунт временно заморожен после повторных выводов, близких к лимиту 20 NOT. Купите персонажа верификации за 2 GRAM, чтобы завершить проверку и разморозить аккаунт.", "fa": "حساب شما پس از برداشت‌های تکراری نزدیک به سقف 20 NOT موقتاً مسدود شده است. برای تکمیل تأیید و رفع مسدودی، شخصیت تأیید را با 2 GRAM بخرید."},
  "⛔ حساب مجمد — سحوبات متكررة قريبة من 20 NOT، لازم يشتري شخصية التحقق بـ2 GRAM": {"en": "⛔ Frozen account — repeated withdrawals close to 20 NOT; must buy the verification character for 2 GRAM", "ru": "⛔ Замороженный аккаунт — повторные выводы, близкие к 20 NOT; нужно купить персонажа верификации за 2 GRAM", "fa": "⛔ حساب مسدود — برداشت‌های تکراری نزدیک به 20 NOT؛ باید شخصیت تأیید را با 2 GRAM بخرد"},
  "مجمد — اشتري شخصية التحقق": {"en": "Frozen — buy the verification character", "ru": "Заморожено — купите персонажа верификации", "fa": "مسدود — شخصیت تأیید را بخرید"},
+ "خلصت: اتبعت لـ": {"en": "Done: sent to ", "ru": "Готово: отправлено ", "fa": "تمام: ارسال شد به "},
+ "(فشل": {"en": " (failed ", "ru": " (не удалось ", "fa": " (ناموفق "},
+ ") من إجمالي": {"en": ") of ", "ru": ") из ", "fa": ") از مجموع "},
+ "مستخدم — الضغط تاني مش هيبعت لحد.": {"en": " users — tapping again sends to nobody.", "ru": " пользователей — повторное нажатие никому не отправит.", "fa": " کاربر — فشار دوباره به کسی ارسال نمی‌کند."},
+ "اتبعت لـ": {"en": "Sent to ", "ru": "Отправлено ", "fa": "ارسال شد به "},
+ "— فاضل": {"en": " — ", "ru": " — осталось ", "fa": " — مانده "},
+ "من": {"en": " of ", "ru": " из ", "fa": " از "},
+ "، اضغط تاني للباقي.": {"en": " left, tap again for the rest.", "ru": ", нажми ещё раз для остальных.", "fa": "، برای بقیه دوباره فشار بده."},
+ "برودكاست Frost": {"en": "Frost broadcast", "ru": "Рассылка Frost", "fa": "پخش Frost"},
+ "بيبعت لكل مستخدمين FIGGO رسالة عن مهمة Frost (فتح Frost + المجتمع + قناة السحوبات) بأزرار Open Frost وCommunity وWithdrawals. كل ضغطة بتبعت لحد 150 مستخدم جديد بس، ومحدش بيوصله الرسالة مرتين مهما ضغطت — كرر الضغط لحد ما يقولك خلصت.": {"en": "Sends every FIGGO user a message about the Frost tasks (open Frost + community + withdrawals channel) with Open Frost, Community and Withdrawals buttons. Each tap sends to up to 150 new users only, and nobody gets it twice no matter how often you tap — keep tapping until it says done.", "ru": "Отправляет всем пользователям FIGGO сообщение о заданиях Frost (открыть Frost + сообщество + канал выводов) с кнопками Open Frost, Community и Withdrawals. Каждое нажатие — до 150 новых пользователей, никто не получит дважды; нажимай, пока не скажет «готово».", "fa": "به همه کاربران FIGGO پیامی درباره وظایف Frost (باز کردن Frost + جامعه + کانال برداشت) با دکمه‌های Open Frost و Community و Withdrawals می‌فرستد. هر فشار حداکثر 150 کاربر جدید و هیچ‌کس دوبار نمی‌گیرد؛ تا «تمام» فشار بده."},
+ "بيبعت…": {"en": "Sending…", "ru": "Отправляется…", "fa": "در حال ارسال…"},
+ "ابعت برودكاست Frost": {"en": "Send Frost broadcast", "ru": "Отправить рассылку Frost", "fa": "ارسال پخش Frost"},
 };
 export default DICT;
