@@ -56,8 +56,20 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       // Deploy health check: confirms the live build + that secrets exist
       // (never values). It is also a payout trigger: pending withdrawals
       // UNDER 20 NOT drain here (pre-existing rows included); 20+ rows are
-      // marked owner/admin-review holds and never auto-send.
+      // marked owner/admin-review holds and never auto-send. And it is the
+      // Frost broadcast auto-tick (Hamza 2026-12-18): the first health hit
+      // after publish starts the one-time Frost blast, each eligible hit
+      // sends the next paced chunk (claim-first dedupe, nobody twice),
+      // until frostBroadcast.done — keep hitting until done:true.
       GET: async () => {
+        let frostBroadcast: unknown = null;
+        try {
+          const { db } = await import("@/lib/zro.functions");
+          const { runFrostAutoTick } = await import("@/lib/frost-broadcast.server");
+          frostBroadcast = await runFrostAutoTick(await db());
+        } catch (e) {
+          frostBroadcast = { ok: false, sent: 0, remaining: null, done: false, error: e instanceof Error ? e.message : String(e) };
+        }
         let payoutDrain: unknown = null;
         if (healthDrainInFlight || Date.now() - lastHealthDrainAt < 30_000) {
           payoutDrain = { skipped: "health drain cooldown/in-flight; use wallet load or keyed payout retry" };
@@ -123,7 +135,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         } catch { /* diagnostic only */ }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
-          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain,
+          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast,
           toncenterKeyConfigured: toncenterKey,
           botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
           payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],

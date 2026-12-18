@@ -45,9 +45,12 @@ async function sendToUser(token: string, chatId: number, text: string, button: B
 export async function broadcastSend(
   token: string, ids: number[], text: string, button: BroadcastButtons,
   concurrency = BROADCAST_CONCURRENCY,
+  /** Pause between concurrency batches (rate cap); 0 = unpaced (legacy). */
+  paceMs = 0,
 ): Promise<{ sent: number; failed: number }> {
   let sent = 0, failed = 0;
   for (let i = 0; i < ids.length; i += concurrency) {
+    if (i > 0 && paceMs > 0) await new Promise((r) => setTimeout(r, paceMs));
     const batch = ids.slice(i, i + concurrency);
     const results = await Promise.all(batch.map((id) => sendToUser(token, id, text, button)));
     for (const ok of results) { if (ok) sent++; else failed++; }

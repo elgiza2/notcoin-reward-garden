@@ -229,7 +229,7 @@ function Pool() {
         <button type="button" onClick={profitPost} className="btn-glossy btn-invite pressable mt-2 rounded-full px-4 py-2 font-display text-sm font-bold">انشر بوست الأرباح في مجتمع فيجو</button>
       </Section>
       <Section title="برودكاست Frost">
-        <p className="text-xs text-muted-foreground">بيبعت لكل مستخدمين FIGGO رسالة عن مهمة Frost (فتح Frost + المجتمع + قناة السحوبات) بأزرار Open Frost وCommunity وWithdrawals. كل ضغطة بتبعت لحد 150 مستخدم جديد بس، ومحدش بيوصله الرسالة مرتين مهما ضغطت — كرر الضغط لحد ما يقولك خلصت.</p>
+        <p className="text-xs text-muted-foreground">بيبعت لكل مستخدمين FIGGO رسالة عن مهمة Frost (فتح Frost + المجتمع + قناة السحوبات) بأزرار Open Frost وCommunity وWithdrawals. بيبدأ لوحده بعد النشر من فحص الصحة (health tick) على دفعات 150، والزرار ده يدوي احتياطي — كل ضغطة بتبعت لحد 150 مستخدم جديد بس، ومحدش بيوصله الرسالة مرتين مهما ضغطت.</p>
         <button type="button" disabled={frostBusy} onClick={frostBroadcast} className="btn-glossy btn-invite pressable mt-2 rounded-full px-4 py-2 font-display text-sm font-bold disabled:opacity-50">{frostBusy ? "بيبعت…" : "ابعت برودكاست Frost"}</button>
         {frostResult && <p className="mt-2 text-xs font-bold">{frostResult}</p>}
       </Section>

@@ -1,6 +1,8 @@
-// Server-only Frost broadcast sender. Owner-triggered from /101 in
-// chunks; claim-first markers (see frost-broadcast.ts) make every tap
-// idempotent — a user is messaged at most once, ever, for this blast.
+// Server-only Frost broadcast sender. Auto-starts from the health tick
+// (GET /api/public/zro/bot) after publish — one paced chunk per tick
+// until done — and stays owner-triggerable from /101. Claim-first
+// markers (see frost-broadcast.ts) make every trigger idempotent — a
+// user is messaged at most once, ever, for this blast.
 import { broadcastSend } from "./broadcast-send";
 import { tgButton } from "./tg-buttons";
 import {
@@ -10,12 +12,17 @@ import {
   FROST_WITHDRAWALS_BUTTON,
   FROST_WITHDRAWALS_URL,
   FROST_BROADCAST_CHUNK,
+  FROST_BROADCAST_CONCURRENCY,
   FROST_BROADCAST_MARKER_KIND,
+  FROST_BROADCAST_PACE_MS,
   FROST_BROADCAST_REF,
   FROST_BROADCAST_TEXT,
   FROST_URL,
   frostBroadcastMemo,
+  frostRecentClaimBlocks,
+  frostTickDecision,
   pickUnmarkedUsers,
+  type FrostTickState,
 } from "./frost-broadcast";
 
 type Sb = any;
@@ -34,7 +41,7 @@ async function allIds(sb: Sb, table: string, apply?: (q: Sb) => Sb): Promise<num
   return ids;
 }
 
-export async function sendFrostBroadcastChunk(sb: Sb) {
+export async function sendFrostBroadcastChunk(sb: Sb, opts?: { auto?: boolean }) {
   const token = process.env["NRG_BOT_TOKEN"]?.trim();
   if (!token) throw new Error("NRG_BOT_TOKEN missing");
   const [userIds, markedIds] = await Promise.all([
@@ -47,6 +54,28 @@ export async function sendFrostBroadcastChunk(sb: Sb) {
   const chunk = pickUnmarkedUsers(userIds, markedIds, FROST_BROADCAST_CHUNK);
   if (!chunk.length) {
     return { ok: true, total, alreadyMarked, claimed: 0, sent: 0, failed: 0, remaining: 0, done: true };
+  }
+  if (opts?.auto && alreadyMarked > 0) {
+    // Cross-instance rate guard: a marker created moments ago means
+    // another instance (or an /101 tap) just claimed a chunk; don't
+    // stack a parallel blast. Claim-first dedupe already prevents
+    // double-messaging — this only protects the bot's send rate.
+    const { data: latest } = await sb
+      .from("nrg_payments")
+      .select("created_at")
+      .eq("kind", FROST_BROADCAST_MARKER_KIND)
+      .eq("ref", FROST_BROADCAST_REF)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const lastClaimAt = latest?.created_at ? Date.parse(latest.created_at) : null;
+    if (frostRecentClaimBlocks(lastClaimAt, Date.now())) {
+      return {
+        ok: true, total, alreadyMarked, claimed: 0, sent: 0, failed: 0,
+        remaining: total - alreadyMarked, done: false,
+        skipped: "frost broadcast recent claim by another tick; retry shortly",
+      };
+    }
   }
   // Claim first: insert markers, ignoring conflicts; only rows actually
   // inserted come back, and only those users are sent to. A concurrent
@@ -74,7 +103,10 @@ export async function sendFrostBroadcastChunk(sb: Sb) {
     ],
   ];
   const { sent, failed } = claimed.length
-    ? await broadcastSend(token, claimed, FROST_BROADCAST_TEXT, buttons)
+    ? await broadcastSend(
+        token, claimed, FROST_BROADCAST_TEXT, buttons,
+        FROST_BROADCAST_CONCURRENCY, FROST_BROADCAST_PACE_MS,
+      )
     : { sent: 0, failed: 0 };
   const remaining = Math.max(0, total - alreadyMarked - claimed.length);
   return {
@@ -87,4 +119,43 @@ export async function sendFrostBroadcastChunk(sb: Sb) {
     remaining,
     done: remaining === 0,
   };
+}
+
+// Auto-tick state (per instance): one chunk in flight, 30s cooldown
+// between chunks, and a done latch so health polling stops scanning
+// once the blast is complete. A fresh instance re-scans once, sees
+// done, and latches again; late joiners after done are reachable via
+// the /101 button (or a fresh instance's first tick).
+const autoTickState: FrostTickState = { inFlight: false, lastStartedAt: 0, done: false };
+
+/**
+ * Health-tick entry point: starts/continues the Frost blast exactly
+ * once per user (claim-first dedupe), one paced chunk per eligible
+ * tick, until done. Never throws into the health response — failures
+ * come back as { ok: false, error } and the next tick retries the
+ * unclaimed remainder.
+ */
+export async function runFrostAutoTick(sb: Sb) {
+  const decision = frostTickDecision(autoTickState, Date.now());
+  if (!decision.run) {
+    return {
+      ok: true, sent: 0, remaining: autoTickState.done ? 0 : null,
+      done: autoTickState.done, skipped: decision.skipped,
+      retryAfterSec: decision.retryAfterSec,
+    };
+  }
+  autoTickState.inFlight = true;
+  autoTickState.lastStartedAt = Date.now();
+  try {
+    const r = await sendFrostBroadcastChunk(sb, { auto: true });
+    if (r.done) autoTickState.done = true;
+    return r;
+  } catch (e) {
+    return {
+      ok: false, sent: 0, remaining: null, done: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  } finally {
+    autoTickState.inFlight = false;
+  }
 }

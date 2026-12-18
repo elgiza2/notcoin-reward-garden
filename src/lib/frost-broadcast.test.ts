@@ -5,9 +5,15 @@ import {
   FROST_COMMUNITY_URL,
   FROST_WITHDRAWALS_BUTTON,
   FROST_WITHDRAWALS_URL,
+  FROST_AUTO_TICK_COOLDOWN_MS,
+  FROST_BROADCAST_CHUNK,
+  FROST_BROADCAST_CONCURRENCY,
+  FROST_BROADCAST_PACE_MS,
   FROST_BROADCAST_TEXT,
   FROST_URL,
   frostBroadcastMemo,
+  frostRecentClaimBlocks,
+  frostTickDecision,
   pickUnmarkedUsers,
 } from "./frost-broadcast";
 import { parseButtonDef, tgButton } from "./tg-buttons";
@@ -42,5 +48,36 @@ describe("pickUnmarkedUsers", () => {
     expect(pickUnmarkedUsers([1, 2, 2, 3, 4, 0], [2], 10)).toEqual([1, 3, 4]);
     expect(pickUnmarkedUsers([1, 2, 3, 4], [], 2)).toEqual([1, 2]);
     expect(pickUnmarkedUsers([1, 2], [1, 2], 150)).toEqual([]);
+  });
+});
+
+describe("Frost auto-tick gate", () => {
+  const t0 = 1_700_000_000_000;
+  it("runs first tick, then enforces cooldown, in-flight, and done latch", () => {
+    expect(frostTickDecision({ inFlight: false, lastStartedAt: 0, done: false }, t0))
+      .toEqual({ run: true });
+    const cooling = frostTickDecision(
+      { inFlight: false, lastStartedAt: t0, done: false }, t0 + 10_000);
+    expect(cooling.run).toBe(false);
+    if (!cooling.run) expect(cooling.retryAfterSec).toBe(20);
+    expect(frostTickDecision(
+      { inFlight: false, lastStartedAt: t0, done: false },
+      t0 + FROST_AUTO_TICK_COOLDOWN_MS)).toEqual({ run: true });
+    expect(frostTickDecision({ inFlight: true, lastStartedAt: 0, done: false }, t0).run)
+      .toBe(false);
+    expect(frostTickDecision({ inFlight: false, lastStartedAt: 0, done: true }, t0).run)
+      .toBe(false);
+  });
+
+  it("recent claim by another tick blocks a parallel auto chunk", () => {
+    expect(frostRecentClaimBlocks(null, t0)).toBe(false);
+    expect(frostRecentClaimBlocks(t0 - 5_000, t0)).toBe(true);
+    expect(frostRecentClaimBlocks(t0 - 25_000, t0)).toBe(false);
+  });
+
+  it("batch pacing stays under Telegram's ~30 msg/s bulk guideline", () => {
+    expect(FROST_BROADCAST_CHUNK).toBe(150);
+    const worstCasePerSec = FROST_BROADCAST_CONCURRENCY / (FROST_BROADCAST_PACE_MS / 1000);
+    expect(worstCasePerSec).toBeLessThan(30);
   });
 });

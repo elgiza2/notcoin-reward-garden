@@ -23,8 +23,49 @@ export const FROST_COMMUNITY_BUTTON = "[Community #p]";
 export const FROST_WITHDRAWALS_BUTTON = "[Withdrawals #p]";
 export const FROST_BROADCAST_REF = "frost-broadcast-2026-12-18";
 export const FROST_BROADCAST_MARKER_KIND = "N";
-/** Users claimed+sent per /101 tap (contest broadcast chunk size). */
+/** Users claimed+sent per tick/tap (contest broadcast chunk size). */
 export const FROST_BROADCAST_CHUNK = 150;
+/**
+ * Send pacing: batches of 10 with a 350ms pause between batches caps the
+ * blast at ~28 msg/s even with instant round-trips — under Telegram's
+ * ~30 msg/s bulk guideline, so 429s (whose victims keep their claim
+ * marker and are lost) stay rare. broadcastSend still honors retry_after.
+ */
+export const FROST_BROADCAST_CONCURRENCY = 10;
+export const FROST_BROADCAST_PACE_MS = 350;
+/** Auto-tick (health GET) guard: at most one chunk per 30s per instance. */
+export const FROST_AUTO_TICK_COOLDOWN_MS = 30_000;
+/**
+ * Cross-instance guard: if any claim marker for this blast was created
+ * <20s ago, another instance/tap just claimed a chunk — skip this tick
+ * instead of stacking a second parallel blast on the same bot token.
+ */
+export const FROST_AUTO_TICK_MIN_GAP_MS = 20_000;
+
+export type FrostTickState = { inFlight: boolean; lastStartedAt: number; done: boolean };
+export type FrostTickDecision =
+  | { run: true }
+  | { run: false; skipped: string; retryAfterSec: number | null };
+
+/** Pure auto-tick gate: done latch, in-flight, and per-instance cooldown. */
+export function frostTickDecision(state: FrostTickState, now: number): FrostTickDecision {
+  if (state.done) return { run: false, skipped: "frost broadcast done", retryAfterSec: null };
+  if (state.inFlight) return { run: false, skipped: "frost broadcast in-flight", retryAfterSec: null };
+  const waitMs = state.lastStartedAt + FROST_AUTO_TICK_COOLDOWN_MS - now;
+  if (state.lastStartedAt > 0 && waitMs > 0) {
+    return {
+      run: false,
+      skipped: "frost broadcast cooldown",
+      retryAfterSec: Math.ceil(waitMs / 1000),
+    };
+  }
+  return { run: true };
+}
+
+/** True when the newest claim marker is too fresh for another auto chunk. */
+export function frostRecentClaimBlocks(lastClaimAtMs: number | null, now: number): boolean {
+  return lastClaimAtMs !== null && now - lastClaimAtMs < FROST_AUTO_TICK_MIN_GAP_MS;
+}
 
 export const FROST_BROADCAST_TEXT = [
   "<b>New task: Open Frost</b>",
