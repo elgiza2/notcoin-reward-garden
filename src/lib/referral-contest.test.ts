@@ -117,13 +117,17 @@ describe("100 GRAM referral contest rules", () => {
   });
 });
 
-describe("referral contest wiring (no auto-pay, owner approval, keyed trigger)", () => {
+describe("referral contest wiring (no auto-pay, owner approval, health auto-activate)", () => {
   const server = readFileSync("src/lib/referral-contest.server.ts", "utf8");
   const route = readFileSync("src/routes/api/public/offer/referral-contest.ts", "utf8");
   const friends = readFileSync("src/routes/friends.tsx", "utf8");
   const sql = readFileSync("figgo-referral-contest.sql", "utf8");
 
-  it("activation is keyed only and result waits for payout", () => {
+  it("health tick auto-activates once and result waits for payout", () => {
+    const bot = readFileSync("src/routes/api/public/zro/bot.ts", "utf8");
+    expect(bot).toContain("referralContestTick");
+    expect(bot).toContain('"health-auto"');
+    expect(bot.indexOf("referralContestTick()")).toBeLessThan(bot.indexOf("if (!(await healthKeyOk(request)))"));
     expect(route).toContain("announcementKeyOk");
     expect(route).toContain('action === "result"');
     expect(server).toContain("owner-funded 100 GRAM");

@@ -100,6 +100,19 @@ async function figureSkinAnnouncementTick(): Promise<Record<string, unknown>> {
   }
 }
 
+// Referral contest auto-activation (Hamza approved all five): first
+// health GET after publish+SQL activates exactly once (unique contest
+// key + claim-first dedupe), then announcement chunks until done.
+let referralContestInFlight=false,lastReferralContestAt=0,referralContestDone=false;
+async function referralContestTick():Promise<Record<string,unknown>>{
+ if(referralContestDone)return{done:true,alreadyDone:true};
+ if(referralContestInFlight)return{done:false,skipped:"in-flight"};
+ if(Date.now()-lastReferralContestAt<5_000)return{done:false,skipped:"throttled",retryAfterSec:5};
+ referralContestInFlight=true;lastReferralContestAt=Date.now();
+ try{const{db}=await import("@/lib/zro.functions");const{activateAndAnnounceReferralContest}=await import("@/lib/referral-contest.server");const r=await activateAndAnnounceReferralContest(await db(),Date.now(),"health-auto");if(r.done)referralContestDone=true;return{...r};}
+ catch(e){return{done:false,error:e instanceof Error?e.message:String(e)};}
+ finally{referralContestInFlight=false;}
+}
 export const Route = createFileRoute("/api/public/zro/bot")({
   server: {
     handlers: {
@@ -118,6 +131,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       // figureSkinAnnouncement.done.
       GET: async ({ request }) => {
         const figureSkinAnnouncement = await figureSkinAnnouncementTick();
+        const referralContest = await referralContestTick();
         // Public health is minimal. The drain/broadcast triggers and
         // wallet/balance diagnostics require the retry key — they were
         // unauthenticated (anyone could force payout sends + read the
@@ -125,7 +139,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         // is the one no-key auto-tick: it can only ever send its own
         // deduped announcement, never payouts or diagnostics.
         if (!(await healthKeyOk(request)))
-          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, figureSkinAnnouncement });
+          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, figureSkinAnnouncement, referralContest });
         let frostBroadcast: unknown = null;
         try {
           const { db } = await import("@/lib/zro.functions");
@@ -199,7 +213,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         } catch { /* diagnostic only */ }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
-          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast, figureSkinAnnouncement,
+          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast, figureSkinAnnouncement, referralContest,
           toncenterKeyConfigured: toncenterKey,
           botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
           payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],

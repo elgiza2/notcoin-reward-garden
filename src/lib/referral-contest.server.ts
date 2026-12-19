@@ -301,7 +301,7 @@ async function broadcastChunk(sb: Sb, token: string, contestId: string, text: st
  *  owner-funded 100 GRAM liability), then community post + one broadcast
  *  chunk. Repeat only until done:true; extra ticks never re-send and
  *  never move the window. */
-export async function activateAndAnnounceReferralContest(sb: Sb, now = Date.now()) {
+export async function activateAndAnnounceReferralContest(sb: Sb, now = Date.now(), activatedBy = "keyed-trigger") {
   const token = process.env["NRG_BOT_TOKEN"]?.trim();
   if (!token) throw new Error("NRG_BOT_TOKEN missing");
   let contest = await getReferralContest(sb);
@@ -312,7 +312,7 @@ export async function activateAndAnnounceReferralContest(sb: Sb, now = Date.now(
     const ins = await sb.from("nrg_referral_contests").insert({
       key: REFERRAL_CONTEST_KEY, prize_gram: REFERRAL_CONTEST_PRIZE_GRAM,
       starts_at: startsAt, ends_at: endsAt, status: "active",
-      liability_source: "owner", activated_by: "keyed-trigger",
+      liability_source: "owner", activated_by: activatedBy,
     }).select("*").maybeSingle();
     if (ins.error) {
       contest = await getReferralContest(sb); // parallel activation won

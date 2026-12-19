@@ -1,6 +1,6 @@
 export const APP_NAME = "FIGGO Mine";
 /** Deploy marker: shown in /101 and returned by the bot webhook GET health check. */
-export const APP_VERSION = "2026-12-19-figgo-referral-contest-100gram-v46";
+export const APP_VERSION = "2026-12-19-figgo-referral-contest-auto-v47";
 /** Real BotFather bot username (@micaxabot). */
 export const BOT_USERNAME = "micaxabot";
 export const SITE_URL = "https://notcoin-reward-garden.lovable.app";
