@@ -1,8 +1,13 @@
--- FIGGO Mine emergency security hardening (2026-12-19).
+-- FIGGO Mine security hardening (2026-12-19).
 -- DO NOT auto-apply: run once, deliberately, in the Supabase Apps 1 SQL
 -- editor (Lovable owns schema changes; this file is the reviewed script).
 -- The server code shipped with it works WITHOUT this file; applying it
--- makes the caps/credits atomic and exact instead of best-effort.
+-- makes the credits/max-2 limit atomic and exact instead of best-effort.
+-- Withdrawal ceiling: <= 0.05 GRAM equivalent auto-sends with NO
+-- caps/fraud/reserve/global hold. At the existing internal rate
+-- 7,200 NOT/GRAM (NOT_PER_NATIVE in src/lib/nrg-economy.ts) the threshold
+-- is exactly 0.05 x 7200 = 360 NOT; only > 360 NOT goes to owner review.
+-- The max-2-per-24h trigger at the bottom is preserved at every amount.
 -- Idempotent where practical. Review the NOT VALID constraints after run:
 -- validate them once any legacy violating rows are cleaned.
 
@@ -51,8 +56,8 @@ alter table public.nrg_users
   add constraint nrg_users_ads_nonnegative check (ads_watched >= 0) not valid;
 
 -- ------------------------------------------------------------- paid_at
--- Cap accounting must use when money actually left, not request time:
--- old pending rows paid today previously escaped the rolling-24h caps.
+-- paid_at records when money actually left, not request time (audit and
+-- any future accounting; it no longer feeds an auto-send cap).
 alter table public.nrg_withdrawals add column if not exists paid_at timestamptz;
 update public.nrg_withdrawals set paid_at = created_at
  where status = 'paid' and paid_at is null;
@@ -90,43 +95,29 @@ begin
 end $$;
 
 -- ------------------------------------------- atomic auto-payout reserve
--- Serializes cap checks across server instances with an advisory lock.
--- Returns true and records the reservation (unique per withdrawal) only
--- if global/account/wallet rolling-24h caps all still hold. Caps mirror
--- src/lib/nrg-economy.ts: global 100, account 20, wallet 20 NOT/24h.
+-- Kept for compatibility with the earlier cap-reserve design, with the
+-- 2026-12-19 ceiling applied: an in-ceiling withdrawal (<= 360 NOT =
+-- 0.05 GRAM equivalent at 7,200 NOT/GRAM) is NEVER held by global/account/
+-- wallet caps and writes NO reservation row — it returns true immediately.
+-- An above-ceiling withdrawal (> 360 NOT) never auto-sends, so it can
+-- never reserve either: it returns false and waits for owner/admin review
+-- in /101 (an explicit owner send does not call this function). The cap
+-- parameters are retained only so existing callers/signatures keep working;
+-- they no longer gate anything.
 create or replace function public.nrg_reserve_auto_payout(
   _withdrawal uuid, _tg bigint, _address text, _amount numeric,
   _global_cap numeric default 100,
   _account_cap numeric default 20,
   _wallet_cap numeric default 20
 ) returns boolean language plpgsql security definer set search_path = public as $$
-declare
-  since timestamptz := now() - interval '24 hours';
-  g numeric; a numeric; w numeric;
 begin
-  perform pg_advisory_xact_lock(hashtext('nrg_auto_payout_caps'));
-  if exists (select 1 from public.nrg_profit_ledger
-              where memo like 'auto-payout:' || _withdrawal::text || ':%') then
-    return true; -- already reserved for this withdrawal
+  if _amount is null or _amount <> _amount or _amount <= 0 then
+    return false; -- invalid amount never auto-sends
   end if;
-  select coalesce(sum(amount), 0) into g from public.nrg_withdrawals
-   where coin = 'not' and id <> _withdrawal
-     and ((status = 'paid' and coalesce(paid_at, created_at) >= since)
-       or (status = 'processing' and created_at >= since));
-  select coalesce(sum(amount), 0) into a from public.nrg_withdrawals
-   where coin = 'not' and id <> _withdrawal and tg_id = _tg
-     and ((status = 'paid' and coalesce(paid_at, created_at) >= since)
-       or (status = 'processing' and created_at >= since));
-  select coalesce(sum(amount), 0) into w from public.nrg_withdrawals
-   where coin = 'not' and id <> _withdrawal and address = _address
-     and ((status = 'paid' and coalesce(paid_at, created_at) >= since)
-       or (status = 'processing' and created_at >= since));
-  if g + _amount > _global_cap or a + _amount > _account_cap or w + _amount > _wallet_cap then
-    return false;
+  if _amount <= 360 then
+    return true; -- in-ceiling: no caps, no reserve, no global hold
   end if;
-  insert into public.nrg_profit_ledger (source, amount_gram, tg_id, memo)
-  values ('auto-payout', _amount, _tg, 'auto-payout:' || _withdrawal::text || ':' || _address);
-  return true;
+  return false; -- above ceiling: owner/admin review only, never auto-send
 end $$;
 
 -- ------------------------------------------------------------- RLS lock

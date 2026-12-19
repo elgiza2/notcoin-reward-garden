@@ -59,7 +59,7 @@ function welcome(name: string, fancy: boolean, tg: number) {
 
 const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!);
 
-// Health-trigger drain guard: one automatic under-20 drain at a time and
+// Health-trigger drain guard: one automatic in-ceiling drain at a time and
 // at most one per 30s per instance, so health polling cannot hammer chain
 // providers. The keyed payout-retry endpoint and wallet load also drain.
 let healthDrainInFlight = false;
@@ -105,8 +105,9 @@ export const Route = createFileRoute("/api/public/zro/bot")({
     handlers: {
       // Deploy health check: confirms the live build + that secrets exist
       // (never values). It is also a payout trigger: pending withdrawals
-      // UNDER 20 NOT drain here (pre-existing rows included); 20+ rows are
-      // marked owner/admin-review holds and never auto-send. And it is the
+      // in-ceiling (<= 360 NOT) rows drain here (pre-existing included);
+      // above-ceiling rows are marked owner/admin-review holds and never
+      // auto-send. And it is the
       // Frost broadcast auto-tick (Hamza 2026-12-18): the first health hit
       // after publish starts the one-time Frost blast, each eligible hit
       // sends the next paced chunk (claim-first dedupe, nobody twice),

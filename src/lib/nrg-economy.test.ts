@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, isConsecutiveWithdrawal, CONSECUTIVE_WITHDRAWAL_WINDOW_MS, repeatedNearThresholdFreeze, CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
+import { AD_MILESTONE_ADS, AD_MILESTONE_NOT, AD_MAX_PER_HOUR, AUTO_SEND_THRESHOLD_NOT, AUTO_WITHDRAWAL_MAX_GRAM, AUTO_WITHDRAWAL_MAX_NOT, NOT_PER_NATIVE, CONTEST_SPLIT, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_CAP_NOT, PAYOUT_FEE_NOT, SERVERS, TASK_REWARD_NOT, isAdminReviewWithdrawal, isAutoSendWithdrawal, isStuckProcessing, withdrawalPayoutGate, isConsecutiveWithdrawal, CONSECUTIVE_WITHDRAWAL_WINDOW_MS, repeatedNearThresholdFreeze, CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, milestoneProgress, contestPrize, contestShare, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, formatPower, liabilitiesState, minedNot, poolState, serverDailyNot, serverPowerGh, serverTier } from "./nrg-economy";
 
 describe("payout pool", () => {
   it("funds 1 NOT per 10 NOT profit", () => {
@@ -9,36 +9,39 @@ describe("payout pool", () => {
   });
 });
 
-describe("auto-send under 20 NOT; admin review at 20+ (Hamza 2026-12-17)", () => {
-  it("auto-sends strictly under 20, including pre-existing pending amounts", () => {
-    expect(AUTO_SEND_THRESHOLD_NOT).toBe(20);
-    expect(isAutoSendWithdrawal(0.5)).toBe(true);
-    expect(isAutoSendWithdrawal(10)).toBe(true);
-    expect(isAutoSendWithdrawal(19.999999)).toBe(true);
-    expect(withdrawalPayoutGate(19.999999)).toBe("send");
+describe("auto-send up to 360 NOT (0.05 GRAM); admin review above (Hamza 2026-12-19)", () => {
+  it("threshold is exactly 0.05 GRAM at the internal 7,200 NOT/GRAM rate", () => {
+    expect(NOT_PER_NATIVE).toBe(7200);
+    expect(AUTO_WITHDRAWAL_MAX_GRAM).toBe(0.05);
+    expect(AUTO_WITHDRAWAL_MAX_NOT).toBe(360);
+    expect(AUTO_SEND_THRESHOLD_NOT).toBe(360); // legacy alias, inclusive max
   });
-  it("holds exactly 20 and above for owner/admin review, never auto-send", () => {
-    expect(isAutoSendWithdrawal(20)).toBe(false); // exact 20 is review, not auto-send
-    expect(isAdminReviewWithdrawal(20)).toBe(true);
-    expect(isAdminReviewWithdrawal(20.000001)).toBe(true);
-    expect(isAdminReviewWithdrawal(19.999999)).toBe(false);
-    expect(withdrawalPayoutGate(20)).toBe("admin-review");
+  it("auto-sends at and below 360, including dust and pre-existing amounts", () => {
+    expect(isAutoSendWithdrawal(0.05)).toBe(true); // dust no longer holds
+    expect(isAutoSendWithdrawal(19)).toBe(true);
+    expect(isAutoSendWithdrawal(20)).toBe(true); // old review line is gone
+    expect(isAutoSendWithdrawal(359.999999)).toBe(true);
+    expect(isAutoSendWithdrawal(360)).toBe(true); // exactly 0.05 GRAM equiv
+    expect(withdrawalPayoutGate(360)).toBe("send");
+    expect(isAdminReviewWithdrawal(360)).toBe(false);
+  });
+  it("holds only above 360 for owner/admin review, never auto-send", () => {
+    expect(isAutoSendWithdrawal(360.000001)).toBe(false);
+    expect(isAdminReviewWithdrawal(360.000001)).toBe(true);
+    expect(withdrawalPayoutGate(360.000001)).toBe("admin-review");
     expect(withdrawalPayoutGate(500)).toBe("admin-review");
   });
-  it("only an explicit owner override (reviewed in /101) can send 20+", () => {
-    expect(withdrawalPayoutGate(20, true)).toBe("send");
+  it("only an explicit owner override (reviewed in /101) can send above 360", () => {
+    expect(withdrawalPayoutGate(360.000001, true)).toBe("send");
     expect(withdrawalPayoutGate(500, true)).toBe("send");
   });
-  it("holds a consecutive second withdrawal for admin review, even under 20 (Hamza 2026-12-18)", () => {
+  it("a consecutive second withdrawal still auto-sends in-ceiling (max-2 applies separately)", () => {
     const t0 = Date.parse("2026-12-18T00:00:00Z");
     expect(CONSECUTIVE_WITHDRAWAL_WINDOW_MS).toBe(86_400_000);
-    expect(isConsecutiveWithdrawal(t0, t0 + 60_000)).toBe(true); // back-to-back
-    expect(isConsecutiveWithdrawal(t0, t0 + 86_399_999)).toBe(true);
-    expect(isConsecutiveWithdrawal(t0, t0 + 86_400_000)).toBe(false); // exactly 24h later is fine
-    expect(isConsecutiveWithdrawal(t0, t0 - 1)).toBe(false);
-    expect(withdrawalPayoutGate(19, false, true)).toBe("admin-review");
-    expect(withdrawalPayoutGate(19, false, false)).toBe("send");
-    expect(withdrawalPayoutGate(19, true, true)).toBe("send"); // explicit owner approve in /101
+    expect(isConsecutiveWithdrawal(t0, t0 + 60_000)).toBe(true); // audit fact
+    expect(withdrawalPayoutGate(19, false, true)).toBe("send");
+    expect(withdrawalPayoutGate(360, false, true)).toBe("send");
+    expect(withdrawalPayoutGate(361, false, true)).toBe("admin-review");
   });
   it("freezes repeated 19 NOT splits until a 2 GRAM character purchase (Hamza 2026-12-18)", () => {
     const t0 = Date.parse("2026-12-18T00:00:00Z");

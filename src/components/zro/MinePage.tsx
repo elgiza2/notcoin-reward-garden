@@ -86,7 +86,7 @@ export default function MinePage() {
       {me?.accountFrozen && (
         <div className="figgo-card rounded-[24px] bg-black p-4 text-center">
           <p dir="ltr" className="figgo-word text-[32px]">ACCOUNT FROZEN</p>
-          <p className="text-sm font-bold text-white">Your account is temporarily frozen after repeated withdrawals close to the 20 NOT limit. Buy the verification character for {CHARACTER_VERIFY_GRAM} GRAM to complete verification and unfreeze it.</p>
+          <p className="text-sm font-bold text-white">Your account is temporarily frozen for earning after repeated withdrawals close to the old 20 NOT limit. Withdrawals up to 360 NOT (0.05 GRAM equivalent) still auto-send; buy the verification character for {CHARACTER_VERIFY_GRAM} GRAM to unfreeze earning and larger withdrawals.</p>
           <button type="button" disabled={payer.busy}
             onClick={() => (payer.connected ? payer.pay("K", CHARACTER_VERIFY_NOT, "verify") : payer.connect())}
             className="pressable mt-3 w-full rounded-full bg-[#FFD60A] py-3 font-display text-base font-extrabold text-black disabled:opacity-70">

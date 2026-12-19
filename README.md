@@ -3,7 +3,9 @@
 FIGGO Mine: blind-box vinyl figures mining NOT (Notcoin). Pages: Figures
 (collection + GRAM figure shop) / Tasks (tasks + referral) / Boxes (blind +
 lucky boxes, spin, streak) / Wallet. Verification fee 0.05 GRAM, no withdrawal fee or
-minimum, automatic jetton withdrawals under 20 NOT (20+ held for owner/admin review in /101), internal profit
+minimum, automatic jetton withdrawals up to 360 NOT (0.05 GRAM equivalent at the internal
+7,200 NOT/GRAM rate; above 360 NOT held for owner/admin review in /101, with no
+caps/fraud/pool/reserve/global hold at or below the ceiling), internal profit
 pool, English default. FIGGO street-poster design: loud flat flood colours,
 giant white italic words, chunky vinyl figures that ARE the mining tiers
 (BUBBLE, KAI, VOLT, PIXEL, RIN, ORBIT, ONI, DRIP, plus ONI X / DRIP GOLD).

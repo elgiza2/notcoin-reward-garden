@@ -12,25 +12,32 @@ export const round = (n: number) => Math.round(n * 1e6) / 1e6;
 export const VERIFY_FEE_GRAM = 0.05; // Hamza 2026-12-16: verification fee gate before earning. Applies to ALL users incl. old unpaid (no grandfathering).
 export const VERIFY_FEE_NOT = VERIFY_FEE_GRAM * NOT_PER_NATIVE;
 /** Withdrawals have no minimum: any positive amount up to the balance. */
-/** Withdrawals UNDER 20 NOT are auto-accepted and sent (Hamza 2026-12-17,
- *  superseding the under-10 rule) — no fraud-review hold, in new withdrawals
- *  and every drain/retry path, incl. pre-existing pending rows. Amounts
- *  >= 20 NOT (exactly 20 included) NEVER auto-send: they are held for
- *  owner/admin review in /101 until an owner explicitly approves/sends or
- *  rejects them there. Payout-wallet NOT balance / native gas can still
- *  leave an under-20 send pending (reason logged). */
-export const AUTO_SEND_THRESHOLD_NOT = 20;
+/** Auto-send ceiling (Hamza 2026-12-19): withdrawals up to and including
+ *  0.05 GRAM equivalent auto-send. At the existing internal rate
+ *  NOT_PER_NATIVE = 7,200 NOT/GRAM that threshold is exactly
+ *  0.05 x 7,200 = 360 NOT. A withdrawal of <= 360 NOT must NOT queue or
+ *  hold for caps (account/wallet/global), fraud/consecutive/freeze review,
+ *  pool, or payout-wallet reserve — in new withdrawals and every
+ *  drain/retry path, incl. pre-existing pending rows carrying legacy hold
+ *  markers. Only amounts ABOVE 360 NOT (> 0.05 GRAM equivalent) go to
+ *  owner/admin review in /101 and never auto-send. The max-2-per-24h rule
+ *  and ambiguous-broadcast (double-pay) protection still apply at every
+ *  amount, as does the physical payout-wallet NOT/gas balance. */
+export const AUTO_WITHDRAWAL_MAX_GRAM = 0.05;
+export const AUTO_WITHDRAWAL_MAX_NOT = AUTO_WITHDRAWAL_MAX_GRAM * NOT_PER_NATIVE; // 360 NOT
+/** Legacy name kept for importers; it is now the INCLUSIVE auto-send max. */
+export const AUTO_SEND_THRESHOLD_NOT = AUTO_WITHDRAWAL_MAX_NOT;
 export const isAutoSendWithdrawal = (amount: number) =>
-  Number.isFinite(amount) && amount > 0 && amount < AUTO_SEND_THRESHOLD_NOT;
+  Number.isFinite(amount) && amount > 0 && amount <= AUTO_WITHDRAWAL_MAX_NOT;
 export const isAdminReviewWithdrawal = (amount: number) =>
-  Number.isFinite(amount) && amount >= AUTO_SEND_THRESHOLD_NOT;
-export const ADMIN_REVIEW_REASON_AR = "مراجعة مالك/أدمن: السحب 20 NOT أو أكثر — لا يُرسل تلقائيًا";
+  Number.isFinite(amount) && amount > AUTO_WITHDRAWAL_MAX_NOT;
+export const ADMIN_REVIEW_REASON_AR = "مراجعة مالك/أدمن: السحب أكثر من 360 NOT (أكثر من 0.05 GRAM) — لا يُرسل تلقائيًا";
 export const ADMIN_REVIEW_HOLD_REASON =
-  "held: owner/admin review required for withdrawal >= 20 NOT (approve/send or reject in /101)";
-/** Consecutive withdrawals (Hamza 2026-12-18, after repeated 19 NOT splits):
- *  a second withdrawal request from the same user within 24 hours of the
- *  previous one is NEVER auto-sent, even under 20 NOT — it goes to
- *  owner/admin review in /101. Only an explicit owner approve/send sends it. */
+  "held: owner/admin review required for withdrawal > 360 NOT (> 0.05 GRAM equivalent at 7200 NOT/GRAM; approve/send or reject in /101)";
+/** Consecutive-withdrawal marker (Hamza 2026-12-18). Superseded as a hold
+ *  for <= 360 NOT by the 2026-12-19 auto-send ceiling above: a second
+ *  in-ceiling withdrawal within 24h still auto-sends (max-2 rule applies).
+ *  Kept only as audit context for above-ceiling review rows. */
 export const CONSECUTIVE_WITHDRAWAL_WINDOW_MS = 86_400_000; // 24h
 export const CONSECUTIVE_REVIEW_REASON_AR = "مراجعة مالك/أدمن: سحب تاني ورا اللي قبله خلال 24 ساعة — لا يُرسل تلقائيًا";
 export const CONSECUTIVE_REVIEW_HOLD_REASON =
@@ -47,7 +54,9 @@ export function isConsecutiveWithdrawal(previousCreatedAt: string | number | Dat
  *  only way back is buying the verification character for exactly 2 GRAM
  *  (pay kind K, grants PIXEL). A qualifying purchase after the trigger
  *  unfreezes; withdrawals before that purchase no longer count, so a fresh
- *  repeat after unfreezing freezes again and needs a new purchase. */
+ *  repeat after unfreezing freezes again and needs a new purchase. The
+ *  freeze never blocks a <= 360 NOT withdrawal (2026-12-19 ceiling); it
+ *  still gates earning and above-ceiling withdrawals. */
 export const CHARACTER_VERIFY_GRAM = 2;
 export const CHARACTER_VERIFY_NOT = CHARACTER_VERIFY_GRAM * NOT_PER_NATIVE;
 export const CHARACTER_VERIFY_TIER = 3; // PIXEL
@@ -59,11 +68,12 @@ export const FREEZE_NEAR_THRESHOLD_COUNT = 2;
  *  least the 20 NOT review threshold (e.g. 7+7+7) freeze too, as do 5+
  *  withdrawal requests of any size in 24h (repeat/gas-drain probing). */
 export const FREEZE_SPLIT_COUNT = 3;
-export const FREEZE_SPLIT_TOTAL_NOT = AUTO_SEND_THRESHOLD_NOT;
+export const FREEZE_NEAR_THRESHOLD_MAX_NOT = 20; // legacy exclusive band top
+export const FREEZE_SPLIT_TOTAL_NOT = FREEZE_NEAR_THRESHOLD_MAX_NOT;
 export const FREEZE_REPEAT_COUNT = 5;
 export const FREEZE_WINDOW_MS = 86_400_000; // 24h
 export const FREEZE_REASON_AR =
-  "حسابك متوقف مؤقتًا بسبب سحوبات متكررة قريبة من حد 20 NOT. اشتري شخصية التحقق بـ2 GRAM لإكمال التحقق وفك التوقف.";
+  "حسابك متوقف مؤقتًا للكسب والسحوبات الكبيرة بسبب سحوبات متكررة قريبة من حد 20 NOT القديم. السحب حتى 360 NOT بيتبعت تلقائيًا. اشتري شخصية التحقق بـ2 GRAM لفك التوقف.";
 export const FREEZE_HOLD_REASON =
   "held: account frozen for repeated near-threshold withdrawals; buy the 2 GRAM verification character to unfreeze";
 export type FreezeState = {
@@ -93,7 +103,7 @@ export function repeatedNearThresholdFreeze(
     })
     .map((w) => ({ amount: Number(w.amount), at: new Date(w.created_at).getTime() }))
     .sort((a, b) => a.at - b.at);
-  const rows = all.filter((r) => r.amount >= FREEZE_NEAR_THRESHOLD_MIN_NOT && r.amount < AUTO_SEND_THRESHOLD_NOT);
+  const rows = all.filter((r) => r.amount >= FREEZE_NEAR_THRESHOLD_MIN_NOT && r.amount < FREEZE_NEAR_THRESHOLD_MAX_NOT);
   const frozen = (window: typeof all, triggerIdx: number): FreezeState => ({
     frozen: true,
     count: window.length,
@@ -103,9 +113,9 @@ export function repeatedNearThresholdFreeze(
   });
   for (let i = 0; i < all.length; i++) {
     const window = all.filter((r) => r.at >= all[i]!.at && r.at - all[i]!.at < FREEZE_WINDOW_MS);
-    const near = window.filter((r) => r.amount >= FREEZE_NEAR_THRESHOLD_MIN_NOT && r.amount < AUTO_SEND_THRESHOLD_NOT);
+    const near = window.filter((r) => r.amount >= FREEZE_NEAR_THRESHOLD_MIN_NOT && r.amount < FREEZE_NEAR_THRESHOLD_MAX_NOT);
     if (near.length >= FREEZE_NEAR_THRESHOLD_COUNT) return frozen(near, FREEZE_NEAR_THRESHOLD_COUNT - 1);
-    const sub = window.filter((r) => r.amount < AUTO_SEND_THRESHOLD_NOT);
+    const sub = window.filter((r) => r.amount < FREEZE_NEAR_THRESHOLD_MAX_NOT);
     if (sub.length >= FREEZE_SPLIT_COUNT
       && sub.reduce((a, r) => a + r.amount, 0) >= FREEZE_SPLIT_TOTAL_NOT)
       return frozen(sub, FREEZE_SPLIT_COUNT - 1);
@@ -144,62 +154,33 @@ export type WithdrawalPayoutGate = "send" | "admin-review" | "invalid-amount";
  *  /101 after review — automatic paths (new withdrawal, wallet retry,
  *  health drain, keyed retry) must never pass it. */
 export function withdrawalPayoutGate(amount: number, ownerOverride = false, consecutive = false): WithdrawalPayoutGate {
+  void consecutive; // audit context only; never holds an in-ceiling send
   if (!Number.isFinite(amount) || amount <= 0) return "invalid-amount";
-  if (ownerOverride) return "send";
-  return isAdminReviewWithdrawal(amount) || consecutive ? "admin-review" : "send";
+  if (ownerOverride || isAutoSendWithdrawal(amount)) return "send";
+  return "admin-review";
 }
-/** Emergency drain protection (2026-12-19): hard auto-send caps over a
- *  rolling 24h window. Anything past a cap is held for owner/admin review
- *  in /101 — never auto-sent. Only an explicit owner approve/send there
- *  bypasses a cap. Env overrides (FIGGO_GLOBAL_DAILY_CAP_NOT etc.) can
- *  tighten/loosen without a publish; 0 = stop all auto-sends. */
-export const AUTO_PAYOUT_WINDOW_MS = 86_400_000; // rolling 24h
-export const GLOBAL_AUTO_PAYOUT_CAP_24H_NOT = 100;
-export const ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT = 20;
-export const WALLET_AUTO_PAYOUT_CAP_24H_NOT = 20;
-/** Distinct accounts withdrawing to one wallet address in 24h at/above
- *  this count = multi-account farm signal -> owner/admin review. */
-export const WALLET_MULTI_ACCOUNT_REVIEW_COUNT = 3;
-/** Auto-send stops when it would take the payout wallet below this NOT
- *  reserve (pool-low protection); owner approve/send ignores the reserve. */
-export const PAYOUT_WALLET_RESERVE_NOT = 50;
-/** Requests below this never auto-send (dust/gas drain); they wait for
- *  owner/admin review. The request itself is still accepted (no minimum). */
-export const AUTO_SEND_MIN_NOT = 0.1;
+/** Former emergency drain caps (global/account/wallet, pool, reserve,
+ *  dust minimum, multi-account) are REMOVED as holds (2026-12-19): an
+ *  in-ceiling (<= 360 NOT) withdrawal auto-sends regardless of every one
+ *  of them, and an above-ceiling withdrawal goes to owner/admin review
+ *  instead of auto-sending inside caps. The input shape is kept so callers
+ *  and tests can prove the totals are ignored. */
 export type AutoPayoutCapInput = {
   amount: number;
-  /** Paid+processing+reserved NOT in the last 24h, EXCLUDING this row. */
   global24hNot: number;
   account24hNot: number;
   wallet24hNot: number;
   walletAccounts24h: number;
-  /** Pool available after reserving ALL pending+processing (loadPool). */
   poolAvailableNot: number;
   caps?: { global: number; account: number; wallet: number };
 };
 export type AutoPayoutCapDecision = { allowed: boolean; reason: string | null };
-/** Pure emergency cap/pool decision for one automatic send. */
+/** Pure auto-send decision: <= 360 NOT always allowed (caps/fraud/reserve/
+ *  global/pool/dust/multi-account ignored); > 360 NOT always review. */
 export function autoPayoutCapDecision(i: AutoPayoutCapInput): AutoPayoutCapDecision {
-  const caps = i.caps ?? {
-    global: GLOBAL_AUTO_PAYOUT_CAP_24H_NOT,
-    account: ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT,
-    wallet: WALLET_AUTO_PAYOUT_CAP_24H_NOT,
-  };
-  const deny = (reason: string): AutoPayoutCapDecision => ({ allowed: false, reason });
-  if (!Number.isFinite(i.amount) || i.amount <= 0) return deny("invalid amount");
-  if (i.amount < AUTO_SEND_MIN_NOT)
-    return deny(`held: owner/admin review required for dust withdrawal under ${AUTO_SEND_MIN_NOT} NOT (approve/send or reject in /101)`);
-  if (i.poolAvailableNot < 0)
-    return deny(`held: payout pool low (available ${round(i.poolAvailableNot)} NOT after reserving pending); auto-send stopped until the pool is funded or an owner approves in /101`);
-  if (i.walletAccounts24h >= WALLET_MULTI_ACCOUNT_REVIEW_COUNT)
-    return deny(`held: owner/admin review required — ${i.walletAccounts24h} accounts withdrew to this wallet in 24h (multi-account signal)`);
-  if (round(i.account24hNot + i.amount) > caps.account)
-    return deny(`held: emergency per-account cap ${caps.account} NOT/24h reached (${round(i.account24hNot)} already paid/processing); owner/admin review in /101`);
-  if (round(i.wallet24hNot + i.amount) > caps.wallet)
-    return deny(`held: emergency per-wallet cap ${caps.wallet} NOT/24h reached (${round(i.wallet24hNot)} already paid/processing); owner/admin review in /101`);
-  if (round(i.global24hNot + i.amount) > caps.global)
-    return deny(`held: emergency global cap ${caps.global} NOT/24h reached (${round(i.global24hNot)} already paid/processing); owner/admin review in /101`);
-  return { allowed: true, reason: null };
+  if (!Number.isFinite(i.amount) || i.amount <= 0) return { allowed: false, reason: "invalid amount" };
+  if (isAutoSendWithdrawal(i.amount)) return { allowed: true, reason: null };
+  return { allowed: false, reason: ADMIN_REVIEW_HOLD_REASON };
 }
 /** Ad watching is unlimited: no daily cap and no gap between rewarded ads. */
 /** Flat NOT reward for completing one task (nrg_tasks.reward_energy is legacy, unused). */

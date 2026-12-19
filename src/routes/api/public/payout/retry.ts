@@ -1,8 +1,10 @@
-// Keyed payout retry: drains pending withdrawals UNDER 20 NOT (oldest
-// first, pre-existing rows included; emergency caps/pool/reserve apply)
+// Keyed payout retry: drains pending in-ceiling withdrawals (<= 360 NOT
+// = 0.05 GRAM equivalent, oldest first, pre-existing rows included; no
+// caps/fraud/pool/reserve/global hold)
 // and returns the exact result, so we can trigger + verify real payouts
 // ourselves after publish (Hamza 2026-12-15: «جرب تسحب الاول واتأكد بنفسك»).
-// Pending 20+ NOT rows are marked owner/admin-review holds and are NEVER
+// Pending above-ceiling (> 360 NOT) rows are marked owner/admin-review
+// holds and are NEVER
 // sent from here — only an explicit owner approve/send in /101 sends them.
 //   POST /api/public/payout/retry   header: x-retry-key: sha256("nrg-payout-retry:" + NRG_BOT_TOKEN)
 //   …or x-retry-key equal to the PAYOUT_RETRY_KEY secret, when that is set.
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/api/public/payout/retry")({
         }
         const { db, drainPendingAutoPayouts } = await import("@/lib/zro.functions");
         const sb = await db();
-        // Automatic drain only: NO ownerOverride here, so 20+ rows stay held.
+        // Automatic drain only: NO ownerOverride here, so >360 rows stay held.
         const drain = await drainPendingAutoPayouts(sb, { limit: 10 });
         const results = [];
         for (const r of drain.results) {

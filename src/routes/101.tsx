@@ -322,10 +322,10 @@ function Pool() {
                 <p dir="ltr" className="text-start font-display text-sm font-extrabold">{Number(w.amount)} {String(w.coin).toUpperCase()}</p>
                 <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">{w.tg_id} · {w.address}</p>
                 {String(w.payout_error ?? "").startsWith("held: account frozen") && (
-                  <p className="text-[11px] font-extrabold text-destructive">⛔ حساب مجمد — سحوبات متكررة قريبة من 20 NOT، لازم يشتري شخصية التحقق بـ2 GRAM</p>
+                  <p className="text-[11px] font-extrabold text-destructive">⛔ حساب مجمد للكسب والسحوبات الكبيرة — لازم يشتري شخصية التحقق بـ2 GRAM (السحب حتى 360 NOT بيتبعت تلقائيًا)</p>
                 )}
                 {isAdminReviewWithdrawal(Number(w.amount)) && (
-                  <p className="text-[11px] font-extrabold text-destructive">🛑 مراجعة مالك/أدمن — 20 NOT أو أكثر، لا يُرسل تلقائيًا</p>
+                  <p className="text-[11px] font-extrabold text-destructive">🛑 مراجعة مالك/أدمن — أكثر من 360 NOT (أكثر من 0.05 GRAM)، لا يُرسل تلقائيًا</p>
                 )}
                 {w.risk_reasons && <p className="text-[11px] font-bold text-destructive">مراجعة ({w.risk_score}): {w.risk_reasons}</p>}
                 {!w.risk_reasons && !isAdminReviewWithdrawal(Number(w.amount)) && (

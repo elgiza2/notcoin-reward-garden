@@ -13,12 +13,11 @@ import {
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MAX_PER_DAY, AD_MIN_GAP_MS, INVITE_REWARD_NOT,
-  ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT, GLOBAL_AUTO_PAYOUT_CAP_24H_NOT, WALLET_AUTO_PAYOUT_CAP_24H_NOT,
-  PAYOUT_WALLET_RESERVE_NOT, AUTO_PAYOUT_WINDOW_MS, autoPayoutCapDecision,
+  AUTO_WITHDRAWAL_MAX_NOT, isAutoSendWithdrawal,
   MAX_WITHDRAWALS_PER_24H, MAX_WITHDRAWALS_REASON_AR, MAX_WITHDRAWALS_HOLD_REASON,
   WITHDRAWAL_COUNTED_STATUSES, WITHDRAWAL_COUNT_WINDOW_MS, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
-  ADMIN_REVIEW_HOLD_REASON, ADMIN_REVIEW_REASON_AR, AUTO_SEND_THRESHOLD_NOT,
-  CONSECUTIVE_REVIEW_HOLD_REASON, CONSECUTIVE_REVIEW_REASON_AR, CONSECUTIVE_WITHDRAWAL_WINDOW_MS,
+  ADMIN_REVIEW_HOLD_REASON, ADMIN_REVIEW_REASON_AR,
+  CONSECUTIVE_WITHDRAWAL_WINDOW_MS,
   CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, CHARACTER_VERIFY_TIER, FREEZE_HOLD_REASON, FREEZE_REASON_AR, repeatedNearThresholdFreeze, type FreezeState,
   isAdminReviewWithdrawal, isConsecutiveWithdrawal, isStuckProcessing, withdrawalPayoutGate, minedNot, poolState, round, serverTier, collectionRate, PAID_CONTEST_ENTRY_GRAM, PAID_CONTEST_ENTRY_NOT, PAID_CONTEST_REF, PAID_CONTEST_START, PAID_CONTEST_END, paidContestActive, paidContestPool, paidContestEntrants, paidContestAnonymousBoard, contestTicketsEarned, contestTicketsAvailable, setMultiplier, rollBox, MERGE_COST, NOT_PER_NATIVE, SPIN_PRIZES, rollSpin, rollLucky, rollPremiumBox, rollPaidSpin, PAID_SPIN_PRIZES, PREMIUM_BOX_GRAM, PREMIUM_BOX_PACK_GRAM, PAID_SPIN_GRAM, PAID_SPIN_PACK_GRAM, BUNDLE_GRAM, BUNDLE_TIERS, figureOfferGram, shopOfferActive, SHOP_OFFER_END, streakNext, streakReward, milestone100Progress, adMilestoneReward, SERVERS as FIGURES, type PoolState,
 } from "./nrg-economy";
@@ -219,7 +218,7 @@ export async function notifyFrozenUser(sb: Sb, tg: number, freeze: FreezeState):
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: tg, parse_mode: "HTML",
-        text: `⛔ <b>Your FIGGO account is temporarily frozen</b>\nRepeated withdrawals close to the 20 NOT limit were detected.\n\nTo complete verification and unfreeze your account, buy the verification character for <b>${CHARACTER_VERIFY_GRAM} GRAM</b> inside the app.`,
+        text: `⛔ <b>Your FIGGO account is temporarily frozen</b>\nRepeated withdrawals close to the old 20 NOT limit were detected. Withdrawals up to 360 NOT (0.05 GRAM equivalent) still auto-send.\n\nTo complete verification and unfreeze earning and larger withdrawals, buy the verification character for <b>${CHARACTER_VERIFY_GRAM} GRAM</b> inside the app.`,
         reply_markup: { inline_keyboard: [[{ text: "Open FIGGO Mine", web_app: { url: "https://notcoin-reward-garden.lovable.app" } }]] },
       }),
     });
@@ -618,12 +617,9 @@ async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
   return aiReview(facts, scoreReview(facts));
 }
 
-/** Consecutive-withdrawal check (Hamza 2026-12-18): true when this user
- *  already requested another withdrawal (pending/processing/paid — not
- *  rejected) within 24h before this row. The second back-to-back request
- *  goes to owner/admin review and never auto-sends, even under 20 NOT.
- *  Rows are already inserted before this runs, so parallel requests still
- *  order correctly: the later row sees the earlier one as previous. */
+/** Consecutive-withdrawal check (audit context only since 2026-12-19):
+ *  true when this user already requested another withdrawal within 24h
+ *  before this row. It no longer holds an in-ceiling (<= 360 NOT) send. */
 export async function isConsecutiveWithdrawalRow(
   sb: Sb, w: { id: string; tg_id?: number | null; created_at?: string | null },
 ): Promise<boolean> {
@@ -688,19 +684,22 @@ export async function isOverWithdrawalLimitRow(
   return prior >= MAX_WITHDRAWALS_PER_24H;
 }
 
-/** NOT withdrawals, no minimum. Under 20 NOT auto-pays on-chain gated ONLY
-    by the payout wallet balance; 20 NOT or more is held for owner/admin
-    review in /101 and never auto-sends. On send failure an under-20 row
-    stays pending for drain/retry. No pool/profit gate. Pool numbers never
-    leak to the UI. */
+/** NOT withdrawals, no minimum. Up to and including 360 NOT (0.05 GRAM
+    equivalent at 7,200 NOT/GRAM) auto-pays on-chain with NO caps/fraud/
+    consecutive/freeze/pool/reserve/global hold — only the max-2-per-24h
+    rule and the physical payout-wallet balance apply. Above 360 NOT is
+    held for owner/admin review in /101 and never auto-sends. On a definite
+    send failure an in-ceiling row stays pending for drain/retry (not
+    review). Pool numbers never leak to the UI. */
 export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ amount: number }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     needVerified(row);
-    await needNotFrozen(sb, row);
     if (!row.wallet_address) throw new Error("اربط محفظتك الأول");
     const amount = round(Number(data.amount));
     if (!Number.isFinite(amount) || amount <= 0) throw new Error("اكتب مبلغ صحيح");
+    // Freeze never blocks an in-ceiling (<= 360 NOT) withdrawal.
+    if (isAdminReviewWithdrawal(amount)) await needNotFrozen(sb, row);
     if (Number(row.not) < amount) throw new Error("رصيدك مش كفاية");
     // Hamza rule: max 2 withdrawals/user/rolling-24h (paid+pending+
     // processing). The third is blocked before any debit.
@@ -722,30 +721,23 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
       // DB trigger (figgo-security-hardening.sql) enforces the same max-2 rule.
       throw new Error(/max 2 withdrawals/i.test(w.error.message) ? MAX_WITHDRAWALS_REASON_AR : w.error.message);
     }
-    // Anti-scam review is audit/context. Under 20 NOT is auto-accepted
-    // UNLESS it is a consecutive second request within 24h (Hamza
-    // 2026-12-18); 20+ is always an owner/admin hold regardless.
-    const consecutive = await isConsecutiveWithdrawalRow(sb, { id: w.data.id, tg_id: row.tg_id }).catch(() => false);
+    // In-ceiling (<= 360 NOT): no fraud/consecutive review at all — it
+    // auto-sends. Above the ceiling: owner/admin review, with the fraud
+    // review kept as context for the owner in /101.
+    const adminReview = isAdminReviewWithdrawal(amount);
     let review = { score: 0, reasons: [] as string[], verdict: "approve" };
-    try { review = await reviewWithdrawal(sb, row, amount); }
-    catch (e) { console.error("withdrawal review failed, row stays pending", e); }
-    // Emergency (2026-12-19): a fraud-review hold now actually holds, even
-    // under 20 NOT. It used to be audit-only while the send went out.
-    const fraudHold = review.verdict === "hold";
-    const adminReview = isAdminReviewWithdrawal(amount) || consecutive || fraudHold;
-    const reviewReasonAr = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_REASON_AR
-      : consecutive ? CONSECUTIVE_REVIEW_REASON_AR
-      : "مراجعة مالك/أدمن: اشتباه احتيال — لا يُرسل تلقائيًا";
-    const holdReason = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_HOLD_REASON
-      : consecutive ? CONSECUTIVE_REVIEW_HOLD_REASON
-      : FRAUD_HOLD_REASON;
-    const reasons = adminReview ? [reviewReasonAr, ...review.reasons] : review.reasons;
+    if (adminReview) {
+      try { review = await reviewWithdrawal(sb, row, amount); }
+      catch (e) { console.error("withdrawal review failed, row stays pending", e); }
+    }
+    const holdReason = ADMIN_REVIEW_HOLD_REASON;
+    const reasons = adminReview ? [ADMIN_REVIEW_REASON_AR, ...review.reasons] : review.reasons;
     await sb.from("nrg_withdrawals").update({
       risk_score: review.score, risk_reasons: reasons.join(" · ") || null,
       review_verdict: adminReview ? "hold" : "approve",
       ...(adminReview ? { payout_error: holdReason } : {}),
     } as any).eq("id", w.data.id);
-    // Central gate: under 20 sends (wallet-balance gate only); 20+ is held
+    // Central gate: <= 360 NOT sends (wallet-balance only); above is held
     // and logged, never broadcast. Every skip reason is recorded.
     let paid = false;
     let skipped: string | undefined;
@@ -762,7 +754,7 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     if (held) {
       await notifyOwners(
         `🛑 <b>FIGGO withdrawal needs admin review</b>\n` +
-        `<b>${amount} NOT</b> (${isAdminReviewWithdrawal(amount) ? "20+ never auto-sends" : skipped ?? "consecutive/fraud hold"})\n` +
+        `<b>${amount} NOT</b> (${isAdminReviewWithdrawal(amount) ? ">360 NOT never auto-sends" : skipped ?? "held"})\n` +
         `👤 ${row.username ? "@" + row.username : row.tg_id} · id <code>${w.data.id}</code>\n` +
         `Approve/send or reject in /101.`,
       );
@@ -773,15 +765,18 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     };
   });
 
-/** Permanent-until-owner hold markers (payout_error prefixes). Cap/pool
- *  holds are re-evaluated on each drain; these are not. */
+/** Hold markers (payout_error prefixes). Only the ambiguous-broadcast
+ *  marker still blocks an in-ceiling send (double-pay protection); legacy
+ *  fraud/cap/consecutive/freeze markers on <= 360 NOT rows are cleared. */
 export const FRAUD_HOLD_REASON =
   "held: owner/admin review required — fraud review hold (approve/send or reject in /101)";
 export const AMBIGUOUS_HOLD_REASON =
   "held: ambiguous broadcast — the payout may already be on-chain; verify on-chain before any retry (owner approve/send or reject in /101)";
+export const isAmbiguousHold = (payoutError: string | null | undefined): boolean =>
+  String(payoutError ?? "").startsWith("held: ambiguous broadcast");
 export const isPermanentHold = (payoutError: string | null | undefined): boolean =>
   String(payoutError ?? "").startsWith("held: owner/admin review required — fraud")
-  || String(payoutError ?? "").startsWith("held: ambiguous broadcast");
+  || isAmbiguousHold(payoutError);
 
 /** Record why a payout was NOT sent (admin-only payout_error, never UI). */
 export async function logPayoutSkip(sb: Sb, id: string, reason: string) {
@@ -956,7 +951,7 @@ export async function postWithdrawalProof(
 
 export type PayoutTry = { paid: boolean; skipped?: string };
 
-/** Persist the owner/admin hold marker on a pending 20+ row (existing rows
+/** Persist the owner/admin hold marker on a pending above-ceiling row (existing rows
     included) without overwriting fraud-review reasons. Visible in /101 via
     review_verdict=hold + risk_reasons + payout_error. Never sends. */
 export async function markAdminReviewHold(
@@ -981,71 +976,33 @@ export async function markAdminReviewHold(
   }
 }
 
-/** Env-tunable emergency caps (0 = stop all auto-sends). Invalid or
- *  negative values fall back to the compiled defaults. */
-function envCap(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw.trim() === "") return fallback;
-  const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? n : fallback;
-}
-
-/** Rolling-24h paid/processing/reserved totals for the emergency caps.
- *  Two sources, max()ed per scope: withdrawal rows (request-time based;
- *  misses old pending rows paid today) and auto-payout reservation
- *  ledger rows written at send time (misses sends from before this
- *  deploy). The SQL hardening file adds paid_at + an atomic reserve RPC
- *  to make this exact once applied. Excludes the current row. */
-async function autoPayout24hTotals(sb: Sb, w: { id: string; tg_id?: number | null; address: string }) {
-  const since = new Date(Date.now() - AUTO_PAYOUT_WINDOW_MS).toISOString();
-  const [{ data: outs }, { data: reservations }] = await Promise.all([
-    (sb.from("nrg_withdrawals") as any)
-      .select("id,tg_id,amount,address,status,created_at")
-      .eq("coin", "not").in("status", ["paid", "processing"])
-      .gte("created_at", since).limit(10000),
-    tbl(sb, "nrg_profit_ledger").select("memo,tg_id,amount_gram,created_at")
-      .eq("source", "auto-payout").gte("created_at", since).limit(10000),
-  ]);
-  const sumRows = (rows: Row[], keep: (r: Row) => boolean) =>
-    round(rows.filter(keep).reduce((a, r) => a + Number(r.amount ?? r.amount_gram ?? 0), 0));
-  const outRows = (outs ?? []).filter((r: Row) => String(r.id) !== String(w.id));
-  const resRows = (reservations ?? [])
-    .filter((r: Row) => !String(r.memo).startsWith(`auto-payout:${w.id}:`))
-    .map((r: Row) => ({ ...r, address: String(r.memo).split(":").slice(2).join(":") }));
-  const walletAccounts = new Set([
-    ...outRows.filter((r: Row) => r.address === w.address).map((r: Row) => Number(r.tg_id)),
-    ...resRows.filter((r: Row) => r.address === w.address).map((r: Row) => Number(r.tg_id)),
-    ...(w.tg_id ? [Number(w.tg_id)] : []),
-  ]);
-  return {
-    global24hNot: Math.max(sumRows(outRows, () => true), sumRows(resRows, () => true)),
-    account24hNot: Math.max(
-      sumRows(outRows, (r) => Number(r.tg_id) === Number(w.tg_id)),
-      sumRows(resRows, (r) => Number(r.tg_id) === Number(w.tg_id))),
-    wallet24hNot: Math.max(
-      sumRows(outRows, (r) => r.address === w.address),
-      sumRows(resRows, (r) => r.address === w.address)),
-    walletAccounts24h: walletAccounts.size,
-  };
-}
-
-/** Full payout attempt for one pending withdrawal. Emergency drain
- *  protection (2026-12-19) supersedes the old no-pool-gate rule for
- *  AUTOMATIC sends: under-20 rows auto-send only inside the rolling-24h
- *  caps (global 100 / account 20 / wallet 20 NOT), with a non-negative
- *  pool after reserving pending, a 50 NOT payout-wallet reserve, no
- *  fraud/ambiguous hold, no freeze, and no consecutive second request.
- *  Everything else is held for owner/admin review in /101; only an
- *  explicit owner approve/send there (`ownerOverride`) bypasses caps,
- *  pool and reserve — never the freeze. EVERY skip is logged. */
+/** Full payout attempt for one pending withdrawal. In-ceiling rows
+ *  (<= 360 NOT = 0.05 GRAM equivalent at 7,200 NOT/GRAM) auto-send with
+ *  NO caps (account/wallet/global), fraud, consecutive, freeze, pool,
+ *  reserve, dust or multi-account hold — legacy hold markers on such rows
+ *  are cleared, not honoured. Only above-ceiling rows go to owner/admin
+ *  review; an explicit owner approve/send there (`ownerOverride`) sends
+ *  them. Preserved at every amount: max 2 withdrawals/user/24h (a
+ *  third-or-later row is held), the pending->processing claim, and the
+ *  ambiguous-broadcast hold (auto-resend would double-pay). No cap
+ *  reservation is written. EVERY skip is logged. */
 export async function tryAutoPayout(
   sb: Sb,
   w: { id: string; tg_id?: number | null; address: string; amount: number; created_at?: string | null; review_verdict?: string | null; risk_score?: number | null; risk_reasons?: string | null; payout_error?: string | null },
   opts: { ownerOverride?: boolean } = {},
 ): Promise<PayoutTry> {
-  // Frozen account (repeated splits): nothing sends — not even an owner
-  // retry — until the 2 GRAM verification character is bought.
-  if (w.tg_id) {
+  const amount = Number(w.amount);
+  const gate = withdrawalPayoutGate(amount, !!opts.ownerOverride);
+  if (gate === "invalid-amount") {
+    const reason = `held: invalid withdrawal amount ${String(w.amount)}`;
+    await logPayoutSkip(sb, w.id, reason);
+    return { paid: false, skipped: reason };
+  }
+  const inCeiling = isAutoSendWithdrawal(amount);
+  // Frozen account: only above-ceiling withdrawals are held (not even an
+  // owner retry sends those) until the verification character is bought.
+  // An in-ceiling withdrawal always goes out.
+  if (!inCeiling && w.tg_id) {
     const freeze = await loadFreezeState(sb, Number(w.tg_id)).catch(() => null);
     if (freeze?.frozen) {
       const { data: cur } = await (sb.from("nrg_withdrawals") as any)
@@ -1055,78 +1012,38 @@ export async function tryAutoPayout(
       return { paid: false, skipped: FREEZE_HOLD_REASON };
     }
   }
-  // Fraud / ambiguous-broadcast holds are permanent until an owner acts.
+  // Ambiguous-broadcast hold blocks every automatic send (idempotency);
+  // only an explicit owner action after on-chain verification sends it.
+  // Any other legacy hold marker on an in-ceiling row is cleared.
   if (!opts.ownerOverride) {
     const { data: cur } = await (sb.from("nrg_withdrawals") as any)
-      .select("payout_error").eq("id", w.id).maybeSingle();
+      .select("review_verdict,payout_error").eq("id", w.id).maybeSingle();
     const marker = cur?.payout_error ?? w.payout_error;
-    if (isPermanentHold(marker)) return { paid: false, skipped: String(marker) };
+    if (isAmbiguousHold(marker)) return { paid: false, skipped: String(marker) };
+    if (inCeiling && (cur?.review_verdict === "hold" || String(marker ?? "").startsWith("held:"))) {
+      await sb.from("nrg_withdrawals").update({
+        review_verdict: "approve", payout_error: null,
+      } as any).eq("id", w.id).eq("status", "pending");
+    }
   }
-  // Max 2/user/24h: a third-or-later row (incl. pre-existing) is held
-  // for owner/admin review and never auto-sends, whatever its amount.
+  // Max 2/user/24h (preserved): a third-or-later row (incl. pre-existing)
+  // is held for owner/admin review and never auto-sends, whatever its size.
   if (!opts.ownerOverride && await isOverWithdrawalLimitRow(sb, w).catch(() => false)) {
     const { data: cur } = await (sb.from("nrg_withdrawals") as any)
       .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
     await markAdminReviewHold(sb, cur ?? w, MAX_WITHDRAWALS_REASON_AR, MAX_WITHDRAWALS_HOLD_REASON);
     return { paid: false, skipped: MAX_WITHDRAWALS_HOLD_REASON };
   }
-  const consecutive = !opts.ownerOverride && Number(w.amount) > 0 && Number(w.amount) < AUTO_SEND_THRESHOLD_NOT
-    ? await isConsecutiveWithdrawalRow(sb, w).catch(() => false)
-    : false;
-  const gate = withdrawalPayoutGate(Number(w.amount), !!opts.ownerOverride, consecutive);
   if (gate === "admin-review") {
-    const reasonAr = isAdminReviewWithdrawal(Number(w.amount)) ? ADMIN_REVIEW_REASON_AR : CONSECUTIVE_REVIEW_REASON_AR;
-    const holdReason = isAdminReviewWithdrawal(Number(w.amount)) ? ADMIN_REVIEW_HOLD_REASON : CONSECUTIVE_REVIEW_HOLD_REASON;
     const { data: cur } = await (sb.from("nrg_withdrawals") as any)
       .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
-    await markAdminReviewHold(sb, cur ?? w, reasonAr, holdReason);
-    return { paid: false, skipped: holdReason };
+    await markAdminReviewHold(sb, cur ?? w, ADMIN_REVIEW_REASON_AR, ADMIN_REVIEW_HOLD_REASON);
+    return { paid: false, skipped: ADMIN_REVIEW_HOLD_REASON };
   }
-  if (gate === "invalid-amount") {
-    const reason = `held: invalid withdrawal amount ${String(w.amount)}`;
-    await logPayoutSkip(sb, w.id, reason);
-    return { paid: false, skipped: reason };
-  }
-  if (!opts.ownerOverride) {
-    const [totals, pool] = await Promise.all([
-      autoPayout24hTotals(sb, w),
-      loadPool(sb).catch(() => null),
-    ]);
-    const decision = autoPayoutCapDecision({
-      amount: Number(w.amount),
-      ...totals,
-      // Pool unreadable = pool low: fail closed, owner can still send.
-      poolAvailableNot: pool ? pool.available : -1,
-      caps: {
-        global: envCap("FIGGO_GLOBAL_DAILY_CAP_NOT", GLOBAL_AUTO_PAYOUT_CAP_24H_NOT),
-        account: envCap("FIGGO_ACCOUNT_DAILY_CAP_NOT", ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT),
-        wallet: envCap("FIGGO_WALLET_DAILY_CAP_NOT", WALLET_AUTO_PAYOUT_CAP_24H_NOT),
-      },
-    });
-    if (!decision.allowed) {
-      await sb.from("nrg_withdrawals").update({
-        review_verdict: "hold", payout_error: decision.reason!.slice(0, 500),
-      } as any).eq("id", w.id).eq("status", "pending");
-      return { paid: false, skipped: decision.reason! };
-    }
-  }
-  // Reserve against the 24h caps at send time (unique memo per
-  // withdrawal; owner sends reserve too so they count toward the global
-  // total). Released only on a definite send failure.
-  const reservationMemo = `auto-payout:${w.id}:${w.address}`;
-  const reservation = await tbl(sb, "nrg_profit_ledger").insert({
-    source: "auto-payout", amount_gram: Number(w.amount), tg_id: w.tg_id ?? null,
-    memo: reservationMemo,
-  });
-  const reservedHere = !reservation.error;
-  const result = await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null, {
-    reserveNot: opts.ownerOverride
-      ? 0
-      : envCap("FIGGO_PAYOUT_RESERVE_NOT", PAYOUT_WALLET_RESERVE_NOT),
-  });
-  if (!result.paid && reservedHere && !isPermanentHold(result.skipped))
-    await tbl(sb, "nrg_profit_ledger").delete().eq("memo", reservationMemo);
-  return result;
+  // No caps/pool/reserve check and no cap reservation: send directly.
+  // reserveNot stays 0 so the payout-wallet reserve can never hold it;
+  // only a physically underfunded wallet/gas balance can leave it pending.
+  return attemptAutoPayout(sb, w.id, w.address, amount, w.tg_id ?? null, { reserveNot: 0 });
 }
 
 export type DrainResult = {
@@ -1134,11 +1051,12 @@ export type DrainResult = {
   results: Array<{ id: string; amount: number; paid: boolean; skipped: string | null }>;
 };
 
-/** Drain pre-existing pending withdrawals under 20 NOT (oldest first) and
-    mark pending 20+ rows as owner/admin holds without sending them. The
-    under-20 query filter means held 20+ rows can never consume the drain
-    limit or block smaller rows behind them. Used by wallet page load,
-    the keyed payout-retry endpoint and the bot health trigger. */
+/** Drain pre-existing pending in-ceiling withdrawals (<= 360 NOT, oldest
+    first) and mark pending above-ceiling rows as owner/admin holds without
+    sending them. The ceiling query filter means held above-ceiling rows
+    can never consume the drain limit or block smaller rows behind them.
+    Used by wallet page load, the keyed payout-retry endpoint and the bot
+    health trigger. */
 export async function drainPendingAutoPayouts(
   sb: Sb, opts: { tgId?: number; limit?: number } = {},
 ): Promise<DrainResult> {
@@ -1151,7 +1069,7 @@ export async function drainPendingAutoPayouts(
 
   let heldQ = (sb.from("nrg_withdrawals") as any)
     .select("id,risk_reasons,review_verdict,payout_error")
-    .eq("coin", "not").eq("status", "pending").gte("amount", AUTO_SEND_THRESHOLD_NOT)
+    .eq("coin", "not").eq("status", "pending").gt("amount", AUTO_WITHDRAWAL_MAX_NOT)
     .order("created_at").limit(50);
   if (opts.tgId) heldQ = heldQ.eq("tg_id", opts.tgId);
   const { data: held } = await heldQ;
@@ -1160,7 +1078,7 @@ export async function drainPendingAutoPayouts(
   let rowsQ = (sb.from("nrg_withdrawals") as any)
     .select("id,tg_id,amount,address,created_at,review_verdict,risk_score,risk_reasons,payout_error")
     .eq("coin", "not").eq("status", "pending")
-    .gt("amount", 0).lt("amount", AUTO_SEND_THRESHOLD_NOT)
+    .gt("amount", 0).lte("amount", AUTO_WITHDRAWAL_MAX_NOT)
     .order("created_at").limit(50);
   if (opts.tgId) rowsQ = rowsQ.eq("tg_id", opts.tgId);
   const { data: rows } = await rowsQ;
@@ -1170,9 +1088,9 @@ export async function drainPendingAutoPayouts(
     if (sendAttempts >= limit) break;
     const r = await tryAutoPayout(sb, w); // never ownerOverride: automatic drain
     results.push({ id: w.id, amount: Number(w.amount), paid: r.paid, skipped: r.skipped ?? null });
-    // Frozen rows are held, not sent: they must not consume the drain
-    // limit or starve other users' withdrawals behind them.
-    if (r.skipped !== FREEZE_HOLD_REASON) {
+    // Held rows (max-2/ambiguous) must not consume the drain limit or
+    // starve other users' withdrawals behind them.
+    if (!(r.skipped ?? "").startsWith("held:")) {
       sendAttempts++;
       if (sendAttempts < limit) await new Promise((res) => setTimeout(res, 500));
     }
@@ -1186,8 +1104,9 @@ export async function drainPendingAutoPayouts(
   };
 }
 
-/** Retry own pending withdrawals (wallet page load): drains own under-20
-    rows incl. pre-existing ones; own 20+ rows are marked admin-review. */
+/** Retry own pending withdrawals (wallet page load): drains own
+    in-ceiling (<= 360 NOT) rows incl. pre-existing ones; own
+    above-ceiling rows are marked admin-review. */
 export const zroRetryWithdrawals = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
   .handler(async ({ data }) => {
     const { sb, tg } = await loadUser(data.initData);
@@ -1210,8 +1129,8 @@ export const zroWithdrawals = createServerFn({ method: "POST" }).inputValidator(
       id: w.id as string,
       amount: Number(w.amount),
       status: w.status as string,
-      reason: w.status === "pending" && freeze?.frozen ? "frozen"
-        : w.status === "pending" && (isAdminReviewWithdrawal(Number(w.amount)) || w.review_verdict === "hold") ? "review" : null,
+      reason: w.status === "pending" && isAdminReviewWithdrawal(Number(w.amount)) && freeze?.frozen ? "frozen"
+        : w.status === "pending" && isAdminReviewWithdrawal(Number(w.amount)) ? "review" : null,
       createdAt: w.created_at as string,
       txHash: (w.tx_hash as string | null) ?? null,
     }));

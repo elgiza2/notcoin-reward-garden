@@ -3,7 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { withdrawalProofTestText } from "./withdrawal-proof";
 import { OWNER_TG_IDS, PREVIEW_PLAYER_ID, db, loadPool, markAdminReviewHold, recordProfit, recoverStuckPayout, tryAutoPayout, verifyUser } from "./zro.functions";
-import { isAdminReviewWithdrawal } from "./nrg-economy";
+import { AUTO_WITHDRAWAL_MAX_NOT, isAdminReviewWithdrawal } from "./nrg-economy";
 import { APP_VERSION } from "./zro-brand";
 import { profitSummary } from "./admin-profit";
 import { liabilitiesState, round } from "./nrg-economy";
@@ -136,11 +136,12 @@ export const adminPool = createServerFn({ method: "POST" }).inputValidator((i: I
   .handler(async ({ data }) => {
     await need(data.initData, "owner");
     const sb = await db();
-    // Persist the owner/admin hold marker on pre-existing pending 20+ rows
+    // Persist the owner/admin hold marker on pre-existing pending
+    // above-ceiling (> 360 NOT) rows
     // so they are unmistakable in the queue below (never sends anything).
     const { data: heldRows } = await (sb.from("nrg_withdrawals") as any)
       .select("id,amount,risk_reasons,review_verdict,payout_error")
-      .eq("coin", "not").eq("status", "pending").gte("amount", 20).limit(50);
+      .eq("coin", "not").eq("status", "pending").gt("amount", AUTO_WITHDRAWAL_MAX_NOT).limit(50);
     for (const w of heldRows ?? []) if (isAdminReviewWithdrawal(Number(w.amount))) await markAdminReviewHold(sb, w);
     const pool = await loadPool(sb);
     let { data: pending, error } = await (sb.from("nrg_withdrawals") as any)
@@ -197,9 +198,10 @@ export const adminPayoutDecision = createServerFn({ method: "POST" }).inputValid
     return { ok: true };
   });
 
-/** Owner approve/send: the ONLY path that sends a 20+ NOT withdrawal, as an
-    explicit reviewed action in /101 (ownerOverride). Also retries under-20
-    rows. No pool gate — wallet balance only; failure lands in payout_error. */
+/** Owner approve/send: the ONLY path that sends an above-ceiling
+    (> 360 NOT) withdrawal, as an explicit reviewed action in /101
+    (ownerOverride). Also retries in-ceiling rows. No pool/cap/reserve
+    gate — wallet balance only; failure lands in payout_error. */
 export const adminRetryPayout = createServerFn({ method: "POST" }).inputValidator((i: Input & { id: string }) => i)
   .handler(async ({ data }) => {
     await need(data.initData, "owner");

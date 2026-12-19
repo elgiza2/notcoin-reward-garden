@@ -1,49 +1,46 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT, AD_MAX_PER_DAY, AD_MAX_PER_HOUR, AD_MIN_GAP_MS,
-  GLOBAL_AUTO_PAYOUT_CAP_24H_NOT, PAYOUT_WALLET_RESERVE_NOT, WALLET_AUTO_PAYOUT_CAP_24H_NOT,
+  AD_MAX_PER_DAY, AD_MAX_PER_HOUR, AD_MIN_GAP_MS,
+  AUTO_WITHDRAWAL_MAX_GRAM, AUTO_WITHDRAWAL_MAX_NOT, NOT_PER_NATIVE,
   autoPayoutCapDecision,
 } from "./nrg-economy";
 
-const base = {
-  amount: 5, global24hNot: 0, account24hNot: 0, wallet24hNot: 0,
-  walletAccounts24h: 1, poolAvailableNot: 1000,
+// Hostile totals: every former cap/pool/multi-account gate is blown.
+const hostile = {
+  global24hNot: 1_000_000, account24hNot: 1_000_000, wallet24hNot: 1_000_000,
+  walletAccounts24h: 99, poolAvailableNot: -1_000_000,
+  caps: { global: 0, account: 0, wallet: 0 }, // former env kill-switch values
 };
 
-describe("emergency drain caps (2026-12-19)", () => {
-  it("exact caps: global 100, account 20, wallet 20 NOT/24h, reserve 50", () => {
-    expect(GLOBAL_AUTO_PAYOUT_CAP_24H_NOT).toBe(100);
-    expect(ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT).toBe(20);
-    expect(WALLET_AUTO_PAYOUT_CAP_24H_NOT).toBe(20);
-    expect(PAYOUT_WALLET_RESERVE_NOT).toBe(50);
+describe("in-ceiling withdrawals never queue/hold (Hamza 2026-12-19)", () => {
+  it("threshold documented: 0.05 GRAM x 7,200 NOT/GRAM = 360 NOT", () => {
+    expect(AUTO_WITHDRAWAL_MAX_GRAM).toBe(0.05);
+    expect(NOT_PER_NATIVE).toBe(7200);
+    expect(AUTO_WITHDRAWAL_MAX_NOT).toBe(360);
     expect(AD_MAX_PER_HOUR).toBe(30);
     expect(AD_MAX_PER_DAY).toBe(100);
     expect(AD_MIN_GAP_MS).toBe(20_000);
   });
-  it("allows a normal small withdrawal inside every cap", () => {
-    expect(autoPayoutCapDecision(base).allowed).toBe(true);
-    expect(autoPayoutCapDecision({ ...base, amount: 19, account24hNot: 1, wallet24hNot: 1, global24hNot: 81 }).allowed).toBe(true);
+  it("<= 360 NOT allowed despite global/account/wallet caps, pool, reserve, multi-account", () => {
+    for (const amount of [0.05, 0.1, 19, 20, 100, 359.999999, 360]) {
+      expect(autoPayoutCapDecision({ ...hostile, amount })).toEqual({ allowed: true, reason: null });
+    }
   });
-  it("19 NOT x5 splitting: second request breaches the account cap", () => {
-    // First 19 sent; second 19 in 24h would total 38 > 20 account cap.
-    const d = autoPayoutCapDecision({ ...base, amount: 19, account24hNot: 19, wallet24hNot: 19, global24hNot: 19 });
+  it("splitting cannot hold in-ceiling sends: 19 x5 and 360 as second withdrawal allowed", () => {
+    expect(autoPayoutCapDecision({ ...hostile, amount: 19, account24hNot: 76 }).allowed).toBe(true);
+    expect(autoPayoutCapDecision({ ...hostile, amount: 360, account24hNot: 360 }).allowed).toBe(true);
+  });
+  it("only above 360 NOT is review — even with empty caps and a full pool", () => {
+    const clean = { global24hNot: 0, account24hNot: 0, wallet24hNot: 0, walletAccounts24h: 1, poolAvailableNot: 1_000_000 };
+    const d = autoPayoutCapDecision({ ...clean, amount: 360.000001 });
     expect(d.allowed).toBe(false);
-    expect(d.reason).toMatch(/per-account cap 20/);
+    expect(d.reason).toMatch(/owner\/admin review required for withdrawal > 360 NOT/);
+    expect(autoPayoutCapDecision({ ...clean, amount: 500 }).allowed).toBe(false);
   });
-  it("multi-account same wallet breaches wallet cap / account count", () => {
-    expect(autoPayoutCapDecision({ ...base, amount: 19, wallet24hNot: 19 }).reason).toMatch(/per-wallet cap 20/);
-    expect(autoPayoutCapDecision({ ...base, walletAccounts24h: 3 }).reason).toMatch(/multi-account/);
-  });
-  it("global cap stops the drain across accounts", () => {
-    const d = autoPayoutCapDecision({ ...base, amount: 19, global24hNot: 95 });
-    expect(d.allowed).toBe(false);
-    expect(d.reason).toMatch(/global cap 100/);
-  });
-  it("pool low stops auto-send; dust never auto-sends", () => {
-    expect(autoPayoutCapDecision({ ...base, poolAvailableNot: -0.01 }).reason).toMatch(/pool low/);
-    expect(autoPayoutCapDecision({ ...base, poolAvailableNot: 0 }).allowed).toBe(true);
-    expect(autoPayoutCapDecision({ ...base, amount: 0.05 }).reason).toMatch(/dust/);
-    expect(autoPayoutCapDecision({ ...base, amount: 0 }).allowed).toBe(false);
+  it("invalid amounts never auto-send", () => {
+    expect(autoPayoutCapDecision({ ...hostile, amount: 0 }).allowed).toBe(false);
+    expect(autoPayoutCapDecision({ ...hostile, amount: -5 }).allowed).toBe(false);
+    expect(autoPayoutCapDecision({ ...hostile, amount: Number.NaN }).allowed).toBe(false);
   });
 });
 

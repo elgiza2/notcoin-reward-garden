@@ -86,7 +86,7 @@ function WalletPage() {
       {me?.accountFrozen && (
         <div className="surface flex flex-col gap-2 rounded-[24px] p-4 text-center">
           <p className="font-display text-lg font-extrabold text-destructive">Account temporarily frozen</p>
-          <p className="text-sm font-bold">Repeated withdrawals close to the 20 NOT limit were detected. Buy the verification character for {CHARACTER_VERIFY_GRAM} GRAM to complete verification and unfreeze your account.</p>
+          <p className="text-sm font-bold">Repeated withdrawals close to the old 20 NOT limit were detected. Withdrawals up to 360 NOT (0.05 GRAM equivalent) still auto-send; buy the verification character for {CHARACTER_VERIFY_GRAM} GRAM to unfreeze earning and larger withdrawals.</p>
           <button type="button" disabled={payer.busy}
             onClick={() => (payer.connected ? payer.pay("K", CHARACTER_VERIFY_NOT, "verify") : payer.connect())}
             className="btn-glossy btn-accent pressable h-12 rounded-full font-display text-base font-extrabold disabled:opacity-70">
@@ -107,7 +107,7 @@ function WalletPage() {
       </p>
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" disabled={!!me?.accountFrozen || withdrawalsRemaining <= 0} onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold disabled:opacity-50">
+        <button type="button" disabled={withdrawalsRemaining <= 0} onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold disabled:opacity-50">
           <img src={ICONS.share} alt="" className="h-7 w-7 object-contain" /> سحب
         </button>
         <button type="button" onClick={wallet.address ? async () => { try { await navigator.clipboard.writeText(wallet.address!); toast("اتنسخ عنوان محفظتك — ابعت عليه GRAM لشراء الشخصيات"); } catch { toast(wallet.address!); } } : wallet.connect} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
@@ -173,7 +173,7 @@ function WalletPage() {
             </div>
             <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.0" className="surface h-12 rounded-2xl px-4 text-right font-display text-lg font-bold outline-none" />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>السحب بلا حد أدنى وبدون رسوم. أقل من 20 NOT بيتبعت تلقائيًا على محفظتك، و20 NOT أو أكثر بيروح لمراجعة الأدمن.</span><span>Max {withdrawalsLimit} withdrawals per 24 hours ({withdrawalsUsed}/{withdrawalsLimit} used).</span>
+              <span>السحب بلا حد أدنى وبدون رسوم. حتى 360 NOT (0.05 GRAM) بيتبعت تلقائيًا على محفظتك، وأكثر من 360 NOT بيروح لمراجعة الأدمن.</span><span>Max {withdrawalsLimit} withdrawals per 24 hours ({withdrawalsUsed}/{withdrawalsLimit} used).</span>
               <button type="button" onClick={() => setAmount(String(me?.not ?? 0))} className="font-display font-extrabold text-accent underline">الكل ({formatNot(me?.not ?? 0)})</button>
             </div>
             {amtError && <p className="text-xs font-bold text-destructive">{amtError}</p>}
