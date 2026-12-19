@@ -1,11 +1,11 @@
 // Server-only Figure Skin Drop announcement: ONE deduped community post
 // (@adeyiio via COMMUNITY_CHANNEL_ID) + broadcast to ALL FIGGO users, for
-// the current drop week. Nothing here runs on its own — the parent triggers
-// it once after publish + figgo-figure-skin.sql via the keyed route
-// POST /api/public/offer/skin-announce (x-retry-key: PAYOUT_RETRY_KEY
-// or sha256("nrg-payout-retry:" + NRG_BOT_TOKEN) fallback),
-// repeating the tick only until the response says done:true (broadcast is
-// chunked like Frost). Every step is claim-first deduped, so extra ticks
+// the current drop week. It AUTO-FIRES on the bot/health GET tick
+// (/api/public/zro/bot, no key needed, Hamza 2026-12-19 like Bo/Chery)
+// after publish + figgo-figure-skin.sql, repeating per hit only until
+// figureSkinAnnouncement.done (broadcast is chunked like Frost); the
+// keyed POST /api/public/offer/skin-announce remains as manual drive.
+// Every step is claim-first deduped, so extra ticks
 // can never double-post or double-message:
 //  - community: nrg_announcements primary-key claim before sending;
 //  - broadcast: nrg_payments kind-N claim markers per user (Frost pattern).

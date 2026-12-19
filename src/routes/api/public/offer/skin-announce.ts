@@ -1,4 +1,6 @@
-// Keyed Figure Skin Drop announcement trigger (parent tick, after publish
+// Keyed Figure Skin Drop announcement trigger (manual drive; the
+// announcement also auto-fires no-key on the bot/health GET tick,
+// Hamza 2026-12-19 like Bo/Chery). Parent tick, after publish
 // + figgo-figure-skin.sql). POST header x-retry-key: PAYOUT_RETRY_KEY
 // secret, or sha256("nrg-payout-retry:" + NRG_BOT_TOKEN) fallback (same
 // as Chery's Paw Pass trigger, for when PAYOUT_RETRY_KEY is not set).

@@ -111,3 +111,17 @@ describe("skin-announce retry-key fallback (like Chery)", () => {
     }
   });
 });
+
+describe("skin announcement auto-fire on bot/health GET (no key, like Bo/Chery)", () => {
+  it("bot GET ticks the announcement before the health-key gate and reports it", async () => {
+    const { readFileSync } = await import("node:fs");
+    const bot = readFileSync("src/routes/api/public/zro/bot.ts", "utf8");
+    const tickAt = bot.indexOf("const figureSkinAnnouncement = await figureSkinAnnouncementTick();");
+    const keyGateAt = bot.indexOf("if (!(await healthKeyOk(request)))");
+    expect(tickAt).toBeGreaterThan(-1);
+    expect(keyGateAt).toBeGreaterThan(tickAt); // no key needed to auto-fire
+    expect(bot).toContain("announceFigureSkinDrop(await db())");
+    expect(bot).toContain("skinAnnounceInFlight"); // one at a time per instance
+    expect(bot).toContain("figureSkinAnnouncement });"); // public response reports it
+  });
+});

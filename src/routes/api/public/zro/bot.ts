@@ -65,6 +65,41 @@ const esc = (s: string) => s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;
 let healthDrainInFlight = false;
 let lastHealthDrainAt = 0;
 
+// Figure Skin Drop announcement auto-tick (Hamza 2026-12-19, like
+// Bo/Chery): every health GET — no key needed — posts once to the
+// community and sends the next deduped broadcast chunk for the current
+// drop week, until figureSkinAnnouncement.done. Claim-first dedupe in
+// announceFigureSkinDrop means nobody/post ever repeats; it sends
+// nothing until figgo-figure-skin.sql is applied (claim fails first).
+// Throttled + one-at-a-time per instance so health polling cannot
+// burst Telegram; the keyed POST skin-announce stays as manual drive.
+let skinAnnounceInFlight = false;
+let lastSkinAnnounceAt = 0;
+let skinAnnounceDoneWeek = "";
+async function figureSkinAnnouncementTick(): Promise<Record<string, unknown>> {
+  const { currentFigureSkin } = await import("@/lib/figure-skin");
+  const { weekKey } = currentFigureSkin();
+  if (skinAnnounceDoneWeek === weekKey)
+    return { done: true, weekKey, alreadyDone: true };
+  if (skinAnnounceInFlight)
+    return { done: false, weekKey, skipped: "in-flight" };
+  if (Date.now() - lastSkinAnnounceAt < 5_000)
+    return { done: false, weekKey, skipped: "throttled", retryAfterSec: 5 };
+  skinAnnounceInFlight = true;
+  lastSkinAnnounceAt = Date.now();
+  try {
+    const { db } = await import("@/lib/zro.functions");
+    const { announceFigureSkinDrop } = await import("@/lib/figure-skin-announce.server");
+    const r = await announceFigureSkinDrop(await db());
+    if (r.done) skinAnnounceDoneWeek = r.weekKey;
+    return { ...r };
+  } catch (e) {
+    return { done: false, weekKey, error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    skinAnnounceInFlight = false;
+  }
+}
+
 export const Route = createFileRoute("/api/public/zro/bot")({
   server: {
     handlers: {
@@ -76,13 +111,20 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       // after publish starts the one-time Frost blast, each eligible hit
       // sends the next paced chunk (claim-first dedupe, nobody twice),
       // until frostBroadcast.done — keep hitting until done:true.
+      // The Figure Skin Drop announcement also auto-fires here on every
+      // GET with NO key (Hamza 2026-12-19, like Bo/Chery): deduped
+      // community post + broadcast chunk per hit until
+      // figureSkinAnnouncement.done.
       GET: async ({ request }) => {
+        const figureSkinAnnouncement = await figureSkinAnnouncementTick();
         // Public health is minimal. The drain/broadcast triggers and
         // wallet/balance diagnostics require the retry key — they were
         // unauthenticated (anyone could force payout sends + read the
-        // payout wallet balances/addresses).
+        // payout wallet balances/addresses). The skin announcement above
+        // is the one no-key auto-tick: it can only ever send its own
+        // deduped announcement, never payouts or diagnostics.
         if (!(await healthKeyOk(request)))
-          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION });
+          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, figureSkinAnnouncement });
         let frostBroadcast: unknown = null;
         try {
           const { db } = await import("@/lib/zro.functions");
@@ -156,7 +198,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         } catch { /* diagnostic only */ }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
-          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast,
+          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast, figureSkinAnnouncement,
           toncenterKeyConfigured: toncenterKey,
           botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
           payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
