@@ -32,6 +32,7 @@ import { Route as ApiPublicOfferContestCommunityEditRouteImport } from './routes
 import { Route as ApiPublicOfferProfitCommunityRouteImport } from './routes/api/public/offer/profit-community'
 import { Route as ApiPublicOfferShopBroadcastRouteImport } from './routes/api/public/offer/shop-broadcast'
 import { Route as ApiPublicOfferShopCommunityRouteImport } from './routes/api/public/offer/shop-community'
+import { Route as ApiPublicOfferSkinAnnounceRouteImport } from './routes/api/public/offer/skin-announce'
 import { Route as ApiPublicPayoutProofBackfillRouteImport } from './routes/api/public/payout/proof-backfill'
 import { Route as ApiPublicPayoutRetryRouteImport } from './routes/api/public/payout/retry'
 import { Route as ApiPublicZroBotRouteImport } from './routes/api/public/zro/bot'
@@ -158,6 +159,12 @@ const ApiPublicOfferShopCommunityRoute =
     path: '/api/public/offer/shop-community',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicOfferSkinAnnounceRoute =
+  ApiPublicOfferSkinAnnounceRouteImport.update({
+    id: '/api/public/offer/skin-announce',
+    path: '/api/public/offer/skin-announce',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPayoutProofBackfillRoute =
   ApiPublicPayoutProofBackfillRouteImport.update({
     id: '/api/public/payout/proof-backfill',
@@ -204,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
+  '/api/public/offer/skin-announce': typeof ApiPublicOfferSkinAnnounceRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
@@ -233,6 +241,7 @@ export interface FileRoutesByTo {
   '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
+  '/api/public/offer/skin-announce': typeof ApiPublicOfferSkinAnnounceRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
@@ -263,6 +272,7 @@ export interface FileRoutesById {
   '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
+  '/api/public/offer/skin-announce': typeof ApiPublicOfferSkinAnnounceRoute
   '/api/public/payout/proof-backfill': typeof ApiPublicPayoutProofBackfillRoute
   '/api/public/payout/retry': typeof ApiPublicPayoutRetryRoute
   '/api/public/zro/bot': typeof ApiPublicZroBotRoute
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/profit-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
+    | '/api/public/offer/skin-announce'
     | '/api/public/payout/proof-backfill'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/profit-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
+    | '/api/public/offer/skin-announce'
     | '/api/public/payout/proof-backfill'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
@@ -352,6 +364,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/profit-community'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
+    | '/api/public/offer/skin-announce'
     | '/api/public/payout/proof-backfill'
     | '/api/public/payout/retry'
     | '/api/public/zro/bot'
@@ -382,6 +395,7 @@ export interface RootRouteChildren {
   ApiPublicOfferProfitCommunityRoute: typeof ApiPublicOfferProfitCommunityRoute
   ApiPublicOfferShopBroadcastRoute: typeof ApiPublicOfferShopBroadcastRoute
   ApiPublicOfferShopCommunityRoute: typeof ApiPublicOfferShopCommunityRoute
+  ApiPublicOfferSkinAnnounceRoute: typeof ApiPublicOfferSkinAnnounceRoute
   ApiPublicPayoutProofBackfillRoute: typeof ApiPublicPayoutProofBackfillRoute
   ApiPublicPayoutRetryRoute: typeof ApiPublicPayoutRetryRoute
   ApiPublicZroBotRoute: typeof ApiPublicZroBotRoute
@@ -551,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOfferShopCommunityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/offer/skin-announce': {
+      id: '/api/public/offer/skin-announce'
+      path: '/api/public/offer/skin-announce'
+      fullPath: '/api/public/offer/skin-announce'
+      preLoaderRoute: typeof ApiPublicOfferSkinAnnounceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payout/proof-backfill': {
       id: '/api/public/payout/proof-backfill'
       path: '/api/public/payout/proof-backfill'
@@ -607,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOfferProfitCommunityRoute: ApiPublicOfferProfitCommunityRoute,
   ApiPublicOfferShopBroadcastRoute: ApiPublicOfferShopBroadcastRoute,
   ApiPublicOfferShopCommunityRoute: ApiPublicOfferShopCommunityRoute,
+  ApiPublicOfferSkinAnnounceRoute: ApiPublicOfferSkinAnnounceRoute,
   ApiPublicPayoutProofBackfillRoute: ApiPublicPayoutProofBackfillRoute,
   ApiPublicPayoutRetryRoute: ApiPublicPayoutRetryRoute,
   ApiPublicZroBotRoute: ApiPublicZroBotRoute,

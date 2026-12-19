@@ -36,3 +36,4 @@ use the editor.
 - English is the default language everywhere; Arabic/ru/fa only from explicit saved `nrg_lang`.
 - Bot token secret is `NRG_BOT_TOKEN`; bot username is `micaxabot` (@micaxabot). Channels come from `WITHDRAWALS_CHANNEL_ID` / `COMMUNITY_CHANNEL_ID` secrets (bot must be admin); no channel is hardcoded.
 - Secrets live in Lovable only, never in the repo. See README.md setup checklist.
+- Figure Skin Drop (2026-12-19): weekly exclusive COSMETIC figure skin, exactly 1.75 GRAM wallet payment (pay kind G, ref=week key e.g. 2026w51, current/previous week only), entitlement in nrg_figure_skins (`figgo-figure-skin.sql`, apply before publish/announce; loadFigureSkins self-heals grants). NO mining yield/NOT from skins. Announcement (community @adeyiio + broadcast all users, deduped claim-first) only via keyed POST /api/public/offer/skin-announce after publish+SQL, tick until done:true — never auto-send.

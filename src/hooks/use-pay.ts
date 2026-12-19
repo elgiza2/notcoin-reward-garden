@@ -6,7 +6,7 @@ import { zroPayConfirm } from "@/lib/zro.functions";
 import { NOT_PER_NATIVE } from "@/lib/nrg-economy";
 
 /** V = activation, S = mining server, T = task listing. Nothing else is sold. */
-export type PayKind = "V" | "S" | "T" | "F" | "Z" | "X" | "Y" | "C" | "K";
+export type PayKind = "V" | "S" | "T" | "F" | "Z" | "X" | "Y" | "C" | "K" | "G"; // G = weekly figure skin
 
 /**
  * Pays straight from the player's TON wallet and applies the purchase automatically

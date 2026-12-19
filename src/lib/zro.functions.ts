@@ -7,6 +7,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed } from "./cross-promo-tasks";
 import {
+  FIGURE_SKIN_PRICE_GRAM, FIGURE_SKIN_PRICE_NOT, figureSkinForWeek,
+  figureSkinRefSellable, figureSkinWeekFromRef,
+} from "./figure-skin";
+import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
   AD_MAX_PER_HOUR, AD_MAX_PER_DAY, AD_MIN_GAP_MS, INVITE_REWARD_NOT,
   ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT, GLOBAL_AUTO_PAYOUT_CAP_24H_NOT, WALLET_AUTO_PAYOUT_CAP_24H_NOT,
@@ -222,11 +226,47 @@ export async function notifyFrozenUser(sb: Sb, tg: number, freeze: FreezeState):
   } catch (e) { console.error("freeze notice failed", e); }
 }
 
+/** Figure Skin Drop entitlements (nrg_figure_skins, figgo-figure-skin.sql).
+ *  Cosmetic only — never touches mining rate or balances. Self-heals: a
+ *  verified kind-G payment whose grant insert was missed (e.g. SQL applied
+ *  after purchase) is granted here on next load. Pre-SQL, returns []. */
+export async function loadFigureSkins(sb: Sb, tg: number): Promise<string[]> {
+  try {
+    const [{ data: owned, error }, { data: pays }] = await Promise.all([
+      (sb as any).from("nrg_figure_skins").select("week_key").eq("tg_id", tg).limit(500),
+      sb.from("nrg_payments").select("memo,ref").eq("tg_id", tg).eq("kind", "G").limit(500),
+    ]);
+    if (error) return [];
+    const weeks = new Set<string>((owned ?? []).map((r: Row) => String(r.week_key)));
+    for (const pay of pays ?? []) {
+      const weekKey = figureSkinWeekFromRef(String(pay.ref ?? ""));
+      if (!weekKey || weeks.has(weekKey)) continue;
+      const ins = await (sb as any).from("nrg_figure_skins").upsert(
+        { tg_id: tg, week_key: weekKey, skin_id: figureSkinForWeek(weekKey).id, pay_memo: pay.memo, price_gram: FIGURE_SKIN_PRICE_GRAM },
+        { onConflict: "tg_id,week_key", ignoreDuplicates: true });
+      if (!ins.error) weeks.add(weekKey);
+    }
+    return [...weeks].sort();
+  } catch { return []; }
+}
+
+/** Grant this week's skin after verified on-chain payment (idempotent). */
+async function grantFigureSkin(sb: Sb, tg: number, memo: string, ref: string): Promise<void> {
+  const weekKey = figureSkinWeekFromRef(ref);
+  if (!weekKey) return;
+  const { error } = await (sb as any).from("nrg_figure_skins").upsert(
+    { tg_id: tg, week_key: weekKey, skin_id: figureSkinForWeek(weekKey).id, pay_memo: memo, price_gram: FIGURE_SKIN_PRICE_GRAM },
+    { onConflict: "tg_id,week_key", ignoreDuplicates: true });
+  // Pre-SQL the table is missing: loadFigureSkins self-heals after apply.
+  if (error) console.error("figure skin grant deferred", error.message);
+}
+
 async function dto(sb: Sb, r: Row) {
   const col = await loadCollection(sb, Number(r.tg_id));
   const luck = await loadLuck(sb, Number(r.tg_id));
   const freeze = await loadFreezeState(sb, Number(r.tg_id)).catch(() => null);
   const withdrawalsUsed24h = await countWithdrawals24h(sb, Number(r.tg_id)).catch(() => 0);
+  const skinsOwned = await loadFigureSkins(sb, Number(r.tg_id));
   const rate = collectionRate(col.counts);
   const hours = r.verified && r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
   return {
@@ -249,6 +289,7 @@ async function dto(sb: Sb, r: Row) {
     withdrawalsUsed24h,
     withdrawalsLimit24h: MAX_WITHDRAWALS_PER_24H,
     withdrawalsRemaining24h: Math.max(0, MAX_WITHDRAWALS_PER_24H - withdrawalsUsed24h),
+    skinsOwned,
     ...luck,
   };
 }
@@ -1347,6 +1388,10 @@ function payPrice(kind: string, ref: string): number {
   }
   if (kind === "V") return VERIFY_FEE_NOT;
   if (kind === "K" && ref === "verify") return CHARACTER_VERIFY_NOT; // 2 GRAM verification character (unfreeze)
+  if (kind === "G") { // weekly exclusive cosmetic figure skin, 1.75 GRAM
+    if (!figureSkinRefSellable(ref)) throw new Error("This skin drop has ended");
+    return FIGURE_SKIN_PRICE_NOT;
+  }
   if (kind === "T") return TASK_LISTING_NOT;
   if (kind === "S") { const t = SERVERS.find((x) => x.id === ref); if (t && t.priceNot > 0) return t.priceNot; }
   if (kind === "F") { const t = SERVERS[Number(ref)]; if (t && t.priceGram > 0) return Math.round(figureOfferGram(t, Date.now() <= Date.parse(SHOP_OFFER_END) + 86_400_000 ? Math.min(Date.now(), Date.parse(SHOP_OFFER_END) - 1) : Date.now()) * NOT_PER_NATIVE); }
@@ -1408,7 +1453,7 @@ async function notifyOwners(html: string) {
 export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((i: unknown) => v<{ memo: string }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
-    const m = /^NOT-([VSTFXYZCK])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
+    const m = /^NOT-([VSTFXYZCKG])-([a-z0-9]*)-(\d+)-([a-z0-9]{6,16})$/.exec(data.memo ?? "");
     if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
     const [, kind, ref] = m as unknown as [string, string, string];
     const amount = payPrice(kind, ref);
@@ -1422,6 +1467,7 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
         await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
       if (kind === "K")
         await sb.from("nrg_payments").insert({ memo: `${data.memo}-figure`, tg_id: row.tg_id, kind: "P", ref: String(CHARACTER_VERIFY_TIER), amount: 0 });
+      if (kind === "G") await grantFigureSkin(sb, Number(row.tg_id), data.memo, ref);
       let healed = row;
       const seenPrize = kind === "X" || kind === "Y"
         ? Number(String(seen.data.ref ?? "").split(":")[0]) || 0 : 0;
@@ -1449,8 +1495,9 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     // loadFreezeState reads to unfreeze the account.
     if (kind === "K")
       await sb.from("nrg_payments").insert({ memo: `${data.memo}-figure`, tg_id: row.tg_id, kind: "P", ref: String(CHARACTER_VERIFY_TIER), amount: 0 });
-    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : kind === "C" ? "contest-entry" : kind === "K" ? "character-verify" : "task-listing", amount, Number(row.tg_id), data.memo);
-    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing", C:"Contest entry", K:"Verification character (unfreeze)" };
+    if (kind === "G") await grantFigureSkin(sb, Number(row.tg_id), data.memo, ref);
+    await recordProfit(sb, kind === "V" ? "activation" : kind === "S" ? "server" : kind === "F" || kind === "Z" ? "figure-gram" : kind === "X" ? "premium-box" : kind === "Y" ? "paid-spin" : kind === "C" ? "contest-entry" : kind === "K" ? "character-verify" : kind === "G" ? "figure-skin" : "task-listing", amount, Number(row.tg_id), data.memo);
+    const LABEL: Record<string,string> = { V:"Verification", F:"Figure", Z:"Starter bundle", X:"Premium Box", Y:"Mega Spin", S:"Server", T:"Task listing", C:"Contest entry", K:"Verification character (unfreeze)", G:"Figure Skin Drop" };
     await notifyOwners(`💎 <b>FIGGO Mine payment</b>\n${LABEL[kind] ?? kind}${ref ? ` ${ref}` : ""} · <b>${+(amount / NOT_PER_NATIVE).toFixed(6)} GRAM (TON)</b>\n👤 ${row.username ? "@" + row.username : row.tg_id}`);
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {

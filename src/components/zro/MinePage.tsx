@@ -10,6 +10,7 @@ import { formatNot } from "@/lib/zro-format";
 import { BUNDLE_GRAM, CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, figureOfferGram, MERGE_COST, NOT_PER_NATIVE, RARITY, VERIFY_FEE_GRAM, VERIFY_FEE_NOT, SERVERS, SET_BONUS, shopOfferActive } from "@/lib/nrg-economy";
 import { zroBuyFigure, zroMerge, zroMiningClaim } from "@/lib/zro.functions";
 import { usePay } from "@/hooks/use-pay";
+import { currentFigureSkin, equippedFigureSkin, FIGURE_SKIN_PRICE_GRAM, FIGURE_SKIN_PRICE_NOT, figureSkinRef } from "@/lib/figure-skin";
 
 /** Home = collection + figure shop. Figures bought with GRAM only; NOT is withdrawal-only. */
 export default function MinePage() {
@@ -35,6 +36,9 @@ export default function MinePage() {
   const owned = counts.reduce((a, n) => a + n, 0);
   const bestIdx = Math.max(0, ...counts.map((n, i) => (n > 0 ? i : 0)));
   const best = SERVERS[bestIdx]!;
+  const drop = currentFigureSkin();
+  const skinOwned = (me?.skinsOwned ?? []).includes(drop.weekKey);
+  const equipped = equippedFigureSkin(me?.skinsOwned ?? []);
   const claim = async () => {
     setBusy(true);
     const r = await act(() => zroMiningClaim({ data: { initData: initData() } }));
@@ -55,16 +59,16 @@ export default function MinePage() {
   };
   return (
     <ZroPage>
-      <div className="figgo-card relative overflow-hidden rounded-[24px]" style={{ background: best.color }}>
+      <div className="figgo-card relative overflow-hidden rounded-[24px]" style={{ background: equipped ? `linear-gradient(160deg, ${equipped.skin.from}, ${equipped.skin.to})` : best.color }}>
         <img src={FAR_CROWD} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-40" />
         <div className="relative px-4 pt-4 text-center">
           <p dir="ltr" className="figgo-word text-[44px] leading-none">MY COLLECTION</p>
           <p dir="ltr" className="mt-2 font-display text-5xl font-black italic tabular-nums text-white [text-shadow:3px_3px_0_#0A0A0A]">
             <span className="inline-flex items-center gap-2"><img src={NOT_ICON} alt="NOT" className="h-10 w-10 rounded-full object-cover" />{formatNot(me?.not ?? 0)} <span className="text-2xl">NOT</span></span>
           </p>
-          <p className="figgo-chip mt-2 text-xs">{owned} figures · mining {me?.ratePerHour ?? 0} NOT/h · set bonus ×{me?.multiplier ?? 1}</p>
+          <p className="figgo-chip mt-2 text-xs">{owned} figures · mining {me?.ratePerHour ?? 0} NOT/h · set bonus ×{me?.multiplier ?? 1}{equipped ? ` · ${equipped.skin.name} skin` : ""}</p>
         </div>
-        <img src={SERVER_IMAGES[best.id]} alt={best.name} className="relative mx-auto block h-[200px] object-contain drop-shadow-[6px_6px_0_rgba(0,0,0,0.3)]" />
+        <img src={SERVER_IMAGES[best.id]} alt={best.name} className="relative mx-auto block h-[200px] object-contain" style={{ filter: equipped ? `${equipped.skin.filter} drop-shadow(0 0 22px ${equipped.skin.glow})` : undefined }} />
       </div>
       <div className="surface flex flex-col gap-3 rounded-[28px] p-5 text-center">
         <p className="text-xs text-muted-foreground">NOT mined by your collection, ready to collect</p>
@@ -131,6 +135,18 @@ export default function MinePage() {
         </div>
       </Section>
       <Section title="Buy figures">
+        <div className="mb-3 flex items-center gap-3">
+          <img src={SERVER_IMAGES[best.id]} alt="" className="h-14 w-14 shrink-0 rounded-full object-contain p-1" style={{ background: `linear-gradient(160deg, ${drop.skin.from}, ${drop.skin.to})`, filter: `${drop.skin.filter} drop-shadow(0 0 10px ${drop.skin.glow})` }} />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-sm font-extrabold">Weekly skin: {drop.skin.name}</p>
+            <p className="text-xs text-muted-foreground">Exclusive this week only, yours forever. Cosmetic only.</p>
+          </div>
+          <button type="button" disabled={busy || payer.busy || skinOwned}
+            onClick={() => (payer.connected ? payer.pay("G", FIGURE_SKIN_PRICE_NOT, figureSkinRef(drop.weekKey)) : payer.connect())}
+            className="pressable flex shrink-0 items-center gap-1 rounded-full bg-black px-4 py-2.5 font-display text-sm font-extrabold text-[#FFD60A] disabled:opacity-70">
+            {skinOwned ? "Owned" : payer.connected ? <>{FIGURE_SKIN_PRICE_GRAM} <img src={GRAM_ICON} alt="GRAM" className="h-4 w-4 rounded-full" /> GRAM</> : "Connect wallet"}
+          </button>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           {SERVERS.map((sv, i) => {
             const n = counts[i] ?? 0;
