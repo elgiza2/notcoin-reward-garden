@@ -1,5 +1,12 @@
 // Translations keyed by the Arabic source text.
 const DICT: Record<string, { en: string; ru: string; fa: string }> = {
+ "وصلت لحد السحب: مرتين كل 24 ساعة بس. استنى لحد ما يعدي 24 ساعة على أول سحب.": { "en": "Withdrawal limit reached: max 2 withdrawals per 24 hours. Wait until 24 hours pass from your first withdrawal.", "ru": "Withdrawal limit reached: max 2 withdrawals per 24 hours.", "fa": "Withdrawal limit reached: max 2 withdrawals per 24 hours." },
+ "مش مسموح تغيير رابط المهمة": { "en": "Changing a task link is not allowed", "ru": "Changing a task link is not allowed", "fa": "Changing a task link is not allowed" },
+ "استنى شوية بين الإعلانات": { "en": "Wait a bit between ads", "ru": "Wait a bit between ads", "fa": "Wait a bit between ads" },
+ "وصلت لحد الإعلانات النهاردة، كمل بكرة": { "en": "You've hit today's ad limit, continue tomorrow", "ru": "You've hit today's ad limit, continue tomorrow", "fa": "You've hit today's ad limit, continue tomorrow" },
+ "مراجعة مالك/أدمن: اشتباه احتيال — لا يُرسل تلقائيًا": { "en": "Owner/admin review: suspected fraud — never auto-sent", "ru": "Owner/admin review: suspected fraud — never auto-sent", "fa": "Owner/admin review: suspected fraud — never auto-sent" },
+ "عندك مهمة نشطة بالفعل": { "en": "You already have an active task", "ru": "You already have an active task", "fa": "You already have an active task" },
+ "الرابط ده موجود بالفعل": { "en": "This link already exists", "ru": "This link already exists", "fa": "This link already exists" },
  "افتح تطبيق Bo الأول وبعدين اضغط تحقق": { "en": "Open the Bo app first, then tap Verify", "ru": "Open the Bo app first, then tap Verify", "fa": "Open the Bo app first, then tap Verify" },
  "<b>أهلًا بيك في FIGGO Mine</b>": { "en": "<b>Welcome to FIGGO Mine</b>", "ru": "<b>Welcome to FIGGO Mine</b>", "fa": "<b>Welcome to FIGGO Mine</b>" },
  "عدّن NOT من داخل تليجرام، واجمع الشخصيات وافتح الصناديق وشارك في مسابقات الـ14 يوم.": { "en": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests.", "ru": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests.", "fa": "Mine NOT inside Telegram, collect figures, open boxes and join the 14-day contests." },

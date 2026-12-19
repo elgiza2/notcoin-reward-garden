@@ -11,6 +11,21 @@ const APP_URL = SITE;
 const E = { gem: "5449699825106829662", rocket: "5451622273943358160", wallet: "5449659783126730639", star: "5429523378715254219" };
 const em = (id: string, fb: string) => `<tg-emoji emoji-id="${id}">${fb}</tg-emoji>`;
 
+/** Keyed diagnostics/actions on GET health: same key as payout retry. */
+async function healthKeyOk(request: Request): Promise<boolean> {
+  const given = request.headers.get("x-retry-key") ?? "";
+  const envKey = process.env["PAYOUT_RETRY_KEY"];
+  if (envKey && given.length === envKey.length && given === envKey) return true;
+  const token = process.env["NRG_BOT_TOKEN"]?.trim();
+  if (!token || !given) return false;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`nrg-payout-retry:${token}`));
+  const expected = [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  let diff = expected.length ^ given.length;
+  for (let i = 0; i < Math.max(expected.length, given.length); i++)
+    diff |= (expected.charCodeAt(i) || 0) ^ (given.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
 async function webhookSecret(token: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`nrg-webhook:${token}`));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -61,7 +76,13 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       // after publish starts the one-time Frost blast, each eligible hit
       // sends the next paced chunk (claim-first dedupe, nobody twice),
       // until frostBroadcast.done — keep hitting until done:true.
-      GET: async () => {
+      GET: async ({ request }) => {
+        // Public health is minimal. The drain/broadcast triggers and
+        // wallet/balance diagnostics require the retry key — they were
+        // unauthenticated (anyone could force payout sends + read the
+        // payout wallet balances/addresses).
+        if (!(await healthKeyOk(request)))
+          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION });
         let frostBroadcast: unknown = null;
         try {
           const { db } = await import("@/lib/zro.functions");
@@ -145,8 +166,13 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       POST: async ({ request }) => {
         const token = process.env["NRG_BOT_TOKEN"];
         if (!token) return new Response("not configured", { status: 500 });
-        if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== (await webhookSecret(token))) {
-          return new Response("Unauthorized", { status: 401 });
+        {
+          const given = request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
+          const expected = await webhookSecret(token);
+          let diff = expected.length ^ given.length;
+          for (let i = 0; i < Math.max(expected.length, given.length); i++)
+            diff |= (expected.charCodeAt(i) || 0) ^ (given.charCodeAt(i) || 0);
+          if (diff !== 0) return new Response("Unauthorized", { status: 401 });
         }
         const update = (await request.json()) as any;
         const msg = update?.message;
@@ -161,23 +187,13 @@ export const Route = createFileRoute("/api/public/zro/bot")({
           const { data: exists } = await supabaseAdmin.from("nrg_users").select("tg_id").eq("tg_id", from.id).maybeSingle();
           if (!exists) {
             const refBy = ref && ref !== from.id ? ref : null;
-            const ins = await supabaseAdmin.from("nrg_users").insert({
+            await supabaseAdmin.from("nrg_users").insert({
               tg_id: from.id, username: from.username ?? null, first_name: from.first_name ?? null, ref_by: refBy,
             });
-            // Invite reward (+1 NOT) is paid on join, exactly once: only the
-            // insert that actually creates the row pays it. (Bot-first joins
-            // used to skip this — loadUser only pays for app-first joins.)
-            if (!ins.error && refBy) {
-              const { INVITE_REWARD_NOT, round } = await import("@/lib/nrg-economy");
-              for (let attempt = 0; attempt < 4; attempt++) {
-                const { data: inv } = await supabaseAdmin.from("nrg_users").select("gram").eq("tg_id", refBy).maybeSingle();
-                if (!inv) break;
-                const { data: done } = await supabaseAdmin.from("nrg_users")
-                  .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
-                  .eq("tg_id", refBy).eq("gram", inv.gram).select("tg_id");
-                if (done?.length) break;
-              }
-            }
+            // NO invite reward on join (emergency 2026-12-19): paying +1
+            // NOT per bot /start made fake-account referral farming free.
+            // The reward pays once, only when the invitee pays the 0.05
+            // GRAM verification (zroPayConfirm kind V, ledger-claimed).
           }
         } catch (e) { console.error("figgo bot join record failed", e); }
 

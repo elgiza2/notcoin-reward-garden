@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "@/lib/notify";
 import ZroPage, { Section } from "./ZroPage";
@@ -16,6 +16,20 @@ export default function MinePage() {
   const { me, set } = useZro();
   const [busy, setBusy] = useState(false);
   const payer = usePay();
+  // Verification gate is a dismissible card, never a wall: the app stays
+  // fully browsable unverified (earning/withdrawals are gated server-side).
+  // Dismissing hides it until the next UTC day.
+  const [verifyDismissed, setVerifyDismissed] = useState(true);
+  useEffect(() => {
+    try {
+      setVerifyDismissed(
+        localStorage.getItem("figgo_verify_dismissed") === new Date().toISOString().slice(0, 10));
+    } catch { setVerifyDismissed(false); }
+  }, []);
+  const dismissVerify = () => {
+    setVerifyDismissed(true);
+    try { localStorage.setItem("figgo_verify_dismissed", new Date().toISOString().slice(0, 10)); } catch {}
+  };
   const pending = usePendingMined(me);
   const counts = me?.collection ?? SERVERS.map(() => 0);
   const owned = counts.reduce((a, n) => a + n, 0);
@@ -76,8 +90,12 @@ export default function MinePage() {
           </button>
         </div>
       )}
-      {me && !me.verified && (
-        <div className="figgo-card rounded-[24px] bg-black p-4 text-center">
+      {me && !me.verified && !verifyDismissed && (
+        <div className="figgo-card relative rounded-[24px] bg-black p-4 text-center">
+          <button type="button" aria-label="Dismiss" onClick={dismissVerify}
+            className="pressable absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-base font-extrabold text-white">
+            ×
+          </button>
           <p dir="ltr" className="figgo-word text-[32px]">VERIFY TO EARN</p>
           <p className="text-sm font-bold text-white">Pay the one-time {VERIFY_FEE_GRAM} GRAM verification fee to unlock mining, ads, tasks, boxes and withdrawals.</p>
           <button type="button" disabled={payer.busy}

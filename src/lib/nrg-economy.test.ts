@@ -45,14 +45,23 @@ describe("auto-send under 20 NOT; admin review at 20+ (Hamza 2026-12-17)", () =>
     const w = (h: number, amount = 19, status = "paid") => ({ amount, status, created_at: new Date(t0 + h * 3_600_000).toISOString() });
     expect(CHARACTER_VERIFY_GRAM).toBe(2);
     expect(CHARACTER_VERIFY_NOT).toBe(14_400);
-    expect(repeatedNearThresholdFreeze([w(0), w(1)]).frozen).toBe(false);
-    expect(repeatedNearThresholdFreeze([w(0), w(1), w(2), w(3)]).frozen).toBe(true); // the reported 19 x4
+    // Emergency 2026-12-19: second 19 already freezes (was third).
+    expect(repeatedNearThresholdFreeze([w(0)]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0), w(1)]).frozen).toBe(true);
+    expect(repeatedNearThresholdFreeze([w(0), w(1), w(2), w(3), w(4)]).frozen).toBe(true); // the reported 19 x5
     expect(repeatedNearThresholdFreeze([w(0), w(1), w(2)], [{ amount: CHARACTER_VERIFY_NOT, created_at: new Date(t0 + 4 * 3_600_000).toISOString() }]).frozen).toBe(false);
     // A purchase before the abuse does not excuse a fresh repeat.
     expect(repeatedNearThresholdFreeze([w(5), w(6), w(7)], [{ amount: CHARACTER_VERIFY_NOT, created_at: new Date(t0 + 4 * 3_600_000).toISOString() }]).frozen).toBe(true);
-    expect(repeatedNearThresholdFreeze([w(0, 17.999), w(1), w(2)]).frozen).toBe(false);
-    expect(repeatedNearThresholdFreeze([w(0), w(1), w(2, 19, "rejected")]).frozen).toBe(false);
-    expect(repeatedNearThresholdFreeze([w(0), w(13), w(25)]).frozen).toBe(false); // spread over >24h
+    // 17.999 + 19 + 19: the two 19s freeze; rejected rows never count.
+    expect(repeatedNearThresholdFreeze([w(0, 17.999), w(1), w(2)]).frozen).toBe(true);
+    expect(repeatedNearThresholdFreeze([w(0), w(1, 19, "rejected")]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0), w(25)]).frozen).toBe(false); // spread over >24h
+    // Splitting under the threshold: 7+7+7 in 24h freezes; 7+7 does not.
+    expect(repeatedNearThresholdFreeze([w(0, 7), w(1, 7)]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0, 7), w(1, 7), w(2, 7)]).frozen).toBe(true);
+    // Repeat probing: 5 requests of any size in 24h freeze.
+    expect(repeatedNearThresholdFreeze([w(0, 1), w(1, 1), w(2, 1), w(3, 1)]).frozen).toBe(false);
+    expect(repeatedNearThresholdFreeze([w(0, 1), w(1, 1), w(2, 1), w(3, 1), w(4, 1)]).frozen).toBe(true);
   });
   it("never sends invalid amounts, even with owner override", () => {
     expect(isAutoSendWithdrawal(0)).toBe(false);
@@ -150,7 +159,7 @@ describe("ad milestone", () => {
     expect(AD_MILESTONE_ADS).toBe(1000);
     expect(AD_MILESTONE_NOT).toBe(50);
     // No gap between ad tasks; hourly click-verified cap stays.
-    expect(AD_MAX_PER_HOUR).toBe(200);
+    expect(AD_MAX_PER_HOUR).toBe(30); // emergency throttle 2026-12-19
     // Sponsored ad tasks pay the same flat reward as normal tasks.
     expect(TASK_REWARD_NOT).toBe(0.5);
     expect(milestoneProgress(999)).toBe(999);

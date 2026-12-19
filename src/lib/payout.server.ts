@@ -79,7 +79,10 @@ export async function payoutWalletInfo() {
     hash (hex) so the wallet history can link to tonviewer. Throws when the
     secret is missing/invalid, the payout wallet is underfunded, or the send
     cannot be confirmed. */
-export async function sendNotPayout(address: string, amountNot: number): Promise<string> {
+/** `reserveNot`: automatic sends stop (throw, row stays pending) when
+ *  they would take the payout wallet below this NOT reserve — pool-low
+ *  drain protection. Owner approve/send passes 0. */
+export async function sendNotPayout(address: string, amountNot: number, reserveNot = 0): Promise<string> {
   const words = (process.env["PAYOUT_WALLET_MNEMONIC"] ?? "").trim().split(/\s+/).filter(Boolean);
   const key = await derivePayoutKey(words);
   const neededNot = BigInt(Math.round(amountNot * 1e9)); const neededGas = toNano("0.012");
@@ -105,13 +108,17 @@ export async function sendNotPayout(address: string, amountNot: number): Promise
     }
     seen.push(`${version} ${wallet.address.toString()} = ${Number(notBal) / 1e9} NOT, ${Number(balance) / 1e9} native`);
     const cand = { version, wallet, balance, notBal, jettonWallet };
-    if (notBal >= neededNot && balance >= neededGas) { chosen = cand; break; }
+    if (notBal >= neededNot + BigInt(Math.round(Math.max(0, reserveNot) * 1e9)) && balance >= neededGas) { chosen = cand; break; }
     if (!chosen || notBal > chosen.notBal) chosen = cand;
   }
   if (!readable) throw new Error(`cannot read payout wallet balances (providers rate-limited?): ${seen.join("; ")}`);
   if (!chosen || chosen.notBal < neededNot || chosen.balance < neededGas) {
     cachedVersion = null; // re-detect next time; funding may land on the other version
     throw new Error(`payout wallet underfunded (${key.scheme}): ${seen.join("; ")}; needs ${amountNot} NOT + 0.012 native gas`);
+  }
+  if (reserveNot > 0 && chosen.notBal < neededNot + BigInt(Math.round(reserveNot * 1e9))) {
+    throw new Error(
+      `held: payout pool low — wallet has ${Number(chosen.notBal) / 1e9} NOT, auto-send of ${amountNot} NOT would breach the ${reserveNot} NOT reserve; auto-send stopped until funded or an owner approves in /101`);
   }
   cachedVersion = chosen.version;
   const from = chosen.wallet.address.toString();

@@ -59,8 +59,8 @@ describe("verifyUser deep Telegram simulation", () => {
     expect(ref).toBeNull();
   });
 
-  it("rejects expired session (>24h) and future auth_date", async () => {
-    const old = sign({ ...base(), auth_date: String(Math.floor(Date.now() / 1000) - 90_000) });
+  it("rejects expired session (>12h) and future auth_date", async () => {
+    const old = sign({ ...base(), auth_date: String(Math.floor(Date.now() / 1000) - 50_000) });
     await expect(verifyUser(old)).rejects.toThrow("session expired");
     const future = sign({ ...base(), auth_date: String(Math.floor(Date.now() / 1000) + 3600) });
     await expect(verifyUser(future)).rejects.toThrow("session expired");
@@ -79,5 +79,12 @@ describe("verifyUser deep Telegram simulation", () => {
     await expect(verifyUser(new URLSearchParams(base()).toString())).rejects.toThrow("invalid telegram data");
     const noId = sign({ ...base(), user: JSON.stringify({ first_name: "X" }) });
     await expect(verifyUser(noId)).rejects.toThrow("invalid telegram data");
+  });
+});
+
+describe("preview player gate", () => {
+  it("empty initData never yields the preview player without explicit opt-in", async () => {
+    delete process.env["FIGGO_ALLOW_PREVIEW_PLAYER"];
+    await expect(verifyUser("")).rejects.toThrow();
   });
 });

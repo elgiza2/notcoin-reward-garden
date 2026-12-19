@@ -255,12 +255,27 @@ export async function chainSendBoc(bocBase64: string): Promise<void> {
   if (!toncenterApiKey()) attempts.unshift(attempts.splice(1, 1)[0]); // v3 first keyless
   const live = attempts.filter(([name]) => !providerCooling(name));
   const deadline = Date.now() + 20_000;
+  let ambiguous = false;
   for (const [name, fn] of live.length ? live : attempts) {
-    if (Date.now() > deadline) { errors.push("deadline 20s"); break; }
+    if (Date.now() > deadline) { errors.push("deadline 20s"); ambiguous = true; break; }
     try { await fn(); return; }
-    catch (e) { noteProviderError(name, e); errors.push(`${name}: ${e instanceof Error ? e.message : e}`); }
+    catch (e) {
+      noteProviderError(name, e);
+      const msg = e instanceof Error ? e.message : String(e);
+      // Timeout/network/502-504 after submission: the message may have
+      // been accepted. That outcome is ambiguous — retrying with a fresh
+      // seqno would double-pay, so callers must park the row for owner
+      // on-chain verification instead of auto-retrying.
+      if (/timeout|timed out|abort|fetch failed|network|socket|econnreset|-> 50[234]\b/i.test(msg))
+        ambiguous = true;
+      errors.push(`${name}: ${msg}`);
+    }
   }
-  throw new Error(`payout broadcast failed (${errors.join("; ")})`);
+  const err = new Error(
+    `${ambiguous ? "ambiguous broadcast" : "payout broadcast failed"} (${errors.join("; ")})`,
+  ) as Error & { ambiguousBroadcast?: boolean };
+  err.ambiguousBroadcast = ambiguous;
+  throw err;
 }
 
 export type ChainEvent = {

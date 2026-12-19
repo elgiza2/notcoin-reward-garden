@@ -1,5 +1,5 @@
 // Keyed payout retry: drains pending withdrawals UNDER 20 NOT (oldest
-// first, pre-existing rows included; wallet balance only, no pool gate)
+// first, pre-existing rows included; emergency caps/pool/reserve apply)
 // and returns the exact result, so we can trigger + verify real payouts
 // ourselves after publish (Hamza 2026-12-15: «جرب تسحب الاول واتأكد بنفسك»).
 // Pending 20+ NOT rows are marked owner/admin-review holds and are NEVER

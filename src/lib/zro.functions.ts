@@ -8,7 +8,11 @@ import { proofUser, withdrawalProofText } from "./withdrawal-proof";
 import { CROSS_PROMO_TASKS, chatMemberFallbackAllowed } from "./cross-promo-tasks";
 import {
   AD_MILESTONE_ADS, AD_MILESTONE_NOT, CONTEST_DAYS, milestoneProgress, SERVERS,
-  AD_MAX_PER_HOUR, INVITE_REWARD_NOT, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
+  AD_MAX_PER_HOUR, AD_MAX_PER_DAY, AD_MIN_GAP_MS, INVITE_REWARD_NOT,
+  ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT, GLOBAL_AUTO_PAYOUT_CAP_24H_NOT, WALLET_AUTO_PAYOUT_CAP_24H_NOT,
+  PAYOUT_WALLET_RESERVE_NOT, AUTO_PAYOUT_WINDOW_MS, autoPayoutCapDecision,
+  MAX_WITHDRAWALS_PER_24H, MAX_WITHDRAWALS_REASON_AR, MAX_WITHDRAWALS_HOLD_REASON,
+  WITHDRAWAL_COUNTED_STATUSES, WITHDRAWAL_COUNT_WINDOW_MS, OFFER_START, OFFER_END, offerActive, offerClaimTier, PAYOUT_FEE_NOT, TASK_LISTING_NOT, TASK_REWARD_NOT, VERIFY_FEE_NOT, contestPrize, contestShare,
   ADMIN_REVIEW_HOLD_REASON, ADMIN_REVIEW_REASON_AR, AUTO_SEND_THRESHOLD_NOT,
   CONSECUTIVE_REVIEW_HOLD_REASON, CONSECUTIVE_REVIEW_REASON_AR, CONSECUTIVE_WITHDRAWAL_WINDOW_MS,
   CHARACTER_VERIFY_GRAM, CHARACTER_VERIFY_NOT, CHARACTER_VERIFY_TIER, FREEZE_HOLD_REASON, FREEZE_REASON_AR, repeatedNearThresholdFreeze, type FreezeState,
@@ -29,8 +33,12 @@ async function hmac(key: BufferSource, msg: string) {
 export async function verifyUser(initData: string): Promise<{ user: TgUser; ref: number | null }> {
   const token = process.env["NRG_BOT_TOKEN"]?.trim();
   if (!initData) {
-    // Browser preview only (outside Telegram): a fixed test player. Never in the published app.
-    if (process.env["NODE_ENV"] !== "production") return { user: { id: PREVIEW_PLAYER_ID, first_name: "Player" }, ref: null };
+    // Browser preview only (outside Telegram): a fixed test player, and
+    // ONLY with an explicit opt-in secret. A non-production deploy with
+    // real DB secrets must never hand every visitor this account (it was
+    // also full owner in /101) just because NODE_ENV was not "production".
+    if (process.env["NODE_ENV"] !== "production" && process.env["FIGGO_ALLOW_PREVIEW_PLAYER"] === "1")
+      return { user: { id: PREVIEW_PLAYER_ID, first_name: "Player" }, ref: null };
     throw new Error("افتح التطبيق من تيليجرام");
   }
   if (!token) throw new Error("bot token missing");
@@ -50,7 +58,8 @@ export async function verifyUser(initData: string): Promise<{ user: TgUser; ref:
   const secret = await hmac(new TextEncoder().encode("WebAppData"), token);
   const hex = async (msg: string) => [...(await hmac(secret, msg))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const sigs = checkWith === checkWithout ? [await hex(checkWith)] : [await hex(checkWith), await hex(checkWithout)];
-  // Constant-time compare; replay window 24h, no future auth_date.
+  // Constant-time compare; replay window 12h (matches the client cache),
+  // no future auth_date. Stolen initData is a bearer credential until then.
   const matches = sigs.some((sig) => {
     let diff = sig.length ^ hash.length;
     for (let i = 0; i < Math.max(sig.length, hash.length); i++) diff |= (sig.charCodeAt(i) || 0) ^ (hash.charCodeAt(i) || 0);
@@ -59,7 +68,7 @@ export async function verifyUser(initData: string): Promise<{ user: TgUser; ref:
   if (!matches) throw new Error("invalid telegram data");
   const authDate = Number(params.get("auth_date") ?? 0);
   const age = Date.now() / 1000 - authDate;
-  if (!authDate || age > 86400 || age < -300) throw new Error("session expired");
+  if (!authDate || age > 43200 || age < -300) throw new Error("session expired");
   const user = JSON.parse(params.get("user") ?? "{}") as TgUser;
   if (!Number.isSafeInteger(user.id) || user.id <= 0) throw new Error("invalid telegram data");
   const sp = params.get("start_param") ?? "";
@@ -136,14 +145,18 @@ type Sb = Awaited<ReturnType<typeof db>>;
  *  shop purchase (ref=tier idx), kind M = merge (consumes 3, adds 1 next). */
 export async function loadCollection(sb: Sb, tg: number) {
   const { data, error } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
-    .eq("tg_id", tg).in("kind", ["B", "M", "P"]);
+    .eq("tg_id", tg).in("kind", ["B", "M", "P"])
+    .order("created_at", { ascending: true }).limit(10000);
   if (error) throw new Error(error.message);
   const counts = FIGURES.map(() => 0);
   let dailyBox = true; const today = new Date().toISOString().slice(0, 10);
   for (const r of data ?? []) {
     const i = Number(r.ref);
     if ((r.kind === "B" || r.kind === "P") && counts[i] !== undefined) counts[i]++;
-    if (r.kind === "M" && counts[i] !== undefined && counts[i + 1] !== undefined) { counts[i] -= MERGE_COST; counts[i + 1]++; }
+    // A merge row only counts if the copies existed at that point in
+    // time. Duplicate/racing merge rows (same 3 copies merged twice)
+    // are ignored instead of minting extra next-tier figures.
+    if (r.kind === "M" && counts[i] !== undefined && counts[i + 1] !== undefined && counts[i]! >= MERGE_COST) { counts[i] -= MERGE_COST; counts[i + 1]++; }
     if (String(r.memo).startsWith("BOX-D-") && String(r.created_at).slice(0, 10) === today) dailyBox = false;
   }
   return { counts: counts.map((n) => Math.max(0, n)), dailyBox, boxes: (data ?? []).filter((r: Row) => r.kind === "B").length };
@@ -155,8 +168,11 @@ const utcDay = () => new Date().toISOString().slice(0, 10);
  *  (ref = streak length reached). Deterministic memos make daily claims
  *  idempotent even under parallel taps. */
 export async function loadLuck(sb: Sb, tg: number) {
+  // Daily-spin/streak rows only: a limit over ALL spin rows let >60 ad
+  // spins push today's daily row out of the window and re-arm the free spin.
   const { data, error } = await sb.from("nrg_payments").select("kind,ref,memo,created_at")
-    .eq("tg_id", tg).in("kind", ["W", "D"]).order("created_at", { ascending: false }).limit(60);
+    .eq("tg_id", tg).or(`memo.like.SPIN-D-${tg}-%,memo.like.STREAK-${tg}-%`)
+    .order("created_at", { ascending: false }).limit(60);
   if (error) throw new Error(error.message);
   const today = utcDay();
   let dailySpin = true, lastStreakDay: string | null = null, streak = 0;
@@ -210,6 +226,7 @@ async function dto(sb: Sb, r: Row) {
   const col = await loadCollection(sb, Number(r.tg_id));
   const luck = await loadLuck(sb, Number(r.tg_id));
   const freeze = await loadFreezeState(sb, Number(r.tg_id)).catch(() => null);
+  const withdrawalsUsed24h = await countWithdrawals24h(sb, Number(r.tg_id)).catch(() => 0);
   const rate = collectionRate(col.counts);
   const hours = r.verified && r.mining_from ? Math.min(24, Math.max(0, (Date.now() - new Date(r.mining_from).getTime()) / 3_600_000)) : 0;
   return {
@@ -229,6 +246,9 @@ async function dto(sb: Sb, r: Row) {
     adMilestone100: milestone100Progress(Number(r.ads_watched ?? 0)),
     accountFrozen: !!freeze?.frozen,
     freezeRequiredGram: CHARACTER_VERIFY_GRAM,
+    withdrawalsUsed24h,
+    withdrawalsLimit24h: MAX_WITHDRAWALS_PER_24H,
+    withdrawalsRemaining24h: Math.max(0, MAX_WITHDRAWALS_PER_24H - withdrawalsUsed24h),
     ...luck,
   };
 }
@@ -261,13 +281,19 @@ export async function recordProfit(sb: Sb, source: string, amount: number, tg: n
 /** Ledger source for network fees spent on payout sends (charged to the
     pool once per actual send, memo `payout-fee:<withdrawal id>`). */
 export const PAYOUT_FEE_SOURCE = "payout_fee";
+/** Ledger rows that are claims/reservations, never profit. */
+export const NON_PROFIT_SOURCES = new Set([
+  PAYOUT_FEE_SOURCE, "auto-payout", "ad-credit", "freeze-notice", "proof-posted",
+  "invite-reward", "prize-credit", "task-claim",
+]);
 
 export async function loadPool(sb: Sb): Promise<PoolState> {
   const [{ data: profit }, { data: outs }] = await Promise.all([
-    tbl(sb, "nrg_profit_ledger").select("source,amount_gram"),
-    sb.from("nrg_withdrawals").select("amount,status,coin"),
+    tbl(sb, "nrg_profit_ledger").select("source,amount_gram").limit(100000),
+    sb.from("nrg_withdrawals").select("amount,status,coin").limit(100000),
   ]);
-  const total = (profit ?? []).filter((r: Row) => r.source !== PAYOUT_FEE_SOURCE)
+  // Ledger claim/reservation rows are not profit (see NON_PROFIT_SOURCES).
+  const total = (profit ?? []).filter((r: Row) => !NON_PROFIT_SOURCES.has(String(r.source)))
     .reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
   const fees = (profit ?? []).filter((r: Row) => r.source === PAYOUT_FEE_SOURCE)
     .reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
@@ -283,14 +309,14 @@ async function contestScores(sb: Sb, kind: ContestKind, starts: string, ends: st
   const score = new Map<number, number>();
   if (kind === "invites") {
     const { data: pays } = await sb.from("nrg_payments").select("tg_id")
-      .eq("kind", "V").gte("created_at", starts).lt("created_at", ends);
+      .eq("kind", "V").gte("created_at", starts).lt("created_at", ends).limit(100000);
     const ids = [...new Set((pays ?? []).map((r: Row) => Number(r.tg_id)))];
     const { data: users } = ids.length
       ? await sb.from("nrg_users").select("tg_id,ref_by").in("tg_id", ids).not("ref_by", "is", null) : { data: [] };
     for (const u of users ?? []) { const id = Number(u.ref_by); if (id) score.set(id, (score.get(id) ?? 0) + 1); }
     return [...score.entries()].map(([tg, n]) => ({ tg, score: n })).sort((a, b) => b.score - a.score);
   }
-  const rows = (await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true).gte("created_at", starts).lt("created_at", ends)).data;
+  const rows = (await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true).gte("created_at", starts).lt("created_at", ends).limit(100000)).data;
   for (const r of rows ?? []) {
     const id = Number(r.tg_id);
     if (id) score.set(id, (score.get(id) ?? 0) + 1);
@@ -299,8 +325,9 @@ async function contestScores(sb: Sb, kind: ContestKind, starts: string, ends: st
 }
 
 async function periodProfit(sb: Sb, starts: string, ends: string) {
-  const { data } = await tbl(sb, "nrg_profit_ledger").select("amount_gram").neq("source", PAYOUT_FEE_SOURCE).gte("created_at", starts).lt("created_at", ends);
-  return (data ?? []).reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
+  const { data } = await tbl(sb, "nrg_profit_ledger").select("source,amount_gram").gte("created_at", starts).lt("created_at", ends).limit(100000);
+  return (data ?? []).filter((r: Row) => !NON_PROFIT_SOURCES.has(String(r.source)))
+    .reduce((a: number, r: Row) => a + Number(r.amount_gram), 0);
 }
 
 /**
@@ -318,7 +345,7 @@ async function paidContestBoard(sb: Sb) {
   const ids = new Set(entrants.map((e: Row) => Number(e.tg_id)));
   const { data: ads } = ids.size
     ? await tbl(sb, "nrg_ad_views").select("tg_id").eq("clicked", true)
-        .gte("created_at", PAID_CONTEST_START).lt("created_at", PAID_CONTEST_END)
+        .gte("created_at", PAID_CONTEST_START).lt("created_at", PAID_CONTEST_END).limit(100000)
     : { data: [] };
   const score = new Map<number, number>();
   for (const r of ads ?? []) { const id = Number(r.tg_id); if (ids.has(id)) score.set(id, (score.get(id) ?? 0) + 1); }
@@ -432,15 +459,40 @@ export const zroAd = createServerFn({ method: "POST" }).inputValidator((i: unkno
   });
 
 
-/** Shared click-verified ad gate + credit: no wait/gap between ads or
- *  ad tasks (Hamza 2026-12-17), hourly cap, lifetime counter, milestone
- *  rewards (100/1000). Every ad-gated feature (tasks, boxes, spin, lucky)
- *  goes through here. Returns the saved row and milestone NOT paid. */
+/** Shared ad gate + credit. `clicked` is client-reported (AdsGram has no
+ *  server callback wired here), so the server-side bounds are the real
+ *  anti-farm protection (emergency 2026-12-19): one credit per 20s bucket
+ *  per account (unique ledger claim, race-proof), 30/hour, 100/day.
+ *  The ad_view row is written BEFORE crediting and removed if a cap
+ *  rejects it, so parallel calls count each other instead of all passing
+ *  a stale count check. Every ad-gated feature goes through here. */
 async function creditAd(sb: Sb, row: Row, purpose: string, clicked?: boolean, extraNot = 0) {
   if (!clicked) throw new Error("اضغط على الإعلان نفسه عشان تاخد المكافأة");
-  const { count } = await tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true })
-    .eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
-  if ((count ?? 0) >= AD_MAX_PER_HOUR) throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
+  const bucket = Math.floor(Date.now() / AD_MIN_GAP_MS);
+  const claim = await tbl(sb, "nrg_profit_ledger").insert({
+    source: "ad-credit", amount_gram: 0, tg_id: row.tg_id,
+    memo: `ad-credit:${row.tg_id}:${bucket}`,
+  });
+  if (claim.error) throw new Error("استنى شوية بين الإعلانات");
+  const view = await tbl(sb, "nrg_ad_views")
+    .insert({ tg_id: row.tg_id, purpose, clicked: true }).select("id").single();
+  const rollback = async () => {
+    if (view.data?.id) await tbl(sb, "nrg_ad_views").delete().eq("id", view.data.id);
+    await tbl(sb, "nrg_profit_ledger").delete().eq("memo", `ad-credit:${row.tg_id}:${bucket}`);
+  };
+  if (view.error) { await rollback(); throw new Error("حاول تاني"); }
+  const countSince = async (ms: number) => (await tbl(sb, "nrg_ad_views")
+    .select("id", { count: "exact", head: true })
+    .eq("tg_id", row.tg_id).eq("clicked", true)
+    .gte("created_at", new Date(Date.now() - ms).toISOString())).count ?? 0;
+  if ((await countSince(3_600_000)) > AD_MAX_PER_HOUR) {
+    await rollback();
+    throw new Error("وصلت لحد الإعلانات في الساعة، كمل بعدين");
+  }
+  if ((await countSince(86_400_000)) > AD_MAX_PER_DAY) {
+    await rollback();
+    throw new Error("وصلت لحد الإعلانات النهاردة، كمل بكرة");
+  }
   // Optimistic-concurrency retry: a parallel tap must not eat a watched
   // ad's reward (save throws "try again" and the ad is already consumed).
   let cur = row; let saved: Row | null = null; let total = 0; let milestoneNot = 0;
@@ -455,12 +507,11 @@ async function creditAd(sb: Sb, row: Row, purpose: string, clicked?: boolean, ex
       } as Row);
     } catch {
       const { data } = await sb.from("nrg_users").select("*").eq("tg_id", row.tg_id).single();
-      if (!data) throw new Error("حاول تاني");
+      if (!data) { await rollback(); throw new Error("حاول تاني"); }
       cur = norm(data as Row);
     }
   }
-  if (!saved) throw new Error("حاول تاني");
-  await tbl(sb, "nrg_ad_views").insert({ tg_id: row.tg_id, purpose, clicked: true });
+  if (!saved) { await rollback(); throw new Error("حاول تاني"); }
   return { saved, milestoneNot, total };
 }
 
@@ -472,7 +523,7 @@ async function creditNot(sb: Sb, row: Row, amount: number): Promise<Row> {
     catch {
       const { data } = await sb.from("nrg_users").select("*").eq("tg_id", row.tg_id).single();
       if (!data) throw new Error("حاول تاني");
-      cur = data as Row;
+      cur = norm(data as Row); // gram -> not; without this the retry credited NaN
     }
   }
   throw new Error("حاول تاني");
@@ -482,6 +533,10 @@ export const zroSetWallet = createServerFn({ method: "POST" }).inputValidator((i
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
     if (data.wallet && !/^((EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}|-?\d+:[0-9a-fA-F]{64})$/.test(data.wallet)) throw new Error("عنوان غير صالح");
+    if (data.wallet) { // checksum: a typo'd address must not debit then strand a payout
+      try { const { Address } = await import("@ton/core"); Address.parse(data.wallet); }
+      catch { throw new Error("عنوان غير صالح"); }
+    }
     return dto(sb, await save(sb, row, { wallet_address: data.wallet }));
   });
 
@@ -499,7 +554,9 @@ async function reviewWithdrawal(sb: Sb, row: Row, amount: number) {
     count(tbl(sb, "nrg_ad_views").select("id", { count: "exact", head: true }).eq("tg_id", row.tg_id).eq("clicked", true).gte("created_at", since(86_400_000))),
     count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("wallet_address", row.wallet_address)),
     count(sb.from("nrg_users").select("tg_id", { count: "exact", head: true }).eq("ref_by", row.tg_id)),
-    invIds.length ? count(sb.from("nrg_payments").select("tg_id", { count: "exact", head: true }).eq("kind", "V").in("tg_id", invIds)) : Promise.resolve(0),
+    // Distinct invitees: repeat V payments by one invitee must not inflate.
+    invIds.length ? sb.from("nrg_payments").select("tg_id").eq("kind", "V").in("tg_id", invIds).limit(10000)
+      .then((r: any) => new Set((r.data ?? []).map((x: Row) => Number(x.tg_id))).size) : Promise.resolve(0),
     count(sb.from("nrg_task_claims").select("task_id", { count: "exact", head: true }).eq("tg_id", row.tg_id)),
     tbl(sb, "nrg_contest_winners").select("amount_gram").eq("tg_id", row.tg_id),
     sb.from("nrg_withdrawals").select("amount,status,created_at").eq("tg_id", row.tg_id),
@@ -551,6 +608,45 @@ export async function isConsecutiveWithdrawalRow(
     && isConsecutiveWithdrawal(r.created_at, createdAt!));
 }
 
+/** Counted withdrawals (paid+pending+processing) in the rolling 24h
+ *  ending at `anchorMs` (default now). Rejected rows never count. */
+export async function countWithdrawals24h(sb: Sb, tg: number, anchorMs = Date.now()): Promise<number> {
+  const { count, error } = await (sb.from("nrg_withdrawals") as any)
+    .select("id", { count: "exact", head: true })
+    .eq("coin", "not").eq("tg_id", tg)
+    .in("status", [...WITHDRAWAL_COUNTED_STATUSES])
+    .gt("created_at", new Date(anchorMs - WITHDRAWAL_COUNT_WINDOW_MS).toISOString())
+    .lte("created_at", new Date(anchorMs).toISOString());
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+/** True when this row is the third-or-later counted withdrawal in the
+ *  24h before it (pre-existing rows included). Same-timestamp rows order
+ *  by id so exactly the first two count as within the limit. */
+export async function isOverWithdrawalLimitRow(
+  sb: Sb, w: { id: string; tg_id?: number | null; created_at?: string | null },
+): Promise<boolean> {
+  if (!w.tg_id) return false;
+  let createdAt = w.created_at ?? null;
+  if (!createdAt) {
+    const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+      .select("created_at").eq("id", w.id).maybeSingle();
+    createdAt = cur?.created_at ?? new Date().toISOString();
+  }
+  const curMs = new Date(createdAt!).getTime();
+  const { data: prev } = await (sb.from("nrg_withdrawals") as any)
+    .select("id,created_at,status")
+    .eq("coin", "not").eq("tg_id", w.tg_id).neq("id", w.id)
+    .in("status", [...WITHDRAWAL_COUNTED_STATUSES])
+    .gt("created_at", new Date(curMs - WITHDRAWAL_COUNT_WINDOW_MS).toISOString())
+    .lte("created_at", new Date(curMs).toISOString())
+    .order("created_at", { ascending: false }).limit(10);
+  const prior = (prev ?? []).filter((r: Row) =>
+    new Date(r.created_at).getTime() < curMs || String(r.id) < String(w.id)).length;
+  return prior >= MAX_WITHDRAWALS_PER_24H;
+}
+
 /** NOT withdrawals, no minimum. Under 20 NOT auto-pays on-chain gated ONLY
     by the payout wallet balance; 20 NOT or more is held for owner/admin
     review in /101 and never auto-sends. On send failure an under-20 row
@@ -565,46 +661,55 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
     const amount = round(Number(data.amount));
     if (!Number.isFinite(amount) || amount <= 0) throw new Error("اكتب مبلغ صحيح");
     if (Number(row.not) < amount) throw new Error("رصيدك مش كفاية");
+    // Hamza rule: max 2 withdrawals/user/rolling-24h (paid+pending+
+    // processing). The third is blocked before any debit.
+    if ((await countWithdrawals24h(sb, Number(row.tg_id))) >= MAX_WITHDRAWALS_PER_24H)
+      throw new Error(MAX_WITHDRAWALS_REASON_AR);
     const saved = await save(sb, row, { not: round(Number(row.not) - amount) });
+    // Re-check after the optimistic debit (which serializes parallel
+    // requests on the user row): a race that slipped a row in between
+    // refunds instead of creating a third withdrawal.
+    if ((await countWithdrawals24h(sb, Number(row.tg_id)).catch(() => 0)) >= MAX_WITHDRAWALS_PER_24H) {
+      await creditNot(sb, saved, amount).catch((e) => console.error("withdraw limit refund failed", e));
+      throw new Error(MAX_WITHDRAWALS_REASON_AR);
+    }
     const w = await sb.from("nrg_withdrawals")
       .insert({ tg_id: row.tg_id, coin: "not", amount, address: row.wallet_address, status: "pending" })
       .select("id").single();
     if (w.error) { // never keep the debit without a withdrawal row
       await creditNot(sb, saved, amount).catch((e) => console.error("withdraw refund failed", e));
-      throw new Error(w.error.message);
+      // DB trigger (figgo-security-hardening.sql) enforces the same max-2 rule.
+      throw new Error(/max 2 withdrawals/i.test(w.error.message) ? MAX_WITHDRAWALS_REASON_AR : w.error.message);
     }
     // Anti-scam review is audit/context. Under 20 NOT is auto-accepted
     // UNLESS it is a consecutive second request within 24h (Hamza
     // 2026-12-18); 20+ is always an owner/admin hold regardless.
     const consecutive = await isConsecutiveWithdrawalRow(sb, { id: w.data.id, tg_id: row.tg_id }).catch(() => false);
-    const adminReview = isAdminReviewWithdrawal(amount) || consecutive;
-    const reviewReasonAr = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_REASON_AR : CONSECUTIVE_REVIEW_REASON_AR;
-    const holdReason = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_HOLD_REASON : CONSECUTIVE_REVIEW_HOLD_REASON;
     let review = { score: 0, reasons: [] as string[], verdict: "approve" };
-    try {
-      review = await reviewWithdrawal(sb, row, amount);
-      const reasons = adminReview ? [reviewReasonAr, ...review.reasons] : review.reasons;
-      await sb.from("nrg_withdrawals").update({
-        risk_score: review.score, risk_reasons: reasons.join(" · ") || null,
-        review_verdict: adminReview ? "hold" : "approve",
-        ...(adminReview ? { payout_error: holdReason } : {}),
-      } as any).eq("id", w.data.id);
-    } catch (e) {
-      console.error("withdrawal review failed, row stays pending", e);
-      if (adminReview) {
-        // The amount gate in tryAutoPayout still blocks the send; persist
-        // the hold marker even when fraud review itself failed.
-        await sb.from("nrg_withdrawals").update({
-          risk_reasons: reviewReasonAr, review_verdict: "hold",
-          payout_error: holdReason,
-        } as any).eq("id", w.data.id);
-      }
-    }
+    try { review = await reviewWithdrawal(sb, row, amount); }
+    catch (e) { console.error("withdrawal review failed, row stays pending", e); }
+    // Emergency (2026-12-19): a fraud-review hold now actually holds, even
+    // under 20 NOT. It used to be audit-only while the send went out.
+    const fraudHold = review.verdict === "hold";
+    const adminReview = isAdminReviewWithdrawal(amount) || consecutive || fraudHold;
+    const reviewReasonAr = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_REASON_AR
+      : consecutive ? CONSECUTIVE_REVIEW_REASON_AR
+      : "مراجعة مالك/أدمن: اشتباه احتيال — لا يُرسل تلقائيًا";
+    const holdReason = isAdminReviewWithdrawal(amount) ? ADMIN_REVIEW_HOLD_REASON
+      : consecutive ? CONSECUTIVE_REVIEW_HOLD_REASON
+      : FRAUD_HOLD_REASON;
+    const reasons = adminReview ? [reviewReasonAr, ...review.reasons] : review.reasons;
+    await sb.from("nrg_withdrawals").update({
+      risk_score: review.score, risk_reasons: reasons.join(" · ") || null,
+      review_verdict: adminReview ? "hold" : "approve",
+      ...(adminReview ? { payout_error: holdReason } : {}),
+    } as any).eq("id", w.data.id);
     // Central gate: under 20 sends (wallet-balance gate only); 20+ is held
     // and logged, never broadcast. Every skip reason is recorded.
     let paid = false;
+    let skipped: string | undefined;
     try {
-      ({ paid } = await tryAutoPayout(sb, {
+      ({ paid, skipped } = await tryAutoPayout(sb, {
         id: w.data.id, tg_id: row.tg_id, address: row.wallet_address, amount,
         review_verdict: adminReview ? "hold" : "approve", risk_score: review.score,
       }));
@@ -612,19 +717,30 @@ export const zroWithdraw = createServerFn({ method: "POST" }).inputValidator((i:
       console.error("auto payout attempt failed, row stays pending", e);
       await logPayoutSkip(sb, w.data.id, `auto payout error: ${e instanceof Error ? e.message : String(e)}`);
     }
-    if (adminReview) {
+    const held = adminReview || (!paid && (skipped ?? "").startsWith("held:"));
+    if (held) {
       await notifyOwners(
         `🛑 <b>FIGGO withdrawal needs admin review</b>\n` +
-        `<b>${amount} NOT</b> (${isAdminReviewWithdrawal(amount) ? "20+ never auto-sends" : "consecutive withdrawal within 24h"})\n` +
+        `<b>${amount} NOT</b> (${isAdminReviewWithdrawal(amount) ? "20+ never auto-sends" : skipped ?? "consecutive/fraud hold"})\n` +
         `👤 ${row.username ? "@" + row.username : row.tg_id} · id <code>${w.data.id}</code>\n` +
         `Approve/send or reject in /101.`,
       );
     }
     return {
       ...(await dto(sb, saved)), withdrawPaid: paid,
-      withdrawStatus: paid ? "paid" : adminReview ? "review" : "processing",
+      withdrawStatus: paid ? "paid" : held ? "review" : "processing",
     };
   });
+
+/** Permanent-until-owner hold markers (payout_error prefixes). Cap/pool
+ *  holds are re-evaluated on each drain; these are not. */
+export const FRAUD_HOLD_REASON =
+  "held: owner/admin review required — fraud review hold (approve/send or reject in /101)";
+export const AMBIGUOUS_HOLD_REASON =
+  "held: ambiguous broadcast — the payout may already be on-chain; verify on-chain before any retry (owner approve/send or reject in /101)";
+export const isPermanentHold = (payoutError: string | null | undefined): boolean =>
+  String(payoutError ?? "").startsWith("held: owner/admin review required — fraud")
+  || String(payoutError ?? "").startsWith("held: ambiguous broadcast");
 
 /** Record why a payout was NOT sent (admin-only payout_error, never UI). */
 export async function logPayoutSkip(sb: Sb, id: string, reason: string) {
@@ -633,13 +749,20 @@ export async function logPayoutSkip(sb: Sb, id: string, reason: string) {
   if (error) console.error("payout skip log failed", error.message);
 }
 
-/** Reset a stuck processing row to pending so retry can send it. The
-    conditional update means a live sender's row is never stolen. */
+/** A stuck processing row may already have broadcast (crash after send,
+ *  before marking paid). Auto-resending it is a double-pay, so recovery
+ *  parks it as an ambiguous-broadcast hold for owner verification in
+ *  /101 instead of returning it to the auto-send queue. The update is
+ *  conditional on the exact claim marker read, so a fresh sender's row
+ *  (new marker) can never be stolen by a stale reader. */
 export async function recoverStuckPayout(sb: Sb, w: Row): Promise<boolean> {
   if (!isStuckProcessing(w)) return false;
-  const { data } = await sb.from("nrg_withdrawals")
-    .update({ status: "pending", payout_error: `recovered stuck processing (was: ${w.payout_error ?? "no marker"})` } as any)
-    .eq("id", w.id).eq("status", "processing").select("id");
+  let q = sb.from("nrg_withdrawals")
+    .update({ status: "pending", review_verdict: "hold",
+      payout_error: `${AMBIGUOUS_HOLD_REASON} (stuck processing, was: ${w.payout_error ?? "no marker"})` } as any)
+    .eq("id", w.id).eq("status", "processing");
+  q = w.payout_error ? (q as any).eq("payout_error", w.payout_error) : (q as any).is("payout_error", null);
+  const { data } = await q.select("id");
   return !!data?.length;
 }
 
@@ -651,13 +774,16 @@ export async function recoverStuckPayout(sb: Sb, w: Row): Promise<boolean> {
 // instance via this promise chain; across instances the DB guard in
 // attemptAutoPayoutInner skips while another fresh send is in flight.
 let payoutQueue: Promise<unknown> = Promise.resolve();
-export function attemptAutoPayout(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<PayoutTry> {
-  const run = payoutQueue.then(() => attemptAutoPayoutInner(sb, id, address, amount, tg));
+export function attemptAutoPayout(
+  sb: Sb, id: string, address: string, amount: number, tg?: number | null,
+  opts: { reserveNot?: number } = {},
+): Promise<PayoutTry> {
+  const run = payoutQueue.then(() => attemptAutoPayoutInner(sb, id, address, amount, tg, opts.reserveNot ?? 0));
   payoutQueue = run.catch(() => undefined);
   return run;
 }
 
-async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amount: number, tg?: number | null): Promise<PayoutTry> {
+async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amount: number, tg?: number | null, reserveNot = 0): Promise<PayoutTry> {
   // Cross-instance guard: another withdrawal already sending means wait —
   // no parallel broadcasts competing for the same wallet seqno. This used
   // to return silently (paid:false, skipped:null, payout_error:null) and a
@@ -683,8 +809,9 @@ async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amoun
   }
   // Claim carries a timestamp marker so a crashed send can be detected and
   // recovered later instead of sticking in processing forever.
+  const claimMarker = `sending since ${new Date().toISOString()}`;
   let claim = await sb.from("nrg_withdrawals")
-    .update({ status: "processing", payout_error: `sending since ${new Date().toISOString()}` } as any)
+    .update({ status: "processing", payout_error: claimMarker } as any)
     .eq("id", id).eq("status", "pending").select("id");
   if (claim.error) { // payout_error column missing: plain claim still works
     claim = await sb.from("nrg_withdrawals").update({ status: "processing" })
@@ -697,9 +824,23 @@ async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amoun
     if (cur?.status === "pending") await logPayoutSkip(sb, id, reason);
     return { paid: false, skipped: reason };
   }
+  // Cross-instance claim race: two instances can both pass the busy check
+  // and claim different rows. Re-check after claiming; the higher id
+  // releases its claim so exactly one sender proceeds (seqno safety).
+  {
+    const { data: others } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,payout_error,created_at").eq("coin", "not").eq("status", "processing").neq("id", id).limit(5);
+    const rival = (others ?? []).find((b: Row) => !isStuckProcessing(b) && String(b.id) < String(id));
+    if (rival) {
+      await sb.from("nrg_withdrawals")
+        .update({ status: "pending", payout_error: `skipped: another payout is sending (processing row ${rival.id}); retry shortly` } as any)
+        .eq("id", id).eq("status", "processing").eq("payout_error" as any, claimMarker);
+      return { paid: false, skipped: `skipped: another payout is sending (processing row ${rival.id}); retry shortly` };
+    }
+  }
   try {
     const { sendNotPayout } = await import("./payout.server");
-    const txHash = await sendNotPayout(address, amount);
+    const txHash = await sendNotPayout(address, amount, reserveNot);
     const done = await sb.from("nrg_withdrawals")
       .update({ status: "paid", tx_hash: txHash, payout_error: null } as any).eq("id", id).eq("status", "processing");
     if (done.error) await sb.from("nrg_withdrawals").update({ status: "paid" }).eq("id", id).eq("status", "processing");
@@ -712,11 +853,19 @@ async function attemptAutoPayoutInner(sb: Sb, id: string, address: string, amoun
     return { paid: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    // Ambiguous broadcast (timeout/network after submission): the transfer
+    // may be on-chain. Returning it to the auto queue would double-pay on
+    // retry with a fresh seqno, so park it for owner on-chain verification.
+    const ambiguous = (e as { ambiguousBroadcast?: boolean })?.ambiguousBroadcast === true
+      || /ambiguous broadcast/i.test(msg);
     console.error("auto payout failed, back to pending", msg);
+    const marker = ambiguous ? `${AMBIGUOUS_HOLD_REASON} (${msg.slice(0, 200)})` : msg.slice(0, 500);
     const back = await sb.from("nrg_withdrawals")
-      .update({ status: "pending", payout_error: msg.slice(0, 500) } as any).eq("id", id).eq("status", "processing");
+      .update({ status: "pending", payout_error: marker,
+        ...(ambiguous ? { review_verdict: "hold" } : {}) } as any)
+      .eq("id", id).eq("status", "processing").eq("payout_error" as any, claimMarker);
     if (back.error) await sb.from("nrg_withdrawals").update({ status: "pending" }).eq("id", id).eq("status", "processing");
-    return { paid: false, skipped: msg };
+    return { paid: false, skipped: marker };
   }
 }
 
@@ -791,20 +940,70 @@ export async function markAdminReviewHold(
   }
 }
 
-/** Full payout attempt for one pending withdrawal. Under 20 NOT sends
-    (incl. pre-existing fraud-held rows); 20+ is held for owner/admin
-    review and NEVER auto-sends. NO pool gate for anyone (Hamza
-    2026-12-16) — the only balance gate is the payout wallet itself in
-    sendNotPayout. EVERY skip is written to payout_error.
-    `ownerOverride` is ONLY an explicit owner approve/send action in /101
-    after review; automatic paths must never pass it. */
+/** Env-tunable emergency caps (0 = stop all auto-sends). Invalid or
+ *  negative values fall back to the compiled defaults. */
+function envCap(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+/** Rolling-24h paid/processing/reserved totals for the emergency caps.
+ *  Two sources, max()ed per scope: withdrawal rows (request-time based;
+ *  misses old pending rows paid today) and auto-payout reservation
+ *  ledger rows written at send time (misses sends from before this
+ *  deploy). The SQL hardening file adds paid_at + an atomic reserve RPC
+ *  to make this exact once applied. Excludes the current row. */
+async function autoPayout24hTotals(sb: Sb, w: { id: string; tg_id?: number | null; address: string }) {
+  const since = new Date(Date.now() - AUTO_PAYOUT_WINDOW_MS).toISOString();
+  const [{ data: outs }, { data: reservations }] = await Promise.all([
+    (sb.from("nrg_withdrawals") as any)
+      .select("id,tg_id,amount,address,status,created_at")
+      .eq("coin", "not").in("status", ["paid", "processing"])
+      .gte("created_at", since).limit(10000),
+    tbl(sb, "nrg_profit_ledger").select("memo,tg_id,amount_gram,created_at")
+      .eq("source", "auto-payout").gte("created_at", since).limit(10000),
+  ]);
+  const sumRows = (rows: Row[], keep: (r: Row) => boolean) =>
+    round(rows.filter(keep).reduce((a, r) => a + Number(r.amount ?? r.amount_gram ?? 0), 0));
+  const outRows = (outs ?? []).filter((r: Row) => String(r.id) !== String(w.id));
+  const resRows = (reservations ?? [])
+    .filter((r: Row) => !String(r.memo).startsWith(`auto-payout:${w.id}:`))
+    .map((r: Row) => ({ ...r, address: String(r.memo).split(":").slice(2).join(":") }));
+  const walletAccounts = new Set([
+    ...outRows.filter((r: Row) => r.address === w.address).map((r: Row) => Number(r.tg_id)),
+    ...resRows.filter((r: Row) => r.address === w.address).map((r: Row) => Number(r.tg_id)),
+    ...(w.tg_id ? [Number(w.tg_id)] : []),
+  ]);
+  return {
+    global24hNot: Math.max(sumRows(outRows, () => true), sumRows(resRows, () => true)),
+    account24hNot: Math.max(
+      sumRows(outRows, (r) => Number(r.tg_id) === Number(w.tg_id)),
+      sumRows(resRows, (r) => Number(r.tg_id) === Number(w.tg_id))),
+    wallet24hNot: Math.max(
+      sumRows(outRows, (r) => r.address === w.address),
+      sumRows(resRows, (r) => r.address === w.address)),
+    walletAccounts24h: walletAccounts.size,
+  };
+}
+
+/** Full payout attempt for one pending withdrawal. Emergency drain
+ *  protection (2026-12-19) supersedes the old no-pool-gate rule for
+ *  AUTOMATIC sends: under-20 rows auto-send only inside the rolling-24h
+ *  caps (global 100 / account 20 / wallet 20 NOT), with a non-negative
+ *  pool after reserving pending, a 50 NOT payout-wallet reserve, no
+ *  fraud/ambiguous hold, no freeze, and no consecutive second request.
+ *  Everything else is held for owner/admin review in /101; only an
+ *  explicit owner approve/send there (`ownerOverride`) bypasses caps,
+ *  pool and reserve — never the freeze. EVERY skip is logged. */
 export async function tryAutoPayout(
   sb: Sb,
   w: { id: string; tg_id?: number | null; address: string; amount: number; created_at?: string | null; review_verdict?: string | null; risk_score?: number | null; risk_reasons?: string | null; payout_error?: string | null },
   opts: { ownerOverride?: boolean } = {},
 ): Promise<PayoutTry> {
-  // Frozen account (repeated 18–<20 NOT splits): nothing sends — not even
-  // an owner retry — until the 2 GRAM verification character is bought.
+  // Frozen account (repeated splits): nothing sends — not even an owner
+  // retry — until the 2 GRAM verification character is bought.
   if (w.tg_id) {
     const freeze = await loadFreezeState(sb, Number(w.tg_id)).catch(() => null);
     if (freeze?.frozen) {
@@ -815,9 +1014,21 @@ export async function tryAutoPayout(
       return { paid: false, skipped: FREEZE_HOLD_REASON };
     }
   }
-  // Consecutive second request within 24h -> admin review (Hamza
-  // 2026-12-18), checked centrally so new withdrawals, wallet retry,
-  // health drain and keyed retry all hold it. Owner override skips it.
+  // Fraud / ambiguous-broadcast holds are permanent until an owner acts.
+  if (!opts.ownerOverride) {
+    const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+      .select("payout_error").eq("id", w.id).maybeSingle();
+    const marker = cur?.payout_error ?? w.payout_error;
+    if (isPermanentHold(marker)) return { paid: false, skipped: String(marker) };
+  }
+  // Max 2/user/24h: a third-or-later row (incl. pre-existing) is held
+  // for owner/admin review and never auto-sends, whatever its amount.
+  if (!opts.ownerOverride && await isOverWithdrawalLimitRow(sb, w).catch(() => false)) {
+    const { data: cur } = await (sb.from("nrg_withdrawals") as any)
+      .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
+    await markAdminReviewHold(sb, cur ?? w, MAX_WITHDRAWALS_REASON_AR, MAX_WITHDRAWALS_HOLD_REASON);
+    return { paid: false, skipped: MAX_WITHDRAWALS_HOLD_REASON };
+  }
   const consecutive = !opts.ownerOverride && Number(w.amount) > 0 && Number(w.amount) < AUTO_SEND_THRESHOLD_NOT
     ? await isConsecutiveWithdrawalRow(sb, w).catch(() => false)
     : false;
@@ -825,7 +1036,6 @@ export async function tryAutoPayout(
   if (gate === "admin-review") {
     const reasonAr = isAdminReviewWithdrawal(Number(w.amount)) ? ADMIN_REVIEW_REASON_AR : CONSECUTIVE_REVIEW_REASON_AR;
     const holdReason = isAdminReviewWithdrawal(Number(w.amount)) ? ADMIN_REVIEW_HOLD_REASON : CONSECUTIVE_REVIEW_HOLD_REASON;
-    // Re-read reasons so an existing row's fraud context is preserved.
     const { data: cur } = await (sb.from("nrg_withdrawals") as any)
       .select("id,risk_reasons,review_verdict,payout_error").eq("id", w.id).maybeSingle();
     await markAdminReviewHold(sb, cur ?? w, reasonAr, holdReason);
@@ -836,15 +1046,46 @@ export async function tryAutoPayout(
     await logPayoutSkip(sb, w.id, reason);
     return { paid: false, skipped: reason };
   }
-  // FIGGO is a NOT-distribution app: Hamza funded the payout wallet with
-  // NOT specifically to pay users. The old 10%-of-logged-profit pool gate
-  // blocked EVERY non-owner withdrawal while no profit was logged (ad
-  // revenue is never auto-logged), so people requested and never received
-  // (2026-12-16). The real gate is the payout wallet balance itself:
-  // sendNotPayout throws "underfunded" and the row stays pending with the
-  // exact reason if the wallet cannot cover it. The 20+ admin-review gate
-  // above still applies; pool numbers remain admin-only accounting in /101.
-  return attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null);
+  if (!opts.ownerOverride) {
+    const [totals, pool] = await Promise.all([
+      autoPayout24hTotals(sb, w),
+      loadPool(sb).catch(() => null),
+    ]);
+    const decision = autoPayoutCapDecision({
+      amount: Number(w.amount),
+      ...totals,
+      // Pool unreadable = pool low: fail closed, owner can still send.
+      poolAvailableNot: pool ? pool.available : -1,
+      caps: {
+        global: envCap("FIGGO_GLOBAL_DAILY_CAP_NOT", GLOBAL_AUTO_PAYOUT_CAP_24H_NOT),
+        account: envCap("FIGGO_ACCOUNT_DAILY_CAP_NOT", ACCOUNT_AUTO_PAYOUT_CAP_24H_NOT),
+        wallet: envCap("FIGGO_WALLET_DAILY_CAP_NOT", WALLET_AUTO_PAYOUT_CAP_24H_NOT),
+      },
+    });
+    if (!decision.allowed) {
+      await sb.from("nrg_withdrawals").update({
+        review_verdict: "hold", payout_error: decision.reason!.slice(0, 500),
+      } as any).eq("id", w.id).eq("status", "pending");
+      return { paid: false, skipped: decision.reason! };
+    }
+  }
+  // Reserve against the 24h caps at send time (unique memo per
+  // withdrawal; owner sends reserve too so they count toward the global
+  // total). Released only on a definite send failure.
+  const reservationMemo = `auto-payout:${w.id}:${w.address}`;
+  const reservation = await tbl(sb, "nrg_profit_ledger").insert({
+    source: "auto-payout", amount_gram: Number(w.amount), tg_id: w.tg_id ?? null,
+    memo: reservationMemo,
+  });
+  const reservedHere = !reservation.error;
+  const result = await attemptAutoPayout(sb, w.id, w.address, Number(w.amount), w.tg_id ?? null, {
+    reserveNot: opts.ownerOverride
+      ? 0
+      : envCap("FIGGO_PAYOUT_RESERVE_NOT", PAYOUT_WALLET_RESERVE_NOT),
+  });
+  if (!result.paid && reservedHere && !isPermanentHold(result.skipped))
+    await tbl(sb, "nrg_profit_ledger").delete().eq("memo", reservationMemo);
+  return result;
 }
 
 export type DrainResult = {
@@ -898,7 +1139,7 @@ export async function drainPendingAutoPayouts(
   return {
     attempted: results.length,
     paid: results.filter((r) => r.paid).length,
-    adminReviewHeld: (held?.length ?? 0) + results.filter((r) => !r.paid && (r.skipped ?? "").startsWith("held: owner/admin review")).length,
+    adminReviewHeld: (held?.length ?? 0) + results.filter((r) => !r.paid && (r.skipped ?? "").startsWith("held:")).length,
     frozenHeld: results.filter((r) => r.skipped === FREEZE_HOLD_REASON).length,
     results,
   };
@@ -1014,6 +1255,17 @@ export const zroClaimTask = createServerFn({ method: "POST" }).inputValidator((i
     }
     const c = await sb.from("nrg_task_claims").insert({ tg_id: row.tg_id, task_id: t.id });
     if (c.error) throw new Error("خدت المكافأة قبل كده");
+    // Duplicate task rows for one URL (seeding race / delete+recreate /
+    // relist) must not pay twice: one reward per user per URL, claimed
+    // atomically via a unique ledger memo.
+    const urlHash = [...new Uint8Array(await crypto.subtle.digest(
+      "SHA-256", new TextEncoder().encode(String(t.url).trim().toLowerCase()))) ]
+      .map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+    const urlClaim = await tbl(sb, "nrg_profit_ledger").insert({
+      source: "task-claim", amount_gram: 0, tg_id: row.tg_id,
+      memo: `task-claim:${row.tg_id}:${urlHash}`,
+    });
+    if (urlClaim.error) throw new Error("خدت المكافأة قبل كده");
     return dto(sb, await creditNot(sb, row, TASK_REWARD_NOT));
   });
 
@@ -1023,13 +1275,15 @@ async function offerProgress(sb: Sb, tg: number): Promise<number> {
   // Verified referral = invitee PAID the 0.05 GRAM fee (kind V) in window.
   const { data: invitees } = await sb.from("nrg_users").select("tg_id").eq("ref_by", tg);
   const ids = (invitees ?? []).map((r: Row) => Number(r.tg_id));
-  const { count } = ids.length ? await sb.from("nrg_payments").select("tg_id", { count: "exact", head: true })
-    .eq("kind", "V").in("tg_id", ids).gte("created_at", OFFER_START).lt("created_at", OFFER_END)
-    : { count: 0 };
+  // Distinct invitees: one invitee paying V repeatedly counts once.
+  const { data: vpays } = ids.length ? await sb.from("nrg_payments").select("tg_id")
+    .eq("kind", "V").in("tg_id", ids).gte("created_at", OFFER_START).lt("created_at", OFFER_END).limit(10000)
+    : { data: [] };
+  const verified = new Set((vpays ?? []).map((r: Row) => Number(r.tg_id))).size;
   const { data: claims } = await sb.from("nrg_payments").select("ref")
     .eq("tg_id", tg).eq("kind", "O").gte("created_at", OFFER_START);
   const claimed = (claims ?? []).reduce((a: number, c: any) => a + (Number(c.ref) || 0), 0);
-  return Math.max(0, (count ?? 0) - claimed);
+  return Math.max(0, verified - claimed);
 }
 
 /** Claim ONE offer tier (no stacking): credits that tier only and resets
@@ -1041,10 +1295,14 @@ export const zroClaimOffer = createServerFn({ method: "POST" }).inputValidator((
     await needNotFrozen(sb, row);
     if (!offerActive()) throw new Error("العرض خلص");
     const progress = await offerProgress(sb, tg);
+    const { count: priorClaims } = await sb.from("nrg_payments")
+      .select("memo", { count: "exact", head: true }).eq("tg_id", tg).eq("kind", "O");
     const tier = offerClaimTier(progress);
     if (!tier) throw new Error("لسه موصلتش لأول مستوى (10 إحالات موثقة)");
+    // Deterministic memo: parallel claims compute the same progress and
+    // only one insert wins (a timestamp memo let every parallel claim pay).
     const ins = await sb.from("nrg_payments").insert({
-      memo: `OFFER-CLAIM-${tg}-${Date.now()}`, tg_id: tg, kind: "O",
+      memo: `OFFER-CLAIM-${tg}-${priorClaims ?? 0}-${progress}`, tg_id: tg, kind: "O",
       ref: String(progress), amount: -tier.not,
     });
     if (ins.error) throw new Error("حاول تاني");
@@ -1059,7 +1317,10 @@ export const zroInvites = createServerFn({ method: "POST" }).inputValidator((i: 
     if (error) throw new Error(error.message);
     const { data: invRows } = await sb.from("nrg_users").select("tg_id").eq("ref_by", tg);
     const invIds = (invRows ?? []).map((r: Row) => Number(r.tg_id));
-    const verifiedCount = invIds.length ? ((await sb.from("nrg_payments").select("tg_id", { count: "exact", head: true }).eq("kind", "V").in("tg_id", invIds)).count ?? 0) : 0;
+    const verifiedCount = invIds.length
+      ? new Set(((await sb.from("nrg_payments").select("tg_id").eq("kind", "V").in("tg_id", invIds).limit(10000)).data ?? [])
+          .map((r: Row) => Number(r.tg_id))).size
+      : 0;
     return { count: count ?? 0, verifiedCount, tg, offerVerified: await offerProgress(sb, tg), offerEndsAt: OFFER_END, offerActive: offerActive() };
   });
 
@@ -1106,6 +1367,12 @@ export const zroAddTask = createServerFn({ method: "POST" })
     if (!/^https:\/\/\S+$/.test(url) || url.length > 300) throw new Error("الرابط لازم يبدأ بـ https://");
     const { data: p } = await sb.from("nrg_payments").select("tg_id,kind").eq("memo", data.memo).maybeSingle();
     if (!p || p.kind !== "T" || Number(p.tg_id) !== Number(row.tg_id)) throw new Error("ادفع الأول");
+    const { count: myActive } = await sb.from("nrg_tasks")
+      .select("id", { count: "exact", head: true }).eq("owner_tg", row.tg_id).eq("active", true)
+      .gt("expires_at", new Date().toISOString());
+    if ((myActive ?? 0) >= 1) throw new Error("عندك مهمة نشطة بالفعل");
+    const { data: dupUrl } = await sb.from("nrg_tasks").select("id").eq("url", url).eq("active", true).limit(1);
+    if (dupUrl?.length) throw new Error("الرابط ده موجود بالفعل");
     const m = /^https:\/\/t\.me\/([A-Za-z0-9_]{4,})\/?$/.exec(url);
     const ins = await sb.from("nrg_tasks").insert({
       title, url, reward_energy: 5, sort: 100, active: true, chat_id: m ? `@${m[1]}` : null,
@@ -1118,15 +1385,14 @@ export const zroAddTask = createServerFn({ method: "POST" })
 /** App owners (full admin panel + payment alerts). Bound by tg_id first so a
     username change never locks the owner out; usernames kept as a fallback. */
 export const OWNER_TG_IDS = [6657246146];
-export const OWNER_USERNAMES = ["eigiza", "torker", "torekr"];
+/** Owner rights are tg_id ONLY. A username fallback is an account-takeover
+ *  path: Telegram usernames are released and re-registerable, so whoever
+ *  next holds an old owner username would inherit /101 + payout approval. */
 
 async function notifyOwners(html: string) {
   try {
     const token = process.env["NRG_BOT_TOKEN"]?.trim();
-    const sb = await db();
-    const { data } = await sb.from("nrg_users").select("tg_id,username").not("username", "is", null);
-    const ids = [...new Set([...OWNER_TG_IDS,
-      ...(data ?? []).filter((u) => OWNER_USERNAMES.includes(String(u.username).toLowerCase())).map((u) => u.tg_id)])];
+    const ids = OWNER_TG_IDS;
     await Promise.all(ids.map((id) => fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: id, text: html, parse_mode: "HTML" }),
@@ -1146,8 +1412,28 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     if (!m || Number(m[3]) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
     const [, kind, ref] = m as unknown as [string, string, string];
     const amount = payPrice(kind, ref);
-    const seen = await sb.from("nrg_payments").select("memo,ref").eq("memo", data.memo).maybeSingle();
-    if (seen.data) return { paid: true, me: await dto(sb, row), prize: kind === "X" || kind === "Y" ? Number(seen.data.ref) || 0 : undefined, segment: undefined as number | undefined };
+    const seen = await sb.from("nrg_payments").select("memo,ref,tg_id,kind").eq("memo", data.memo).maybeSingle();
+    if (seen.data) {
+      if (Number(seen.data.tg_id) !== Number(row.tg_id)) throw new Error("دفع غير صالح");
+      // Heal a first confirm that died after inserting the payment row:
+      // bundle/character grants are deterministic-memo inserts (duplicate
+      // = already granted), and a v2 prize credits once via a ledger claim.
+      if (kind === "Z") for (const [i, tier] of BUNDLE_TIERS.entries())
+        await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
+      if (kind === "K")
+        await sb.from("nrg_payments").insert({ memo: `${data.memo}-figure`, tg_id: row.tg_id, kind: "P", ref: String(CHARACTER_VERIFY_TIER), amount: 0 });
+      let healed = row;
+      const seenPrize = kind === "X" || kind === "Y"
+        ? Number(String(seen.data.ref ?? "").split(":")[0]) || 0 : 0;
+      if (seenPrize > 0 && String(seen.data.ref).endsWith(":v2")) {
+        const claim = await tbl(sb, "nrg_profit_ledger").insert({
+          source: "prize-credit", amount_gram: 0, tg_id: row.tg_id,
+          memo: `prize-credit:${data.memo}`,
+        });
+        if (!claim.error) healed = await creditNot(sb, row, seenPrize);
+      }
+      return { paid: true, me: await dto(sb, healed), prize: kind === "X" || kind === "Y" ? seenPrize : undefined, segment: undefined as number | undefined };
+    }
     if (!(await paidOnChain(data.memo, amount / NOT_PER_NATIVE))) return { paid: false, me: await dto(sb, row), prize: undefined, segment: undefined };
     // The memo is the primary key, so one transfer can only ever count once.
     // Paid box/spin: roll server-side AFTER on-chain payment verified;
@@ -1155,7 +1441,7 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     let prize = 0; let segment: number | undefined;
     if (kind === "X") { const n = ref === "pack10" ? 10 : 1; for (let i = 0; i < n; i++) prize += rollPremiumBox(); }
     if (kind === "Y") { const n = ref === "pack10" ? 10 : 1; for (let i = 0; i < n; i++) { segment = rollPaidSpin(); prize += PAID_SPIN_PRIZES[segment]!; } }
-    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref: kind === "X" || kind === "Y" ? String(prize) : kind === "K" ? String(CHARACTER_VERIFY_TIER) : ref, amount });
+    const ins = await sb.from("nrg_payments").insert({ memo: data.memo, tg_id: row.tg_id, kind: kind === "F" ? "P" : kind, ref: kind === "X" || kind === "Y" ? `${prize}:v2` : kind === "K" ? String(CHARACTER_VERIFY_TIER) : ref, amount });
     if (ins.error) return { paid: true, me: await dto(sb, row), prize: undefined, segment: undefined };
     if (kind === "Z") for (const [i, tier] of BUNDLE_TIERS.entries())
       await sb.from("nrg_payments").insert({ memo: `${data.memo}-b${i}`, tg_id: row.tg_id, kind: "P", ref: String(tier), amount: 0 });
@@ -1169,11 +1455,24 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
     let patch: Record<string, unknown> = {};
     if (kind === "V" && !row.verified) {
       patch = { verified: true, verified_at: new Date().toISOString(), mining_from: new Date().toISOString() };
-      // Invite reward only on real activation (fake signups earn nothing).
+      // Invite reward only on real activation (fake signups earn
+      // nothing), exactly once per invitee via a unique ledger claim —
+      // repeat V payments or a bot-join credit can never pay it twice.
       if (row.ref_by) {
-        const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", row.ref_by).maybeSingle();
-        if (inv) await sb.from("nrg_users").update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
-          .eq("tg_id", row.ref_by).eq("gram", inv.gram);
+        const claim = await tbl(sb, "nrg_profit_ledger").insert({
+          source: "invite-reward", amount_gram: 0, tg_id: Number(row.tg_id),
+          memo: `invite-reward:${row.tg_id}`,
+        });
+        if (!claim.error) {
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const { data: inv } = await sb.from("nrg_users").select("gram").eq("tg_id", row.ref_by).maybeSingle();
+            if (!inv) break;
+            const { data: done } = await sb.from("nrg_users")
+              .update({ gram: round(Number(inv.gram) + INVITE_REWARD_NOT) })
+              .eq("tg_id", row.ref_by).eq("gram", inv.gram).select("tg_id");
+            if (done?.length) break;
+          }
+        }
       }
     }
     if (kind === "S") {
@@ -1182,7 +1481,13 @@ export const zroPayConfirm = createServerFn({ method: "POST" }).inputValidator((
       patch = { mining_server: ref, mining_from: row.verified ? new Date().toISOString() : null, not: round(Number(row.not) + mined) };
     }
     let saved = Object.keys(patch).length ? await save(sb, row, patch as Row) : row;
-    if (prize > 0) saved = await creditNot(sb, saved, prize);
+    if (prize > 0) {
+      const claim = await tbl(sb, "nrg_profit_ledger").insert({
+        source: "prize-credit", amount_gram: 0, tg_id: row.tg_id,
+        memo: `prize-credit:${data.memo}`,
+      });
+      if (!claim.error) saved = await creditNot(sb, saved, prize);
+    }
     return { paid: true, me: await dto(sb, saved), prize: kind === "X" || kind === "Y" ? prize : undefined, segment };
   });
 
@@ -1295,12 +1600,20 @@ export const zroMerge = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => v<{ tier: number }>(i))
   .handler(async ({ data }) => {
     const { sb, row } = await loadUser(data.initData);
+    needVerified(row);
+    await needNotFrozen(sb, row);
     const tier = Math.trunc(Number(data.tier));
     if (!(tier >= 0 && tier < FIGURES.length - 1)) throw new Error("الشخصية دي ما بتتطورش");
     const col = await loadCollection(sb, Number(row.tg_id));
     if ((col.counts[tier] ?? 0) < MERGE_COST) throw new Error("محتاج 3 نسخ عشان تدمج");
+    // Deterministic memo keyed by how many merges of this tier already
+    // exist: parallel merges of the same 3 copies collide on the primary
+    // key and only one lands (random memos minted duplicate figures).
+    const { count: priorMerges } = await sb.from("nrg_payments")
+      .select("memo", { count: "exact", head: true })
+      .eq("tg_id", row.tg_id).eq("kind", "M").eq("ref", String(tier));
     const ins = await sb.from("nrg_payments").insert({
-      memo: `MERGE-${row.tg_id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      memo: `MERGE-${row.tg_id}-${tier}-${priorMerges ?? 0}`,
       tg_id: row.tg_id, kind: "M", ref: String(tier), amount: 0,
     });
     if (ins.error) throw new Error("حاول تاني");

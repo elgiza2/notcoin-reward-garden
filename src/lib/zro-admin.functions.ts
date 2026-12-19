@@ -2,7 +2,7 @@
 // task admins (nrg_admins rows) can only list, add, edit and delete tasks.
 import { createServerFn } from "@tanstack/react-start";
 import { withdrawalProofTestText } from "./withdrawal-proof";
-import { OWNER_TG_IDS, OWNER_USERNAMES, PREVIEW_PLAYER_ID, db, loadPool, markAdminReviewHold, recordProfit, recoverStuckPayout, tryAutoPayout, verifyUser } from "./zro.functions";
+import { OWNER_TG_IDS, PREVIEW_PLAYER_ID, db, loadPool, markAdminReviewHold, recordProfit, recoverStuckPayout, tryAutoPayout, verifyUser } from "./zro.functions";
 import { isAdminReviewWithdrawal } from "./nrg-economy";
 import { APP_VERSION } from "./zro-brand";
 import { profitSummary } from "./admin-profit";
@@ -13,10 +13,13 @@ type Role = "owner" | "tasks" | null;
 
 async function whoAmI(initData: string): Promise<{ role: Role; tg: number }> {
   const { user } = await verifyUser(initData);
+  // Owner by tg_id ONLY: Telegram usernames are re-registerable, so a
+  // username match would hand /101 to whoever next holds that name.
   if (OWNER_TG_IDS.includes(user.id)) return { role: "owner", tg: user.id };
-  if (user.username && OWNER_USERNAMES.includes(user.username.toLowerCase())) return { role: "owner", tg: user.id };
-  // Browser preview only: the test player sees the full panel so it can be checked outside Telegram.
-  if (!initData && user.id === PREVIEW_PLAYER_ID && process.env["NODE_ENV"] !== "production") return { role: "owner", tg: user.id };
+  // Browser preview only, explicit opt-in (see verifyUser).
+  if (!initData && user.id === PREVIEW_PLAYER_ID
+    && process.env["NODE_ENV"] !== "production"
+    && process.env["FIGGO_ALLOW_PREVIEW_PLAYER"] === "1") return { role: "owner", tg: user.id };
   const sb = await db();
   const { data } = await sb.from("nrg_admins").select("role").eq("tg_id", user.id).maybeSingle();
   return { role: data ? "tasks" : null, tg: user.id };
@@ -70,7 +73,7 @@ export const adminTasks = createServerFn({ method: "POST" }).inputValidator((i: 
 type TaskIn = { id?: string; title: string; url: string; chat_id?: string | null; active: boolean };
 export const adminSaveTask = createServerFn({ method: "POST" }).inputValidator((i: Input & { task: TaskIn }) => i)
   .handler(async ({ data }) => {
-    await need(data.initData, "tasks");
+    const me = await need(data.initData, "tasks");
     const t = data.task;
     const title = String(t.title ?? "").trim().slice(0, 80);
     const url = String(t.url ?? "").trim();
@@ -80,7 +83,21 @@ export const adminSaveTask = createServerFn({ method: "POST" }).inputValidator((
     if (chatId && !/^@[A-Za-z0-9_]{4,}$/.test(chatId)) throw new Error("chat_id لازم يكون @username");
     const row = { title, url, chat_id: chatId, active: !!t.active };
     const sb = await db();
-    if (!t.id && row.active) { // task admins can't flood paid tasks
+    let wasActive = false;
+    if (t.id) {
+      const { data: cur } = await sb.from("nrg_tasks").select("active").eq("id", t.id).maybeSingle();
+      wasActive = !!cur?.active;
+    }
+    if (t.id && me.role !== "owner") {
+      // Editing a task's URL/chat would make it claimable again by
+      // everyone (new URL = new reward); task admins may only retitle
+      // or deactivate. Owners keep full edit.
+      const { data: existing } = await sb.from("nrg_tasks").select("url,chat_id").eq("id", t.id).maybeSingle();
+      if (!existing) throw new Error("المهمة مش موجودة");
+      if (existing.url !== url || (existing.chat_id ?? null) !== chatId)
+        throw new Error("مش مسموح تغيير رابط المهمة");
+    }
+    if (row.active && !wasActive) { // task admins can't flood paid tasks
       const { count } = await sb.from("nrg_tasks").select("id", { count: "exact", head: true }).eq("active", true);
       if ((count ?? 0) >= 50) throw new Error("وصلنا لحد المهام النشطة");
     }
@@ -93,8 +110,9 @@ export const adminDeleteTask = createServerFn({ method: "POST" }).inputValidator
   .handler(async ({ data }) => {
     await need(data.initData, "tasks");
     const sb = await db();
-    await sb.from("nrg_task_claims").delete().eq("task_id", data.id);
-    const r = await sb.from("nrg_tasks").delete().eq("id", data.id);
+    // Soft-delete only: hard-deleting wiped nrg_task_claims, so a
+    // delete+recreate cycle let every user claim the reward again.
+    const r = await sb.from("nrg_tasks").update({ active: false }).eq("id", data.id);
     if (r.error) throw new Error(r.error.message);
     return { ok: true };
   });

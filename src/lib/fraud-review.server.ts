@@ -38,15 +38,16 @@ export function scoreReview(f: ReviewFacts): Review {
   let score = 0;
   const add = (points: number, reason: string) => { score += points; reasons.push(reason); };
 
-  // Impossible ad-click velocity (a clicked ad takes ~15s+ end to end).
-  if (f.adsLastHour > 180) add(60, `سرعة إعلانات مستحيلة: ${f.adsLastHour} إعلان مضغوط في ساعة`);
-  else if (f.adsLastHour > 120) add(35, `سرعة إعلانات عالية جدًا: ${f.adsLastHour} في ساعة`);
-  else if (f.adsLastHour > 80) add(15, `سرعة إعلانات عالية: ${f.adsLastHour} في ساعة`);
-  if (f.adsLastDay > 2000) add(40, `${f.adsLastDay} إعلان مضغوط في يوم واحد`);
+  // Ad velocity vs the server caps (30/hour, 100/day since 2026-12-19):
+  // counts above them are historical/scripted, never a real clicked ad.
+  if (f.adsLastHour > 60) add(60, `سرعة إعلانات مستحيلة: ${f.adsLastHour} إعلان مضغوط في ساعة`);
+  else if (f.adsLastHour > 30) add(35, `سرعة إعلانات عالية جدًا: ${f.adsLastHour} في ساعة`);
+  if (f.adsLastDay > 100) add(40, `${f.adsLastDay} إعلان مضغوط في يوم واحد`);
 
-  // Fresh account pulling real money out.
-  if (f.accountAgeHours < 1 && f.amount > 1500) add(35, "حساب عمره أقل من ساعة وبيسحب مبلغ كبير");
-  else if (f.accountAgeHours < 24 && f.amount > 15000) add(25, "حساب جديد (أقل من يوم) وبيسحب مبلغ كبير");
+  // Fresh account pulling near-threshold money out (NOT scale: the old
+  // 1500/15000 thresholds were legacy GRAM-era and never fired).
+  if (f.accountAgeHours < 1 && f.amount >= 10) add(35, "حساب عمره أقل من ساعة وبيسحب مبلغ كبير");
+  else if (f.accountAgeHours < 24 && f.amount >= 18) add(25, "حساب جديد (أقل من يوم) وبيسحب مبلغ كبير");
 
   // Same payout wallet shared by many accounts (multi-account farm).
   if (f.sameWalletAccounts > 4) add(45, `نفس المحفظة مربوطة بـ ${f.sameWalletAccounts} حسابات`);
@@ -55,16 +56,16 @@ export function scoreReview(f: ReviewFacts): Review {
   if (f.referralLoop) add(40, "حلقة إحالة: الداعي والمدعو بيدعوا بعض");
 
   // Referral farm: many invitees, almost none paid activation, big withdraw.
-  if (f.invitees >= 20 && f.verifiedInvitees / f.invitees < 0.05 && f.amount > 6000)
+  if (f.invitees >= 20 && f.verifiedInvitees / f.invitees < 0.05 && f.amount >= 10)
     add(20, `مدعوين كتير (${f.invitees}) وقلة منهم فعّلوا (${f.verifiedInvitees})`);
 
   // Balance far above anything the account could have earned.
   const bound = earningsBound(f);
   const lifetime = f.amount + f.paidWithdrawalsTotal;
-  if (lifetime > bound * 2 + 6000) add(60, `السحب (${lifetime.toFixed(2)}) أكبر بكتير من أقصى كسب ممكن (${bound.toFixed(2)})`);
-  else if (lifetime > bound * 1.5 + 3000) add(30, `السحب (${lifetime.toFixed(2)}) أعلى من الكسب المتوقع (${bound.toFixed(2)})`);
+  if (lifetime > bound * 3 + 100) add(60, `السحب (${lifetime.toFixed(2)}) أكبر بكتير من أقصى كسب ممكن (${bound.toFixed(2)})`);
+  else if (lifetime > bound * 2 + 50) add(30, `السحب (${lifetime.toFixed(2)}) أعلى من الكسب المتوقع (${bound.toFixed(2)})`);
 
-  if (f.withdrawalsLastDay >= 10) add(20, `${f.withdrawalsLastDay} طلبات سحب في يوم واحد`);
+  if (f.withdrawalsLastDay >= 5) add(20, `${f.withdrawalsLastDay} طلبات سحب في يوم واحد`);
 
   score = Math.min(100, score);
   return { score, reasons, verdict: score >= 50 ? "hold" : "approve" };

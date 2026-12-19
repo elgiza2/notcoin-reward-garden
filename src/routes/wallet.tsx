@@ -54,6 +54,9 @@ function WalletPage() {
     }
   }, [wallet.address, me?.wallet]);
 
+  const withdrawalsUsed = me?.withdrawalsUsed24h ?? 0;
+  const withdrawalsLimit = me?.withdrawalsLimit24h ?? 2;
+  const withdrawalsRemaining = me?.withdrawalsRemaining24h ?? Math.max(0, withdrawalsLimit - withdrawalsUsed);
   const amt = Number(amount);
   const amtError = !amount ? "" : !(amt > 0) ? "اكتب مبلغ صحيح" : amt > (me?.not ?? 0) ? "المبلغ أكبر من رصيدك" : !wallet.address && !me?.wallet ? "اربط محفظتك الأول" : "";
   const withdraw = async () => {
@@ -98,8 +101,13 @@ function WalletPage() {
         </button>
       )}
 
+      <p className="text-center text-xs font-bold text-muted-foreground">
+        Withdrawals: {withdrawalsUsed}/{withdrawalsLimit} in the last 24 hours
+        {withdrawalsRemaining <= 0 ? " — limit reached, try again after 24 hours from your first withdrawal" : ` — ${withdrawalsRemaining} left`}
+      </p>
+
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" disabled={!!me?.accountFrozen} onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
+        <button type="button" disabled={!!me?.accountFrozen || withdrawalsRemaining <= 0} onClick={() => setSheet(true)} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold disabled:opacity-50">
           <img src={ICONS.share} alt="" className="h-7 w-7 object-contain" /> سحب
         </button>
         <button type="button" onClick={wallet.address ? async () => { try { await navigator.clipboard.writeText(wallet.address!); toast("اتنسخ عنوان محفظتك — ابعت عليه GRAM لشراء الشخصيات"); } catch { toast(wallet.address!); } } : wallet.connect} className="surface pressable flex h-14 items-center justify-center gap-2 rounded-[20px] font-display font-bold">
@@ -165,7 +173,7 @@ function WalletPage() {
             </div>
             <input dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.0" className="surface h-12 rounded-2xl px-4 text-right font-display text-lg font-bold outline-none" />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>السحب بلا حد أدنى وبدون رسوم. أقل من 20 NOT بيتبعت تلقائيًا على محفظتك، و20 NOT أو أكثر بيروح لمراجعة الأدمن.</span>
+              <span>السحب بلا حد أدنى وبدون رسوم. أقل من 20 NOT بيتبعت تلقائيًا على محفظتك، و20 NOT أو أكثر بيروح لمراجعة الأدمن.</span><span>Max {withdrawalsLimit} withdrawals per 24 hours ({withdrawalsUsed}/{withdrawalsLimit} used).</span>
               <button type="button" onClick={() => setAmount(String(me?.not ?? 0))} className="font-display font-extrabold text-accent underline">الكل ({formatNot(me?.not ?? 0)})</button>
             </div>
             {amtError && <p className="text-xs font-bold text-destructive">{amtError}</p>}
@@ -176,7 +184,8 @@ function WalletPage() {
                 <button type="button" disabled={!manualAddr} onClick={async () => { const m = await act(() => zroSetWallet({ data: { initData: initData(), wallet: manualAddr } })); if (m) { set(m); toast("Wallet saved"); } }} className="btn-glossy btn-accent pressable h-12 shrink-0 rounded-full px-5 font-display font-extrabold disabled:opacity-50">Save</button>
               </div>
             </>)}
-            <button type="button" disabled={busy || !(amt > 0) || !!amtError} onClick={withdraw} className="btn-glossy btn-accent pressable mb-2 h-12 rounded-full font-display text-lg font-extrabold">اسحب</button>
+            {withdrawalsRemaining <= 0 && <p className="text-xs font-bold text-destructive">Withdrawal limit reached: max {withdrawalsLimit} per 24 hours.</p>}
+            <button type="button" disabled={busy || !(amt > 0) || !!amtError || withdrawalsRemaining <= 0} onClick={withdraw} className="btn-glossy btn-accent pressable mb-2 h-12 rounded-full font-display text-lg font-extrabold disabled:opacity-50">اسحب</button>
           </div>
         </div>
       )}
