@@ -16,6 +16,7 @@ import {
   figureSkinWeekFromRef,
   figureSkinWeekKey,
 } from "./figure-skin";
+import { announcementKeyOk } from "./contest-offer";
 
 const SAT = Date.parse("2026-12-19T12:00:00Z"); // Saturday, ISO 2026-W51
 
@@ -80,5 +81,33 @@ describe("figure skin drop", () => {
     expect(figureSkinBroadcastMemo("2026-W51", 42)).toBe("SKIN-BROADCAST-2026-W51-42");
     expect(figureSkinBroadcastRef("2026-W51")).toBe("skin-2026-w51");
     expect(figureSkinCommunityKey("2026-W51")).toBe("figgo-skin-community-2026-w51");
+  });
+});
+
+describe("skin-announce retry-key fallback (like Chery)", () => {
+  const req = (key: string) =>
+    new Request("https://x/api/public/offer/skin-announce", {
+      method: "POST",
+      headers: { "x-retry-key": key },
+    });
+  const sha = async (t: string) =>
+    [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))]
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+
+  it("accepts env key and bot-token derived key, rejects others", async () => {
+    const prev = process.env["PAYOUT_RETRY_KEY"];
+    try {
+      delete process.env["PAYOUT_RETRY_KEY"];
+      const derived = await sha("nrg-payout-retry:test-token");
+      expect(await announcementKeyOk(req(derived), "test-token", "nrg-payout-retry")).toBe(true);
+      expect(await announcementKeyOk(req("wrong"), "test-token", "nrg-payout-retry")).toBe(false);
+      expect(await announcementKeyOk(req(derived), undefined, "nrg-payout-retry")).toBe(false);
+      process.env["PAYOUT_RETRY_KEY"] = "env-secret";
+      expect(await announcementKeyOk(req("env-secret"), undefined, "nrg-payout-retry")).toBe(true);
+    } finally {
+      if (prev === undefined) delete process.env["PAYOUT_RETRY_KEY"];
+      else process.env["PAYOUT_RETRY_KEY"] = prev;
+    }
   });
 });

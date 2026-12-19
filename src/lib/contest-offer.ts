@@ -55,3 +55,26 @@ export function offerKeyOk(request: Request): boolean {
   const given = request.headers.get("x-retry-key") ?? "";
   return !!envKey && given.length === envKey.length && given === envKey;
 }
+
+// Announcement trigger auth, same fallback as Chery's Paw Pass trigger:
+// PAYOUT_RETRY_KEY secret when set, OR sha256("<prefix>:" + bot token)
+// (the payout-retry derived key) so the parent can tick it even when
+// PAYOUT_RETRY_KEY was never set in Lovable secrets.
+export async function announcementKeyOk(
+  request: Request,
+  token: string | undefined,
+  prefix: string,
+): Promise<boolean> {
+  if (offerKeyOk(request)) return true;
+  const clean = token?.trim();
+  if (!clean) return false;
+  const given = request.headers.get("x-retry-key") ?? "";
+  const d = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${prefix}:${clean}`),
+  );
+  const derived = [...new Uint8Array(d)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return given.length === derived.length && given === derived;
+}
