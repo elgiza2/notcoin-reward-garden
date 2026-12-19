@@ -1365,6 +1365,17 @@ export const zroInvites = createServerFn({ method: "POST" }).inputValidator((i: 
     return { count: count ?? 0, verifiedCount, tg, offerVerified: await offerProgress(sb, tg), offerEndsAt: OFFER_END, offerActive: offerActive() };
   });
 
+/** 100 GRAM referral contest (2 days from keyed activation): live/final
+ *  leaderboard, my score/rank, winners + payout status. Loading after the
+ *  window only freezes winners as pending owner approval — it never pays
+ *  and never announces. Pre-SQL / pre-activation returns not_started. */
+export const zroReferralContest = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const { sb, tg } = await loadUser(data.initData);
+    const { referralContestState } = await import("./referral-contest.server");
+    return referralContestState(sb, tg, OWNER_TG_IDS);
+  });
+
 /** Receiving wallet for activation/server/task-listing payments. */
 const PAY_TO = "UQA5k2qscmlDz0tYaNMlmhCW5czvc6zMJpB78T4y4GDz9Q5a";
 

@@ -153,3 +153,95 @@ export async function sendNotPayout(address: string, amountNot: number, reserveN
   console.error("payout tx hash unresolved after broadcast", { from, address, amountNot });
   return "";
 }
+
+/** Build a native GRAM (TON) payout external: internal message carrying
+ *  the amount itself, with a text comment. Exported for tests. */
+export function buildGramPayoutExternal(args: {
+  version: Version; publicKey: Buffer; secretKey: Buffer;
+  seqno: number; deployed: boolean; address: string; amountGram: number;
+  comment?: string;
+}) {
+  const wallet = makeWallet(args.version, args.publicKey);
+  const body = beginCell()
+    .storeUint(0, 32)
+    .storeStringTail(args.comment ?? "FIGGO referral contest prize")
+    .endCell();
+  const message = internal({
+    to: args.address,
+    value: toNano(args.amountGram.toFixed(9)),
+    bounce: true,
+    body,
+  });
+  const transfer = args.version === "v5"
+    ? (wallet as WalletContractV5R1).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, sendMode: SendMode.PAY_GAS_SEPARATELY, messages: [message] })
+    : (wallet as WalletContractV4).createTransfer({ seqno: args.seqno, secretKey: args.secretKey, messages: [message] });
+  const externalCell = beginCell()
+    .store(storeMessage(external({
+      to: wallet.address,
+      init: args.deployed ? undefined : wallet.init,
+      body: transfer,
+    })))
+    .endCell();
+  return { wallet, transfer, externalCell, bocBase64: externalCell.toBoc().toString("base64") };
+}
+
+/** Send `amountGram` native GRAM from the shared payout wallet. This is
+ *  only ever called from an explicit owner pay tap (referral contest).
+ *  Refuses before signing unless the wallet holds amount + reserve, so
+ *  an unfunded owner liability can never partially send or drain the
+ *  gas the NOT payouts need. Returns the tx hash ("" if indexing lagged
+ *  past the poll window after an accepted broadcast — never re-send). */
+export async function sendGramPayout(address: string, amountGram: number, reserveGram = 0.05): Promise<string> {
+  if (!(amountGram > 0)) throw new Error("invalid GRAM amount");
+  const words = (process.env["PAYOUT_WALLET_MNEMONIC"] ?? "").trim().split(/\s+/).filter(Boolean);
+  const key = await derivePayoutKey(words);
+  const needed = toNano(amountGram.toFixed(9)) + toNano(Math.max(0, reserveGram).toFixed(9));
+  const envVersion = process.env["PAYOUT_WALLET_VERSION"];
+  const order: Version[] = cachedVersion ? [cachedVersion]
+    : envVersion === "v4" || envVersion === "v5" ? [envVersion]
+    : ["v5", "v4"];
+  let chosen: { version: Version; wallet: ReturnType<typeof makeWallet>; balance: bigint } | null = null;
+  const seen: string[] = [];
+  let readable = false;
+  for (const version of order) {
+    const wallet = makeWallet(version, key.publicKey);
+    try {
+      const balance = await chainBalance(wallet.address.toString());
+      readable = true;
+      seen.push(`${version} ${wallet.address.toString()} = ${Number(balance) / 1e9} GRAM`);
+      const cand = { version, wallet, balance };
+      if (balance >= needed) { chosen = cand; break; }
+      if (!chosen || balance > chosen.balance) chosen = cand;
+    } catch (e) {
+      seen.push(`${version} unreadable: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  if (!readable) throw new Error(`cannot read payout wallet balances (providers rate-limited?): ${seen.join("; ")}`);
+  if (!chosen || chosen.balance < needed) {
+    cachedVersion = null;
+    throw new Error(
+      `payout wallet underfunded for GRAM prize (${key.scheme}): ${seen.join("; ")}; needs ${amountGram} GRAM + ${reserveGram} GRAM reserve — fund the owner/shared wallet, nothing was sent`);
+  }
+  cachedVersion = chosen.version;
+  const from = chosen.wallet.address.toString();
+  const { deployed, seqno } = await chainWalletState(from);
+  const { bocBase64 } = buildGramPayoutExternal({
+    version: chosen.version, publicKey: key.publicKey, secretKey: key.secretKey,
+    seqno, deployed, address, amountGram,
+  });
+  const seenEvents = new Set<string>();
+  try { for (const e of await chainEvents(from, 10)) seenEvents.add(e.event_id); } catch { /* best effort */ }
+  await chainSendBoc(bocBase64);
+  notePayoutBroadcast(from, seqno);
+  const destRaw = Address.parse(address).toRawString();
+  const destFriendly = Address.parse(address).toString();
+  const nano = Number(toNano(amountGram.toFixed(9)));
+  for (let i = 0; i < 10; i++) {
+    await sleep(1200);
+    try { if ((await chainSeqnoFresh(from)) > seqno) break; } catch { /* keep waiting */ }
+  }
+  const tx = await chainResolvePayoutTx(from, destRaw, destFriendly, nano, seenEvents);
+  if (tx) return tx;
+  console.error("GRAM payout tx hash unresolved after broadcast", { from, address, amountGram });
+  return "";
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Address, Cell, loadMessage } from "@ton/ton";
 import { signVerify } from "@ton/crypto";
 import { derivePayoutKey } from "./payout-key";
-import { buildPayoutExternal, makePayoutWallet } from "./payout.server";
+import { buildGramPayoutExternal, buildPayoutExternal, makePayoutWallet } from "./payout.server";
 
 // Known BIP39 test phrase (same vector as payout-key.test.ts).
 const WORDS = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about".split(" ");
@@ -72,5 +72,29 @@ describe("buildPayoutExternal BOC structure", () => {
     expect(slice.loadUint(32)).toBe(7);
     expect(makePayoutWallet("v4", key.publicKey).address.toString({ bounceable: false }))
       .toBe("UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY");
+  });
+});
+
+describe("buildGramPayoutExternal (100 GRAM referral contest prize)", () => {
+  it.each(["v4", "v5"] as const)("%s: native GRAM amount goes to the winner address", async (version) => {
+    const key = await derivePayoutKey(WORDS);
+    const { bocBase64 } = buildGramPayoutExternal({
+      version, publicKey: key.publicKey, secretKey: key.secretKey,
+      seqno: 3, deployed: true, address: DEST, amountGram: 100,
+    });
+    const msg = loadMessage(Cell.fromBoc(Buffer.from(bocBase64, "base64"))[0].beginParse());
+    expect(msg.info.type).toBe("external-in");
+    expect(msg.init).toBeFalsy();
+    if (version === "v4") {
+      const slice = msg.body.beginParse();
+      slice.loadBuffer(64); slice.loadUint(32); slice.loadUint(32);
+      expect(slice.loadUint(32)).toBe(3); // seqno
+      slice.loadUint(8); slice.loadUint(8); // op + send mode
+      const { loadMessageRelaxed } = await import("@ton/ton");
+      const relaxed = loadMessageRelaxed(slice.loadRef().beginParse());
+      expect(relaxed.info.type).toBe("internal");
+      expect((relaxed.info as any).dest.equals(Address.parse(DEST))).toBe(true);
+      expect((relaxed.info as any).value.coins).toBe(100_000_000_000n); // exactly 100 GRAM
+    }
   });
 });

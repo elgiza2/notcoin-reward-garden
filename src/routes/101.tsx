@@ -7,7 +7,7 @@ import { act, initData } from "@/hooks/use-zro";
 import { toast } from "@/lib/notify";
 import { t } from "@/lib/i18n";
 import { isAdminReviewWithdrawal } from "@/lib/nrg-economy";
-import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminProfitPost, adminTestChannelPost, adminFrostBroadcast } from "@/lib/zro-admin.functions";
+import { adminAddProfit, adminDeleteTask, adminMe, adminPayoutDecision, adminPool, adminRetryPayout, adminSaveTask, adminSetTaskAdmin, adminStats, adminTasks, adminProfitPost, adminTestChannelPost, adminFrostBroadcast, adminReferralContest, adminApproveReferralContest, adminPayReferralContestWinner } from "@/lib/zro-admin.functions";
 
 export const Route = createFileRoute("/101")({
   component: AdminPage,
@@ -32,7 +32,7 @@ function AdminPage() {
   return (
     <ZroPage gate={false}>
       <p dir="ltr" className="pb-1 text-center text-[11px] text-muted-foreground">FIGGO Mine admin · {me.data.version}</p>
-      {me.data.role === "owner" && <><Stats /><Pool /></>}
+      {me.data.role === "owner" && <><Stats /><ReferralContestAdmin /><Pool /></>}
       <Tasks />
     </ZroPage>
   );
@@ -104,6 +104,81 @@ function Stats() {
         </div>
       </Section>
     </>
+  );
+}
+
+/** 100 GRAM referral contest: OWNER-FUNDED liability (never the NOT pool,
+ *  never auto-paid). Approve after the window, fund the shared payout
+ *  wallet, then pay each winner explicitly. */
+function ReferralContestAdmin() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["figgo-referral-contest"], queryFn: () => adminReferralContest({ data: { initData: initData() } }), refetchInterval: 30_000 });
+  const [busy, setBusy] = useState(false);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["figgo-referral-contest"] });
+  const approve = async () => {
+    if (!confirm("اعتماد الفائزين؟ الاعتماد مش بيبعت فلوس — لازم تموّل محفظة الدفع بـ100 GRAM وبعدين تدفع لكل فائز بنفسك.")) return;
+    setBusy(true);
+    const r = await act(() => adminApproveReferralContest({ data: { initData: initData() } }));
+    setBusy(false); refresh();
+    if (r) toast.success(r.status === "no_winner" ? "اتعتمد: مفيش فائز" : "اتعتمد الفائزون — موّل المحفظة وادفع لكل واحد");
+  };
+  const pay = async (winnerId: string, amount: number) => {
+    if (!confirm(`دفع ${amount} GRAM من محفظة الدفع المشتركة دلوقتي؟ لو المحفظة مش ممولة كفاية الدفع هيترفض ومفيش حاجة هتتبعت.`)) return;
+    setBusy(true);
+    const r = await act(() => adminPayReferralContestWinner({ data: { initData: initData(), winnerId } }));
+    setBusy(false); refresh();
+    if (r) toast.success("اتبعتت الـGRAM على المحفظة");
+  };
+  const d: any = q.data;
+  const c = d?.contest;
+  return (
+    <Section title="مسابقة الإحالات 100 GRAM">
+      <p className="rounded-[20px] bg-destructive/10 p-3 text-xs font-bold text-destructive">
+        التزام على المالك: 100 GRAM من جيب المالك، مش من صندوق NOT، ومفيش دفع تلقائي أبدًا.
+        بعد انتهاء اليومين اعتمد الفائزين هنا، موّل محفظة الدفع المشتركة، وبعدين ادفع لكل فائز بضغطة صريحة.
+        إعلان النتيجة بيتبعت بالتريجر بس بعد الدفع (أو بعد اعتماد «مفيش فائز»).
+      </p>
+      {q.isLoading && <p className="py-3 text-center text-xs text-muted-foreground">بنحمل المسابقة…</p>}
+      {q.isError && <button type="button" onClick={() => q.refetch()} className="py-3 font-display text-sm font-bold underline">تعذر التحميل — طبّق figgo-referral-contest.sql الأول وبعدين اضغط للمحاولة</button>}
+      {d && !c && <p className="py-3 text-center text-xs text-muted-foreground">لسه ما اتفعلتش — التفعيل بالتريجر المفتاحي بعد النشر وتطبيق SQL، ونافذة اليومين بتبدأ من لحظة التفعيل.</p>}
+      {c && (
+        <div className="mt-3 flex flex-col gap-2 text-sm">
+          <p dir="ltr" className="text-start text-xs font-bold">{c.status} · {c.startsAt} → {c.endsAt} · prize {c.prizeGram} GRAM · liability: {c.liabilitySource}</p>
+          {(d.board ?? []).map((b: any) => (
+            <p key={b.tg} dir="ltr" className="flex justify-between border-b border-border py-1 text-start text-xs font-bold">
+              <span>#{b.rank} {b.name} · {b.tg}</span><span>{b.score}</span>
+            </p>
+          ))}
+          {(d.exclusions ?? []).length > 0 && (
+            <p dir="ltr" className="text-start text-[11px] text-muted-foreground">
+              Excluded (anti-fraud): {(d.exclusions as any[]).map((x) => `${x.invitee}→${x.referrer}: ${x.reason}`).join(" · ")}
+            </p>
+          )}
+          {c.status === "pending_owner_approval" && (
+            <button type="button" disabled={busy} onClick={approve} className="btn-glossy btn-success pressable rounded-full px-4 py-2.5 font-display text-sm font-bold disabled:opacity-50">
+              {(d.winners ?? []).length ? "اعتماد الفائزين (مش بيبعت فلوس)" : "اعتماد: مفيش فائز"}
+            </button>
+          )}
+          {(d.winners ?? []).map((w: any) => (
+            <div key={w.id} className="flex items-center gap-2 border-b border-border py-2">
+              <div className="min-w-0 flex-1">
+                <p dir="ltr" className="text-start font-display text-sm font-extrabold">{w.name} · {w.amountGram} GRAM · {w.score} referrals · {w.status}</p>
+                <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">{w.tg} · {w.wallet ?? "no wallet set yet"}{w.txHash ? ` · tx ${w.txHash}` : ""}</p>
+                {w.payoutError && <p dir="ltr" className="text-start text-[11px] font-bold text-destructive">{w.payoutError}</p>}
+                {w.status === "processing" && <p className="text-[11px] font-bold text-destructive">الدفع شغال أو وقف في النص — اتأكد على الشبكة قبل أي إعادة بعد 15 دقيقة علشان ما تدفعش مرتين.</p>}
+              </div>
+              {w.status === "approved" && (
+                <button type="button" disabled={busy || !w.wallet} onClick={() => pay(w.id, w.amountGram)} className="btn-glossy btn-invite pressable shrink-0 rounded-full px-3 py-1.5 font-display text-xs font-bold disabled:opacity-50">
+                  ادفع {w.amountGram} GRAM
+                </button>
+              )}
+            </div>
+          ))}
+          {c.status === "paid" && <p className="text-xs font-bold">اتدفع كل الفائزين — شغّل تريجر إعلان النتيجة (?action=result) لحد done.</p>}
+          {c.status === "no_winner" && <p className="text-xs font-bold">مفيش فائز معتمد — شغّل تريجر إعلان النتيجة (?action=result) لحد done.</p>}
+        </div>
+      )}
+    </Section>
   );
 }
 

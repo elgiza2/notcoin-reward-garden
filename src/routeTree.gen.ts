@@ -30,6 +30,7 @@ import { Route as ApiPublicOfferContestBroadcastRouteImport } from './routes/api
 import { Route as ApiPublicOfferContestCommunityRouteImport } from './routes/api/public/offer/contest-community'
 import { Route as ApiPublicOfferContestCommunityEditRouteImport } from './routes/api/public/offer/contest-community-edit'
 import { Route as ApiPublicOfferProfitCommunityRouteImport } from './routes/api/public/offer/profit-community'
+import { Route as ApiPublicOfferReferralContestRouteImport } from './routes/api/public/offer/referral-contest'
 import { Route as ApiPublicOfferShopBroadcastRouteImport } from './routes/api/public/offer/shop-broadcast'
 import { Route as ApiPublicOfferShopCommunityRouteImport } from './routes/api/public/offer/shop-community'
 import { Route as ApiPublicOfferSkinAnnounceRouteImport } from './routes/api/public/offer/skin-announce'
@@ -147,6 +148,12 @@ const ApiPublicOfferProfitCommunityRoute =
     path: '/api/public/offer/profit-community',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicOfferReferralContestRoute =
+  ApiPublicOfferReferralContestRouteImport.update({
+    id: '/api/public/offer/referral-contest',
+    path: '/api/public/offer/referral-contest',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOfferShopBroadcastRoute =
   ApiPublicOfferShopBroadcastRouteImport.update({
     id: '/api/public/offer/shop-broadcast',
@@ -209,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/contest-community-edit': typeof ApiPublicOfferContestCommunityEditRoute
   '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
+  '/api/public/offer/referral-contest': typeof ApiPublicOfferReferralContestRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/offer/skin-announce': typeof ApiPublicOfferSkinAnnounceRoute
@@ -239,6 +247,7 @@ export interface FileRoutesByTo {
   '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/contest-community-edit': typeof ApiPublicOfferContestCommunityEditRoute
   '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
+  '/api/public/offer/referral-contest': typeof ApiPublicOfferReferralContestRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/offer/skin-announce': typeof ApiPublicOfferSkinAnnounceRoute
@@ -270,6 +279,7 @@ export interface FileRoutesById {
   '/api/public/offer/contest-community': typeof ApiPublicOfferContestCommunityRoute
   '/api/public/offer/contest-community-edit': typeof ApiPublicOfferContestCommunityEditRoute
   '/api/public/offer/profit-community': typeof ApiPublicOfferProfitCommunityRoute
+  '/api/public/offer/referral-contest': typeof ApiPublicOfferReferralContestRoute
   '/api/public/offer/shop-broadcast': typeof ApiPublicOfferShopBroadcastRoute
   '/api/public/offer/shop-community': typeof ApiPublicOfferShopCommunityRoute
   '/api/public/offer/skin-announce': typeof ApiPublicOfferSkinAnnounceRoute
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/contest-community'
     | '/api/public/offer/contest-community-edit'
     | '/api/public/offer/profit-community'
+    | '/api/public/offer/referral-contest'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/offer/skin-announce'
@@ -332,6 +343,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/contest-community'
     | '/api/public/offer/contest-community-edit'
     | '/api/public/offer/profit-community'
+    | '/api/public/offer/referral-contest'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/offer/skin-announce'
@@ -362,6 +374,7 @@ export interface FileRouteTypes {
     | '/api/public/offer/contest-community'
     | '/api/public/offer/contest-community-edit'
     | '/api/public/offer/profit-community'
+    | '/api/public/offer/referral-contest'
     | '/api/public/offer/shop-broadcast'
     | '/api/public/offer/shop-community'
     | '/api/public/offer/skin-announce'
@@ -393,6 +406,7 @@ export interface RootRouteChildren {
   ApiPublicOfferContestCommunityRoute: typeof ApiPublicOfferContestCommunityRoute
   ApiPublicOfferContestCommunityEditRoute: typeof ApiPublicOfferContestCommunityEditRoute
   ApiPublicOfferProfitCommunityRoute: typeof ApiPublicOfferProfitCommunityRoute
+  ApiPublicOfferReferralContestRoute: typeof ApiPublicOfferReferralContestRoute
   ApiPublicOfferShopBroadcastRoute: typeof ApiPublicOfferShopBroadcastRoute
   ApiPublicOfferShopCommunityRoute: typeof ApiPublicOfferShopCommunityRoute
   ApiPublicOfferSkinAnnounceRoute: typeof ApiPublicOfferSkinAnnounceRoute
@@ -551,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOfferProfitCommunityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/offer/referral-contest': {
+      id: '/api/public/offer/referral-contest'
+      path: '/api/public/offer/referral-contest'
+      fullPath: '/api/public/offer/referral-contest'
+      preLoaderRoute: typeof ApiPublicOfferReferralContestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/offer/shop-broadcast': {
       id: '/api/public/offer/shop-broadcast'
       path: '/api/public/offer/shop-broadcast'
@@ -626,6 +647,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicOfferContestCommunityEditRoute:
     ApiPublicOfferContestCommunityEditRoute,
   ApiPublicOfferProfitCommunityRoute: ApiPublicOfferProfitCommunityRoute,
+  ApiPublicOfferReferralContestRoute: ApiPublicOfferReferralContestRoute,
   ApiPublicOfferShopBroadcastRoute: ApiPublicOfferShopBroadcastRoute,
   ApiPublicOfferShopCommunityRoute: ApiPublicOfferShopCommunityRoute,
   ApiPublicOfferSkinAnnounceRoute: ApiPublicOfferSkinAnnounceRoute,

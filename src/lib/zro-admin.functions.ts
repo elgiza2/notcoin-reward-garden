@@ -244,3 +244,36 @@ export const adminFrostBroadcast = createServerFn({ method: "POST" }).inputValid
     const { sendFrostBroadcastChunk } = await import("./frost-broadcast.server");
     return sendFrostBroadcastChunk(sb);
   });
+
+/** 100 GRAM referral contest (owner only): contest, board, anti-fraud
+ *  exclusions, winners and the OWNER-FUNDED 100 GRAM liability. Loading
+ *  after the window freezes winners as pending approval; it never pays. */
+export const adminReferralContest = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    await need(data.initData, "owner");
+    const sb = await db();
+    const { adminReferralContestState } = await import("./referral-contest.server");
+    return adminReferralContestState(sb, OWNER_TG_IDS);
+  });
+
+/** Owner approval of the finalized winners (or of a no-winner result).
+ *  Approval sends nothing: fund the shared payout wallet with the GRAM,
+ *  then pay each winner explicitly below. */
+export const adminApproveReferralContest = createServerFn({ method: "POST" }).inputValidator((i: Input) => i)
+  .handler(async ({ data }) => {
+    const me = await need(data.initData, "owner");
+    const sb = await db();
+    const { approveReferralContest } = await import("./referral-contest.server");
+    return approveReferralContest(sb, me.tg, OWNER_TG_IDS);
+  });
+
+/** Explicit owner pay tap for ONE approved winner. Refuses while the
+ *  shared payout wallet does not hold amount + reserve in native GRAM. */
+export const adminPayReferralContestWinner = createServerFn({ method: "POST" })
+  .inputValidator((i: Input & { winnerId: string }) => i)
+  .handler(async ({ data }) => {
+    const me = await need(data.initData, "owner");
+    const sb = await db();
+    const { payReferralContestWinner } = await import("./referral-contest.server");
+    return payReferralContestWinner(sb, String(data.winnerId), me.tg);
+  });
