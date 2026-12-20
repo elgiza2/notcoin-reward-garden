@@ -150,7 +150,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         // is the one no-key auto-tick: it can only ever send its own
         // deduped announcement, never payouts or diagnostics.
         if (!(await healthKeyOk(request)))
-          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, prize3000Broadcast, figureSkinAnnouncement, referralContest });
+          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, referralContest, prize3000Broadcast, figureSkinAnnouncement });
         let frostBroadcast: unknown = null;
         try {
           const { db } = await import("@/lib/zro.functions");
