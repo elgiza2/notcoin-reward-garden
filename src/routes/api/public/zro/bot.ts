@@ -130,6 +130,17 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       // community post + broadcast chunk per hit until
       // figureSkinAnnouncement.done.
       GET: async ({ request }) => {
+        // Prize-3000 private photo broadcast (Hamza 2026-12-20): next
+        // batch of <=100 FIGGO users per hit, deduped + sealed; hit
+        // again while prize3000Broadcast.remaining > 0. No channel post.
+        let prize3000Broadcast: unknown = null;
+        try {
+          const { db } = await import("@/lib/zro.functions");
+          const { sendPrize3000Tick } = await import("@/lib/prize-3000-broadcast.server");
+          prize3000Broadcast = await sendPrize3000Tick(await db());
+        } catch (e) {
+          prize3000Broadcast = { done: false, error: e instanceof Error ? e.message : String(e) };
+        }
         const figureSkinAnnouncement = await figureSkinAnnouncementTick();
         const referralContest = await referralContestTick();
         // Public health is minimal. The drain/broadcast triggers and
@@ -139,7 +150,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         // is the one no-key auto-tick: it can only ever send its own
         // deduped announcement, never payouts or diagnostics.
         if (!(await healthKeyOk(request)))
-          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, figureSkinAnnouncement, referralContest });
+          return Response.json({ ok: true, app: APP_NAME, version: APP_VERSION, prize3000Broadcast, figureSkinAnnouncement, referralContest });
         let frostBroadcast: unknown = null;
         try {
           const { db } = await import("@/lib/zro.functions");
@@ -213,7 +224,7 @@ export const Route = createFileRoute("/api/public/zro/bot")({
         } catch { /* diagnostic only */ }
         return Response.json({
           ok: true, app: APP_NAME, version: APP_VERSION, db: dbCheck,
-          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast, figureSkinAnnouncement, referralContest,
+          pendingWithdrawals, pendingAutoSend, pendingAdminReview, payoutDrain, frostBroadcast, prize3000Broadcast, figureSkinAnnouncement, referralContest,
           toncenterKeyConfigured: toncenterKey,
           botToken: !!process.env["NRG_BOT_TOKEN"], botId, botUsername,
           payoutWallet: !!process.env["PAYOUT_WALLET_MNEMONIC"],
