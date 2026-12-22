@@ -83,3 +83,17 @@ export async function broadcastSendPhoto(
     (chatId, markup) => ["sendPhoto", { chat_id: chatId, photo, caption, reply_markup: markup }],
     button, concurrency, paceMs);
 }
+
+/** Video variant (Frost video broadcast): sendVideo by URL with an
+ *  HTML caption (bold copy) and the same 429 retry_after + plain-button
+ *  fallback as broadcastSend. */
+export async function broadcastSendVideo(
+  token: string, ids: number[], video: string, caption: string, button: BroadcastButtons,
+  concurrency = BROADCAST_CONCURRENCY,
+  /** Pause between concurrency batches (rate cap); 0 = unpaced. */
+  paceMs = 0,
+): Promise<{ sent: number; failed: number }> {
+  return broadcast(token, ids,
+    (chatId, markup) => ["sendVideo", { chat_id: chatId, video, caption, parse_mode: "HTML", reply_markup: markup }],
+    button, concurrency, paceMs);
+}

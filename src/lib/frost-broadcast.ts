@@ -1,10 +1,13 @@
-// Frost cross-promo broadcast to all FIGGO users (Hamza 2026-12-18).
-// Name is "Frost" only (never Frostbot); the exact link lives ONLY in
-// the inline button — no raw link in the text. Copy follows the existing
-// broadcast style (shop-offer.ts / contest-offer.ts): spaced, bold, no
-// emoji, no bot username. User-DM broadcasts are text-only sendMessage
-// (broadcast-send.ts); photos are only used for community-channel posts,
-// and there is no Frost image asset in this repo, so no image is sent.
+// Frost video broadcast to all FIGGO users (Hamza 2026-12-22), campaign
+// frost-video-2026-12-22: ONE private sendVideo message inside the FIGGO
+// bot per user — no channel buttons, no channel post, ever. This is a
+// NEW one-time campaign replacing the 2026-12-18 text blast, with a
+// fresh dedupe ref/memo (below) so users who got the old blast still
+// get this one exactly once. Name is "Frost" only; the exact link lives
+// ONLY in the single inline button — no raw link in the caption. Copy
+// is clean and fully bold, no emoji, ending with a "#p" line before the
+// button. The auto-tick (health GET, frost-broadcast.server.ts) and the
+// /101 owner trigger are preserved unchanged.
 //
 // Dedupe/idempotency: before any message is sent, each recipient is
 // claimed with a deterministic nrg_payments marker row (memo primary
@@ -16,12 +19,10 @@
 // the marker and is not retried automatically.
 
 export const FROST_URL = "https://t.me/Treoibot?startapp=home";
-export const FROST_COMMUNITY_URL = "https://t.me/frosteso";
-export const FROST_WITHDRAWALS_URL = "https://t.me/frostwith";
+export const FROST_VIDEO_URL = "https://gram-garden-quest.lovable.app/frost-promo.mp4";
 export const FROST_BROADCAST_BUTTON = "[Open Frost #g]";
-export const FROST_COMMUNITY_BUTTON = "[Community #p]";
-export const FROST_WITHDRAWALS_BUTTON = "[Withdrawals #p]";
-export const FROST_BROADCAST_REF = "frost-broadcast-2026-12-18";
+/** Fresh dedupe ref for this campaign (old blast: frost-broadcast-2026-12-18). */
+export const FROST_BROADCAST_REF = "frost-video-2026-12-22";
 export const FROST_BROADCAST_MARKER_KIND = "N";
 /** Users claimed+sent per tick/tap (contest broadcast chunk size). */
 export const FROST_BROADCAST_CHUNK = 150;
@@ -67,25 +68,21 @@ export function frostRecentClaimBlocks(lastClaimAtMs: number | null, now: number
   return lastClaimAtMs !== null && now - lastClaimAtMs < FROST_AUTO_TICK_MIN_GAP_MS;
 }
 
-export const FROST_BROADCAST_TEXT = [
-  "<b>New task: Open Frost</b>",
+export const FROST_BROADCAST_CAPTION = [
+  "<b>Frost is here</b>",
   "",
-  "<b>Frost is live.</b>",
-  "Mine GRAM, finish tasks and withdraw",
-  "with no minimum and no fee.",
+  "<b>Meet the Frost robots.</b>",
+  "<b>Open the mini app, collect snowflakes,</b>",
+  "<b>and upgrade your robot team.</b>",
   "",
-  "Open Frost with the button below,",
-  "then claim your <b>0.5 NOT</b> task reward",
-  "in FIGGO Mine Tasks.",
-  "",
-  "Join the <b>Frost community</b> and follow",
-  "every payout in the <b>withdrawals channel</b> —",
-  "both have their own 0.5 NOT tasks too.",
+  "#p",
 ].join("\n");
 
-/** Deterministic per-user claim marker (nrg_payments.memo primary key). */
+/** Deterministic per-user claim marker (nrg_payments.memo primary key).
+ *  Fresh memo namespace for this campaign, distinct from the old
+ *  FROST-BROADCAST-2026-12-18-<id> markers. */
 export function frostBroadcastMemo(tgId: number): string {
-  return `FROST-BROADCAST-2026-12-18-${tgId}`;
+  return `${FROST_BROADCAST_REF}:${tgId}`;
 }
 
 /** Next chunk of users not yet claimed for this broadcast, deduped. */

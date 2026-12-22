@@ -1,23 +1,24 @@
-// Server-only Frost broadcast sender. Auto-starts from the health tick
+// Server-only Frost video broadcast sender (campaign
+// frost-video-2026-12-22). Auto-starts from the health tick
 // (GET /api/public/zro/bot) after publish — one paced chunk per tick
-// until done — and stays owner-triggerable from /101. Claim-first
-// markers (see frost-broadcast.ts) make every trigger idempotent — a
-// user is messaged at most once, ever, for this blast.
-import { broadcastSend } from "./broadcast-send";
+// until done — and stays owner-triggerable from /101; that auto-tick
+// wiring is preserved from the 2026-12-18 blast. Each user gets ONE
+// private sendVideo with the exact caption and the single
+// [Open Frost #g] button — no channel buttons, no channel post.
+// Claim-first markers (see frost-broadcast.ts) make every trigger
+// idempotent — a user is messaged at most once, ever, for this blast.
+import { broadcastSendVideo } from "./broadcast-send";
 import { tgButton } from "./tg-buttons";
 import {
   FROST_BROADCAST_BUTTON,
-  FROST_COMMUNITY_BUTTON,
-  FROST_COMMUNITY_URL,
-  FROST_WITHDRAWALS_BUTTON,
-  FROST_WITHDRAWALS_URL,
+  FROST_BROADCAST_CAPTION,
   FROST_BROADCAST_CHUNK,
   FROST_BROADCAST_CONCURRENCY,
   FROST_BROADCAST_MARKER_KIND,
   FROST_BROADCAST_PACE_MS,
   FROST_BROADCAST_REF,
-  FROST_BROADCAST_TEXT,
   FROST_URL,
+  FROST_VIDEO_URL,
   frostBroadcastMemo,
   frostRecentClaimBlocks,
   frostTickDecision,
@@ -95,16 +96,10 @@ export async function sendFrostBroadcastChunk(sb: Sb, opts?: { auto?: boolean })
     .select("tg_id");
   if (error) throw new Error(error.message);
   const claimed: number[] = [...new Set<number>((claimedRows ?? []).map((r: any) => Number(r.tg_id)).filter((n: number) => n > 0))];
-  const buttons = [
-    [tgButton(FROST_BROADCAST_BUTTON, { url: FROST_URL })],
-    [
-      tgButton(FROST_COMMUNITY_BUTTON, { url: FROST_COMMUNITY_URL }),
-      tgButton(FROST_WITHDRAWALS_BUTTON, { url: FROST_WITHDRAWALS_URL }),
-    ],
-  ];
+  const button = tgButton(FROST_BROADCAST_BUTTON, { url: FROST_URL });
   const { sent, failed } = claimed.length
-    ? await broadcastSend(
-        token, claimed, FROST_BROADCAST_TEXT, buttons,
+    ? await broadcastSendVideo(
+        token, claimed, FROST_VIDEO_URL, FROST_BROADCAST_CAPTION, button,
         FROST_BROADCAST_CONCURRENCY, FROST_BROADCAST_PACE_MS,
       )
     : { sent: 0, failed: 0 };

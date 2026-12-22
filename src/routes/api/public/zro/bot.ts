@@ -121,10 +121,13 @@ export const Route = createFileRoute("/api/public/zro/bot")({
       // in-ceiling (<= 360 NOT) rows drain here (pre-existing included);
       // above-ceiling rows are marked owner/admin-review holds and never
       // auto-send. And it is the
-      // Frost broadcast auto-tick (Hamza 2026-12-18): the first health hit
-      // after publish starts the one-time Frost blast, each eligible hit
-      // sends the next paced chunk (claim-first dedupe, nobody twice),
-      // until frostBroadcast.done — keep hitting until done:true.
+      // Frost video broadcast auto-tick (Hamza 2026-12-22, campaign
+      // frost-video-2026-12-22, fresh dedupe ref/memo): the first keyed
+      // health hit after publish starts the one-time Frost video blast
+      // (private sendVideo, single [Open Frost #g] button, no channel
+      // buttons/post), each eligible hit sends the next paced chunk
+      // (claim-first dedupe, nobody twice), until frostBroadcast.done —
+      // keep hitting until done:true.
       // The Figure Skin Drop announcement also auto-fires here on every
       // GET with NO key (Hamza 2026-12-19, like Bo/Chery): deduped
       // community post + broadcast chunk per hit until

@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   FROST_BROADCAST_BUTTON,
-  FROST_COMMUNITY_BUTTON,
-  FROST_COMMUNITY_URL,
-  FROST_WITHDRAWALS_BUTTON,
-  FROST_WITHDRAWALS_URL,
+  FROST_BROADCAST_CAPTION,
+  FROST_BROADCAST_REF,
+  FROST_VIDEO_URL,
   FROST_AUTO_TICK_COOLDOWN_MS,
   FROST_BROADCAST_CHUNK,
   FROST_BROADCAST_CONCURRENCY,
   FROST_BROADCAST_PACE_MS,
-  FROST_BROADCAST_TEXT,
   FROST_URL,
   frostBroadcastMemo,
   frostRecentClaimBlocks,
@@ -18,28 +16,47 @@ import {
 } from "./frost-broadcast";
 import { parseButtonDef, tgButton } from "./tg-buttons";
 
-describe("Frost broadcast copy", () => {
-  it("exact link only in the button, no raw link in text, Frost only", () => {
+describe("Frost video broadcast copy (frost-video-2026-12-22)", () => {
+  it("caption is exactly the ordered fully-bold text ending in a #p line", () => {
+    expect(FROST_BROADCAST_CAPTION).toBe(
+      [
+        "<b>Frost is here</b>",
+        "",
+        "<b>Meet the Frost robots.</b>",
+        "<b>Open the mini app, collect snowflakes,</b>",
+        "<b>and upgrade your robot team.</b>",
+        "",
+        "#p",
+      ].join("\n"),
+    );
+    expect(FROST_BROADCAST_CAPTION.endsWith("\n\n#p")).toBe(true);
+    // Every non-empty line before the #p line is fully bold.
+    for (const line of FROST_BROADCAST_CAPTION.split("\n").slice(0, -1)) {
+      if (line) expect(line).toMatch(/^<b>.*<\/b>$/);
+    }
+  });
+
+  it("no emoji, no raw URL, exact link only in the single button", () => {
+    expect(FROST_BROADCAST_CAPTION).not.toMatch(/https?:\/\/|t\.me\//i);
+    expect(FROST_BROADCAST_CAPTION).not.toMatch(/frostbot/i);
+    expect(FROST_BROADCAST_CAPTION).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(FROST_URL).toBe("https://t.me/Treoibot?startapp=home");
-    expect(FROST_BROADCAST_TEXT).not.toMatch(/https?:\/\/|t\.me\//i);
-    expect(FROST_BROADCAST_TEXT).not.toMatch(/frostbot/i);
-    expect(FROST_BROADCAST_TEXT).toContain("<b>New task: Open Frost</b>");
-    expect(FROST_BROADCAST_TEXT).toContain("0.5 NOT");
+    expect(FROST_VIDEO_URL).toBe("https://gram-garden-quest.lovable.app/frost-promo.mp4");
+    expect(FROST_BROADCAST_BUTTON).toBe("[Open Frost #g]");
     const button = tgButton(FROST_BROADCAST_BUTTON, { url: FROST_URL });
     expect(button).toEqual({ text: "Open Frost", style: "success", url: FROST_URL });
     expect(parseButtonDef(FROST_BROADCAST_BUTTON).text).toBe("Open Frost");
-    expect(FROST_BROADCAST_TEXT).toContain("Frost community");
-    expect(FROST_BROADCAST_TEXT).toContain("withdrawals channel");
-    expect(tgButton(FROST_COMMUNITY_BUTTON, { url: FROST_COMMUNITY_URL }))
-      .toEqual({ text: "Community", style: "primary", url: "https://t.me/frosteso" });
-    expect(tgButton(FROST_WITHDRAWALS_BUTTON, { url: FROST_WITHDRAWALS_URL }))
-      .toEqual({ text: "Withdrawals", style: "primary", url: "https://t.me/frostwith" });
+    // No channel copy/buttons in this campaign.
+    expect(FROST_BROADCAST_CAPTION).not.toMatch(/community|withdrawals channel/i);
   });
 
-  it("marker memo is deterministic per user", () => {
-    expect(frostBroadcastMemo(123)).toBe("FROST-BROADCAST-2026-12-18-123");
+  it("fresh dedupe ref/memo, distinct from the 2026-12-18 blast", () => {
+    expect(FROST_BROADCAST_REF).toBe("frost-video-2026-12-22");
+    expect(FROST_BROADCAST_REF).not.toBe("frost-broadcast-2026-12-18");
+    expect(frostBroadcastMemo(123)).toBe("frost-video-2026-12-22:123");
     expect(frostBroadcastMemo(123)).toBe(frostBroadcastMemo(123));
     expect(frostBroadcastMemo(124)).not.toBe(frostBroadcastMemo(123));
+    expect(frostBroadcastMemo(123)).not.toBe("FROST-BROADCAST-2026-12-18-123");
   });
 });
 
