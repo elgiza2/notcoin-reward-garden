@@ -7,7 +7,7 @@
 // [Open Frost #g] button — no channel buttons, no channel post.
 // Claim-first markers (see frost-broadcast.ts) make every trigger
 // idempotent — a user is messaged at most once, ever, for this blast.
-import { broadcastSendVideo } from "./broadcast-send";
+import { broadcastSendPhoto } from "./broadcast-send";
 import { tgButton } from "./tg-buttons";
 import {
   FROST_BROADCAST_BUTTON,
@@ -98,7 +98,7 @@ export async function sendFrostBroadcastChunk(sb: Sb, opts?: { auto?: boolean })
   const claimed: number[] = [...new Set<number>((claimedRows ?? []).map((r: any) => Number(r.tg_id)).filter((n: number) => n > 0))];
   const button = tgButton(FROST_BROADCAST_BUTTON, { url: FROST_URL });
   const { sent, failed } = claimed.length
-    ? await broadcastSendVideo(
+    ? await broadcastSendPhoto(
         token, claimed, FROST_VIDEO_URL, FROST_BROADCAST_CAPTION, button,
         FROST_BROADCAST_CONCURRENCY, FROST_BROADCAST_PACE_MS,
       )

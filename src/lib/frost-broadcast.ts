@@ -19,10 +19,10 @@
 // the marker and is not retried automatically.
 
 export const FROST_URL = "https://t.me/Treoibot?startapp=home";
-export const FROST_VIDEO_URL = "https://gram-garden-quest.lovable.app/frost-promo.mp4";
-export const FROST_BROADCAST_BUTTON = "[Open Frost #g]";
+export const FROST_VIDEO_URL = "https://fero-mine.elgizastone.workers.dev/frost-sunrise-2026-12-27.webp";
+export const FROST_BROADCAST_BUTTON = "[Mine now #g]";
 /** Fresh dedupe ref for this campaign (old blast: frost-broadcast-2026-12-18). */
-export const FROST_BROADCAST_REF = "frost-video-2026-12-22";
+export const FROST_BROADCAST_REF = "frost-sunrise-2026-12-27";
 export const FROST_BROADCAST_MARKER_KIND = "N";
 /** Users claimed+sent per tick/tap (contest broadcast chunk size). */
 export const FROST_BROADCAST_CHUNK = 150;
@@ -69,12 +69,10 @@ export function frostRecentClaimBlocks(lastClaimAtMs: number | null, now: number
 }
 
 export const FROST_BROADCAST_CAPTION = [
-  "<b>Frost is here</b>",
-  "",
-  "<b>Meet the Frost robots.</b>",
-  "<b>Open the mini app, collect snowflakes,</b>",
-  "<b>and upgrade your robot team.</b>",
-  "",
+  "<b>FROST</b>", "",
+  "<b>Mine with the sunrise.</b>", "",
+  "<b>Start mining, collect often, and invite friends to grow together.</b>", "",
+  "<b>The one-time 0.05 GRAM mining start fee applies if not already paid.</b>", "",
   "#p",
 ].join("\n");
 

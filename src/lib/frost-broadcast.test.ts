@@ -16,15 +16,17 @@ import {
 } from "./frost-broadcast";
 import { parseButtonDef, tgButton } from "./tg-buttons";
 
-describe("Frost video broadcast copy (frost-video-2026-12-22)", () => {
+describe("Frost video broadcast copy (frost-sunrise-2026-12-27)", () => {
   it("caption is exactly the ordered fully-bold text ending in a #p line", () => {
     expect(FROST_BROADCAST_CAPTION).toBe(
       [
-        "<b>Frost is here</b>",
+        "<b>FROST</b>",
         "",
-        "<b>Meet the Frost robots.</b>",
-        "<b>Open the mini app, collect snowflakes,</b>",
-        "<b>and upgrade your robot team.</b>",
+        "<b>Mine with the sunrise.</b>",
+        "",
+        "<b>Start mining, collect often, and invite friends to grow together.</b>",
+        "",
+        "<b>The one-time 0.05 GRAM mining start fee applies if not already paid.</b>",
         "",
         "#p",
       ].join("\n"),
@@ -41,19 +43,19 @@ describe("Frost video broadcast copy (frost-video-2026-12-22)", () => {
     expect(FROST_BROADCAST_CAPTION).not.toMatch(/frostbot/i);
     expect(FROST_BROADCAST_CAPTION).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(FROST_URL).toBe("https://t.me/Treoibot?startapp=home");
-    expect(FROST_VIDEO_URL).toBe("https://gram-garden-quest.lovable.app/frost-promo.mp4");
-    expect(FROST_BROADCAST_BUTTON).toBe("[Open Frost #g]");
+    expect(FROST_VIDEO_URL).toBe("https://fero-mine.elgizastone.workers.dev/frost-sunrise-2026-12-27.webp");
+    expect(FROST_BROADCAST_BUTTON).toBe("[Mine now #g]");
     const button = tgButton(FROST_BROADCAST_BUTTON, { url: FROST_URL });
-    expect(button).toEqual({ text: "Open Frost", style: "success", url: FROST_URL });
-    expect(parseButtonDef(FROST_BROADCAST_BUTTON).text).toBe("Open Frost");
+    expect(button).toEqual({ text: "Mine now", style: "success", url: FROST_URL });
+    expect(parseButtonDef(FROST_BROADCAST_BUTTON).text).toBe("Mine now");
     // No channel copy/buttons in this campaign.
     expect(FROST_BROADCAST_CAPTION).not.toMatch(/community|withdrawals channel/i);
   });
 
   it("fresh dedupe ref/memo, distinct from the 2026-12-18 blast", () => {
-    expect(FROST_BROADCAST_REF).toBe("frost-video-2026-12-22");
+    expect(FROST_BROADCAST_REF).toBe("frost-sunrise-2026-12-27");
     expect(FROST_BROADCAST_REF).not.toBe("frost-broadcast-2026-12-18");
-    expect(frostBroadcastMemo(123)).toBe("frost-video-2026-12-22:123");
+    expect(frostBroadcastMemo(123)).toBe("frost-sunrise-2026-12-27:123");
     expect(frostBroadcastMemo(123)).toBe(frostBroadcastMemo(123));
     expect(frostBroadcastMemo(124)).not.toBe(frostBroadcastMemo(123));
     expect(frostBroadcastMemo(123)).not.toBe("FROST-BROADCAST-2026-12-18-123");
