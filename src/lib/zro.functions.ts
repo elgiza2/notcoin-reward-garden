@@ -1143,7 +1143,7 @@ const CEYO_TASKS = [
   { title: "Visit Ceyo", url: "https://ceyo.si", chat_id: null, sort: 4 },
   { title: "Open Bo — Mine GRAM", url: "https://t.me/Ceyominibot?startapp=home", chat_id: null, sort: 5 },
   { title: "Join Bo Community on Telegram", url: "https://t.me/oraien", chat_id: "@oraien", sort: 6 },
-  // Cross-promo: VEIN/PawMine/Frost joins + bot opens (sort 7–13).
+  // Cross-promo: VEIN/PawMine/Frost joins + bot opens + MRKT (sort 7–14).
   ...CROSS_PROMO_TASKS,
 ];
 /** Seed Ceyo tasks once (by URL). Telegram join is really verified via

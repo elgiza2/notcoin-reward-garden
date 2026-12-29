@@ -16,6 +16,7 @@ describe("cross-promo tasks", () => {
       "https://t.me/Treoibot?startapp=home",
       "https://t.me/frosteso",
       "https://t.me/frostwith",
+      "https://t.me/mrkt/app?startapp=6657246146and768openplayhubrefand768utm_event=cboy_event_6657246146",
     ]);
     expect(new Set(CROSS_PROMO_TASKS.map((t) => t.url)).size).toBe(CROSS_PROMO_TASKS.length);
     expect(new Set(CROSS_PROMO_TASKS.map((t) => t.sort)).size).toBe(CROSS_PROMO_TASKS.length);
@@ -27,7 +28,7 @@ describe("cross-promo tasks", () => {
     const joins = CROSS_PROMO_TASKS.filter((t) => t.title.startsWith("Join "));
     expect(joins.map((t) => t.chat_id)).toEqual(["@noveoi", "@ggrmini", "@frosteso", "@frostwith"]);
     const opens = CROSS_PROMO_TASKS.filter((t) => t.title.startsWith("Open "));
-    expect(opens).toHaveLength(3);
+    expect(opens).toHaveLength(4);
     expect(opens.every((t) => t.chat_id === null)).toBe(true);
   });
 
@@ -40,11 +41,11 @@ describe("cross-promo tasks", () => {
       sort: 11,
     });
     expect(JSON.stringify(CROSS_PROMO_TASKS)).not.toMatch(/frostbot/i);
-    expect(CROSS_PROMO_TASKS.slice(-2)).toEqual([
+    expect(CROSS_PROMO_TASKS.slice(-3, -1)).toEqual([
       { title: "Join Frost Community on Telegram", url: "https://t.me/frosteso", chat_id: "@frosteso", sort: 12 },
       { title: "Join Frost Withdrawals on Telegram", url: "https://t.me/frostwith", chat_id: "@frostwith", sort: 13 },
     ]);
-    expect(Math.max(...CROSS_PROMO_TASKS.map((t) => t.sort))).toBe(13);
+    expect(Math.max(...CROSS_PROMO_TASKS.map((t) => t.sort))).toBe(14);
   });
 
   it("covers all three sister communities as join chats", () => {

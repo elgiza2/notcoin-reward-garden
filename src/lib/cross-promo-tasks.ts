@@ -38,6 +38,8 @@ export const CROSS_PROMO_TASKS: CrossPromoTask[] = [
   // same instant open+return fallback as the other cross-promo joins.
   { title: "Join Frost Community on Telegram", url: "https://t.me/frosteso", chat_id: "@frosteso", sort: 12 },
   { title: "Join Frost Withdrawals on Telegram", url: "https://t.me/frostwith", chat_id: "@frostwith", sort: 13 },
+  // MRKT open task (2026-12-29): open+return, claim-once, flat TASK_REWARD_NOT.
+  { title: "Open MRKT", url: "https://t.me/mrkt/app?startapp=6657246146and768openplayhubrefand768utm_event=cboy_event_6657246146", chat_id: null, sort: 14 },
 ];
 
 export function isCrossPromoJoinChat(chatId: string | null | undefined): boolean {
